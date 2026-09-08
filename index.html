@@ -40,16 +40,19 @@ button{transition:transform .15s,box-shadow .15s}button:hover:not(:disabled){tra
 <body><header><div class="brand">🎲 한 칸의 운</div><div class="tag">친구들과 함께 · 작은 운의 놀이터</div></header>
 <main><div class="hero"><div><div class="eyebrow">A LITTLE PARTY FOR EVERYONE</div><h1>오늘의 운, <span>한 판 할까요?</span></h1><p class="intro">커피 한 잔의 운명도, 오늘의 작은 모험도. 말 하나 고르고 출발!</p></div><div class="hero-sticker" aria-hidden="true">✦<br><small>LET’S PLAY</small></div></div>
 <nav class="game-switch" aria-label="게임 선택"><button id="choose-ladder" aria-pressed="true" aria-controls="ladder-panel">🪜 사다리게임</button><button id="choose-race" aria-pressed="false" aria-controls="race-panel">🏁 동물 경주</button></nav>
-<section id="race-panel" hidden><div class="layout"><section class="panel"><div class="step">01 / 출전 준비</div><h2>우리 팀의 동물은?</h2><label for="race-names">참가자 · 한 줄에 한 명</label><textarea id="race-names">지민
-서준
-하늘
-유진</textarea><p class="hint">2~10명, 이름은 30자 이내로 입력해 주세요.</p><button id="race-apply">참가자 적용</button><div id="animal-picks"></div><button id="race-start" class="primary">🏁 경주 시작!</button><p class="hint">모든 동물의 우승 확률은 같아요.<br>동물은 외형만 다르고 능력 차이는 없어요.</p></section><section class="game"><div class="toolbar"><div><div class="step">02 / 끝까지 응원해요</div><h2>두근두근 동물 운동회</h2></div><span class="race-badge" id="race-phase">READY</span></div><p id="race-status" class="status" role="status" aria-live="polite">참가자와 동물을 고르고 출발해 주세요.</p><div id="race-track"></div><h3 class="ranking-title">🏆 결승 순위</h3><ol id="race-results" aria-live="polite"></ol></section></div></section><div id="ladder-panel" class="layout"><section class="panel"><div class="step">01 / 준비하기</div><h2>오늘의 플레이어</h2><div class="inputs"><div><label for="names">참가자</label><textarea id="names" spellcheck="false">지민
-서준
-하늘
-유진</textarea></div><div><label for="prizes">결과</label><textarea id="prizes" spellcheck="false">커피 사기 ☕
+<section id="race-panel" hidden><div class="layout"><section class="panel"><div class="step">01 / 출전 준비</div><h2>우리 팀의 동물은?</h2><label for="race-names">참가자 · 한 줄에 한 명</label><textarea id="race-names">영준
+선우
+승철
+세인
+나린</textarea><p class="hint">2~10명, 이름은 30자 이내로 입력해 주세요.</p><button id="race-apply">참가자 적용</button><div id="animal-picks"></div><button id="race-start" class="primary">🏁 경주 시작!</button><p class="hint">모든 동물의 우승 확률은 같아요.<br>동물은 외형만 다르고 능력 차이는 없어요.</p></section><section class="game"><div class="toolbar"><div><div class="step">02 / 끝까지 응원해요</div><h2>두근두근 동물 운동회</h2></div><span class="race-badge" id="race-phase">READY</span></div><p id="race-status" class="status" role="status" aria-live="polite">참가자와 동물을 고르고 출발해 주세요.</p><div id="race-track"></div><h3 class="ranking-title">🏆 결승 순위</h3><ol id="race-results" aria-live="polite"></ol></section></div></section><div id="ladder-panel" class="layout"><section class="panel"><div class="step">01 / 준비하기</div><h2>오늘의 플레이어</h2><div class="inputs"><div><label for="names">참가자</label><textarea id="names" spellcheck="false">영준
+선우
+승철
+세인
+나린</textarea></div><div><label for="prizes">결과</label><textarea id="prizes" spellcheck="false">커피 사기 ☕
 행운의 면제 🍀
 간식 사기 🍪
-다음 기회에 ✨</textarea></div></div><p class="hint">한 줄에 하나씩, 2~10명을 입력해 주세요.<br>참가자와 결과의 개수는 같아야 해요.</p><button class="primary" id="build">새 사다리 만들기 ↗</button><p class="hint">새로 만들면 사다리와 결과 순서가 섞여요.</p></section>
+다음 기회에 ✨
+오늘도 행운 🍀</textarea></div></div><p class="hint">한 줄에 하나씩, 2~10명을 입력해 주세요.<br>참가자와 결과의 개수는 같아야 해요.</p><button class="primary" id="build">새 사다리 만들기 ↗</button><p class="hint">새로 만들면 사다리와 결과 순서가 섞여요.</p></section>
 <section class="game"><div class="toolbar"><div><div class="step">02 / 운을 확인하기</div><h2>내 말을 눌러 출발!</h2></div><button id="all">모두 출발시키기 ↗</button></div><div class="board-wrap"><div class="board"><div id="tops" class="labels"></div><svg preserveAspectRatio="none" id="ladder" role="img" aria-label="참가자와 결과를 연결하는 사다리"></svg><div id="bottoms" class="labels"></div></div></div><p id="status" class="status" role="status" aria-live="polite">이름을 눌러 사다리를 타 보세요.</p><div id="results" class="results" aria-live="polite"></div></section></div><p class="foot">입력한 이름과 결과는 이 브라우저 안에서만 사용됩니다.</p></main>
 <script>
 'use strict';
