@@ -179,33 +179,40 @@ button{transition:transform .15s,box-shadow .15s}button:hover:not(:disabled){tra
 .rank-head-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px}
 .chip.played{background:#edf2ca;border-color:#7f9638}
 .chip.active.played{background:#8870c4;border-color:#494153}
+.roster-box{background:#f5efe3;border:1.5px solid #dfd6c5;border-radius:14px;padding:12px;margin-top:10px}
+.roster-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.roster-head strong{font-size:13px;color:#343047}
+.roster-actions{display:flex;gap:6px;flex-wrap:wrap}
+.roster-add-btn{padding:6px 10px;font-size:12px;background:#dfeb99;border:1.5px solid #494153;box-shadow:0 2px 0 #494153;color:#302b38}
+.roster-reset-btn{padding:6px 9px;font-size:11px;background:#fff;border:1px solid #cfc4d9;color:#5e526d}
+.roster-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.roster-chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #cfc4d9;border-radius:999px;padding:5px 8px 5px 10px;font-size:12px;font-weight:700;color:#343047}
+.roster-del{padding:2px 6px;border-radius:999px;background:#ffebe7;color:#a93229;font-size:11px;line-height:1.2;border:1px solid #e6b7af}
+.roster-del:hover:not(:disabled){background:#ffd4cc;transform:none}
+.roster-add-panel{margin-top:10px;padding-top:10px;border-top:1px dashed #d5ccbc}
+.roster-restore-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.roster-restore-chip{padding:5px 9px;font-size:11px;border-radius:999px;background:#e1d5f5;border:1px solid #b19bc9;color:#49375f}
+.prize-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.prize-pills button{padding:8px 10px;font-size:12px;background:#fff;border:1.5px solid #cfc4d9;color:#484052}
+.prize-pills button[aria-pressed="true"]{background:#dfeb99;border-color:#494153;box-shadow:0 2px 0 #494153}
+.animal-pick{gap:6px;background:#fff;border:1px solid #e6dfd0;border-radius:10px;padding:6px 8px}
+.animal-pick span{flex:1;font-weight:700;overflow-wrap:anywhere;min-width:0}
 @media(max-width:600px){.cal-cell{min-height:38px;padding:3px 1px}}
 </style></head>
 <body><header><div class="brand">🎲 한 칸의 운</div><div class="tag">친구들과 함께 · 작은 운의 놀이터</div></header>
 <main><div class="hero"><div><div class="eyebrow">MONTHLY OFFICE HOST · 11~20일 (월~목)</div><h1>이달의 오피스 호스트, <span>한 판 정할까요?</span></h1><p class="intro">매달 11~20일(금·토·일 제외) 월~목 호스트 당번 정하기! 게임으로 공정하고 재밌게 배정해 보세요.</p></div><div class="hero-sticker" aria-hidden="true">🏢<br><small>HOST DAY</small></div></div>
 <section id="host-card" class="host-card" aria-label="이달의 오피스 호스트 배정표"><div class="host-top"><div class="host-title"><h2>🏢 오피스 호스트 당번표</h2><span class="host-pill" id="host-days-badge">11~20일 · 월~목 (0일)</span></div><div class="host-controls"><div class="host-month-nav"><button type="button" id="host-prev-month" aria-label="이전 달">◀</button><strong id="host-month-label">2026년 12월</strong><button type="button" id="host-next-month" aria-label="다음 달">▶</button></div><select id="host-rule" aria-label="배정 기준"><option value="low" selected>하위권이 호스트 (벌칙형)</option><option value="high">상위권이 호스트 (우승형)</option></select><button type="button" id="host-toggle" class="host-toggle-btn" aria-expanded="true">접기 ▲</button></div></div><div id="host-summary" class="host-summary" hidden></div><div id="host-collapsible"><div class="host-body"><div class="host-cal-wrap"><div class="host-cal-head"><span id="host-api-badge" class="host-api-badge">공휴일 API 확인 중…</span><label class="host-holiday-toggle"><input type="checkbox" id="host-skip-holidays" checked> 공휴일 제외</label></div><div id="host-calendar" class="host-cal-grid" aria-label="이달의 달력 및 호스트 기간"></div><div class="cal-legend"><span>🟩 호스트(월~목)</span><span>🟨 11~20일 기간</span><span>🟥 공휴일</span></div></div><div id="host-slots" class="host-slots"></div></div><div class="host-foot"><p id="host-status" class="host-status" role="status" aria-live="polite">게임을 진행한 뒤 아래 버튼으로 호스트를 자동 배정해 보세요.</p><div class="host-btns"><button type="button" id="host-assign-current" class="host-btn">📅 현재 게임 결과로 배정</button><button type="button" id="host-copy" class="host-btn secondary">📋 당번표 복사</button><button type="button" id="host-clear" class="host-btn clear">비우기</button></div></div></div></section>
 <nav class="game-switch" aria-label="게임 선택"><button id="choose-ladder" aria-pressed="true" aria-controls="ladder-panel">🪜 사다리게임</button><button id="choose-race" aria-pressed="false" aria-controls="race-panel">🏁 동물 경주</button><button id="choose-target" aria-pressed="false" aria-controls="target-panel">🎯 표적 터치</button><button id="choose-timing" aria-pressed="false" aria-controls="timing-panel">⏱️ 정밀 타이밍</button><button id="choose-dice" aria-pressed="false" aria-controls="dice-panel">🎲 주사위 2번</button><button id="choose-bomb" aria-pressed="false" aria-controls="bomb-panel">💣 복불복 폭탄</button></nav>
-<section id="race-panel" hidden><div class="layout"><section class="panel"><div class="step">01 / 출전 준비</div><h2>우리 팀의 동물은?</h2><label for="race-names">참가자 · 한 줄에 한 명</label><textarea id="race-names">영준
-선우
-승철
-세인
-나린</textarea><p class="hint">2~10명, 이름은 30자 이내로 입력해 주세요.</p><button id="race-apply">참가자 적용</button><div id="animal-picks"></div><button id="race-start" class="primary">🏁 경주 시작!</button><p class="hint">모든 동물의 우승 확률은 같아요.<br>동물은 외형만 다르고 능력 차이는 없어요.</p></section><section class="game"><div class="toolbar"><div><div class="step">02 / 끝까지 응원해요</div><h2>두근두근 동물 운동회</h2></div><span class="race-badge" id="race-phase">READY</span></div><p id="race-status" class="status" role="status" aria-live="polite">참가자와 동물을 고르고 출발해 주세요.</p><div id="race-track"></div><h3 class="ranking-title">🏆 결승 순위</h3><ol id="race-results" aria-live="polite"></ol><div class="rank-head-actions"><span class="hint" style="margin:0">경주 완료 후 호스트 당번표에 바로 반영할 수 있어요.</span><button type="button" class="inline-assign-btn" data-assign-host="race">🏢 경주 순위로 호스트 배정</button></div></section></div></section><div id="ladder-panel" class="layout"><section class="panel"><div class="step">01 / 준비하기</div><h2>오늘의 플레이어</h2><div class="inputs"><div><label for="names">참가자</label><textarea id="names" spellcheck="false">영준
-선우
-승철
-세인
-나린</textarea></div><div><label for="prizes">결과</label><textarea id="prizes" spellcheck="false">꽝
+<section id="race-panel" hidden><div class="layout"><section class="panel"><div class="step">01 / 출전 준비</div><h2>우리 팀의 동물은?</h2><div class="roster-box"><div class="roster-head"><strong>참가자 (<span id="race-roster-count">5</span>명)</strong><div class="roster-actions"><button type="button" class="roster-add-btn" id="race-add-toggle">+ 추가</button><button type="button" class="roster-reset-btn" id="race-roster-reset" hidden>기본 5명</button></div></div><div id="race-add-box" class="roster-add-panel" hidden></div><div id="animal-picks"></div></div><button id="race-start" class="primary">🏁 경주 시작!</button><p class="hint">동물을 고르거나 − 버튼으로 참가자를 빼고 바로 시작하세요.<br>모든 동물의 우승 확률은 같아요.</p></section><section class="game"><div class="toolbar"><div><div class="step">02 / 끝까지 응원해요</div><h2>두근두근 동물 운동회</h2></div><span class="race-badge" id="race-phase">READY</span></div><p id="race-status" class="status" role="status" aria-live="polite">동물을 고르고 출발해 주세요.</p><div id="race-track"></div><h3 class="ranking-title">🏆 결승 순위</h3><ol id="race-results" aria-live="polite"></ol><div class="rank-head-actions"><span class="hint" style="margin:0">경주 완료 후 호스트 당번표에 바로 반영할 수 있어요.</span><button type="button" class="inline-assign-btn" data-assign-host="race">🏢 경주 순위로 호스트 배정</button></div></section></div></section>
+<div id="ladder-panel" class="layout"><section class="panel"><div class="step">01 / 준비하기</div><h2>오늘의 플레이어</h2><div class="roster-box"><div class="roster-head"><strong>참가자 (<span id="ladder-roster-count">5</span>명)</strong><div class="roster-actions"><button type="button" class="roster-add-btn" id="ladder-add-toggle">+ 추가</button><button type="button" class="roster-reset-btn" id="ladder-roster-reset" hidden>기본 5명</button></div></div><div id="ladder-roster-chips" class="roster-chips" aria-label="참가자 목록"></div><div id="ladder-add-box" class="roster-add-panel" hidden></div></div><label>결과 구성</label><div id="ladder-prize-modes" class="prize-pills"><button type="button" data-prize-mode="winner" aria-pressed="true">🎯 꽝 · 당첨 1명</button><button type="button" data-prize-mode="host" aria-pressed="false">📅 이달 호스트 날짜</button><button type="button" data-prize-mode="custom" aria-pressed="false">✏️ 직접 입력</button></div><div id="ladder-custom-wrap" hidden><label for="prizes" style="margin-top:12px">결과 직접 입력 (참가자와 같은 개수)</label><textarea id="prizes" spellcheck="false">꽝
 꽝
 꽝
 꽝
-당첨</textarea></div></div><p class="hint">한 줄에 하나씩, 2~10명을 입력해 주세요.<br>참가자와 결과의 개수는 같아야 해요.</p><button class="primary" id="build">새 사다리 만들기 ↗</button><button class="ladder-host-btn" id="ladder-fill-host" type="button">📅 이달의 호스트 날짜로 결과 채우기</button><button class="ladder-sync-btn" id="sync-all-roster" type="button">👥 경주·폭탄에도 이 참가자 적용</button><p class="hint">새로 만들면 사다리와 결과 순서가 섞여요.</p></section>
+당첨</textarea></div><button class="primary" id="build">새 사다리 만들기 ↗</button><p class="hint">참가자를 추가/빼면 사다리가 자동으로 다시 만들어져요.</p></section>
 <section class="game"><div class="toolbar"><div><div class="step">02 / 운을 확인하기</div><h2>내 말을 눌러 출발!</h2></div><button id="all">모두 출발시키기 ↗</button></div><div class="board-wrap"><div class="board"><div id="tops" class="labels"></div><svg preserveAspectRatio="none" id="ladder" role="img" aria-label="참가자와 결과를 연결하는 사다리"></svg><div id="bottoms" class="labels"></div></div></div><p id="status" class="status" role="status" aria-live="polite">이름을 눌러 사다리를 타 보세요.</p><div id="results" class="results" aria-live="polite"></div><div class="rank-head-actions"><span class="hint" style="margin:0">사다리 공개 결과를 당번표에 바로 반영할 수 있어요.</span><button type="button" class="inline-assign-btn" data-assign-host="ladder">🏢 사다리 결과로 호스트 배정</button></div></section></div><section id="target-panel" hidden><div class="layout"><section class="panel"><div class="step">01 / 플레이어 선택</div><h2>누가 도전하나요?</h2><div class="player-box"><div class="active-player-bar" style="margin-top:0"><span>현재 도전자</span><strong id="target-active-name">영준</strong></div><div id="target-player-chips" class="player-chips" aria-label="플레이어 선택"></div></div><button id="target-start" class="primary" type="button">🎯 25초 챌린지 시작!</button><p class="hint">사다리게임 참가자 목록에서 바로 선택할 수 있어요.<br>⭐ 별(+100), 🌟 황금별(+250), 💣 폭탄(-150)!</p></section><section class="game"><div class="toolbar"><div><div class="step">02 / 25초 반응속도</div><h2>표적 터치 콤보</h2></div><span class="race-badge" id="target-phase">READY</span></div><div class="hud-grid"><div class="hud-card"><small>이번 점수</small><strong id="target-score">0</strong></div><div class="hud-card"><small>콤보 (배율)</small><strong id="target-combo">0 (1.0x)</strong></div><div class="hud-card"><small>남은 시간</small><strong id="target-time">25.0s</strong></div></div><div id="target-arena" class="target-arena" aria-label="표적 터치 경기장"><div id="target-overlay" class="arena-overlay"><p>플레이어를 선택하고 <strong>25초 챌린지 시작!</strong>을 눌러 주세요.<br>PC 클릭과 휴대폰 터치 모두 지원합니다.</p></div></div><p id="target-status" class="status" role="status" aria-live="polite">플레이어를 선택하고 도전을 시작해 주세요.</p><div class="rank-box"><div class="rank-head"><h3>🏆 브라우저 랭킹</h3><div class="rank-tabs"><button type="button" data-rank-scope="target" data-rank-mode="total" aria-pressed="true">표적 누적</button><button type="button" data-rank-scope="target" data-rank-mode="best" aria-pressed="false">표적 최고</button><button type="button" data-rank-scope="all" data-rank-mode="total" aria-pressed="false">종합 누적</button><button type="button" class="rank-reset" id="target-rank-reset">기록 초기화</button></div></div><ol id="target-rank-list" class="rank-list" aria-live="polite"></ol><div class="rank-head-actions"><span class="hint" style="margin:0">현재 랭킹 기준으로 호스트를 배정할 수 있어요.</span><button type="button" class="inline-assign-btn" data-assign-host="target">🏢 이 랭킹으로 호스트 배정</button></div></div></section></div></section>
 <section id="timing-panel" hidden><div class="layout"><section class="panel"><div class="step">01 / 플레이어 &amp; 목표</div><h2>정확히 멈춰 보세요</h2><div class="player-box"><div class="active-player-bar" style="margin-top:0"><span>현재 도전자</span><strong id="timing-active-name">영준</strong></div><div id="timing-player-chips" class="player-chips" aria-label="플레이어 선택"></div></div><label>목표 시간 선택</label><div class="timing-target-pills" id="timing-targets"><button type="button" data-ms="3000" aria-pressed="false">3.00초</button><button type="button" data-ms="5000" aria-pressed="true">5.00초</button><button type="button" data-ms="7770" aria-pressed="false">7.77초</button><button type="button" data-ms="10000" aria-pressed="false">10.00초</button></div><p class="hint">시작 후 목표 시간의 40%가 지나면 숫자가 가려집니다.<br>오차가 작을수록 최대 1,000점을 획득합니다!</p></section><section class="game"><div class="toolbar"><div><div class="step">02 / 감각을 믿으세요</div><h2>블라인드 정밀 타이밍</h2></div><span class="race-badge" id="timing-phase">READY</span></div><div class="hud-grid"><div class="hud-card"><small>목표 시간</small><strong id="timing-goal">5.00s</strong></div><div class="hud-card"><small>이번 점수</small><strong id="timing-last-score">-</strong></div><div class="hud-card"><small>내 누적 점수</small><strong id="timing-my-total">0</strong></div></div><div class="timing-stage"><div id="timing-clock" class="timing-clock">0.00초</div><p id="timing-sub" class="timing-sub">버튼을 누르거나 Space 키로 시작하세요.</p><button id="timing-action" class="timing-action" type="button">⏱️ 타이머 시작!</button></div><p id="timing-status" class="status" role="status" aria-live="polite">플레이어를 선택한 뒤 타이머를 시작해 주세요.</p><div class="rank-box"><div class="rank-head"><h3>🏆 브라우저 랭킹</h3><div class="rank-tabs"><button type="button" data-rank-scope="timing" data-rank-mode="total" aria-pressed="true">타이밍 누적</button><button type="button" data-rank-scope="timing" data-rank-mode="best" aria-pressed="false">타이밍 최고</button><button type="button" data-rank-scope="all" data-rank-mode="total" aria-pressed="false">종합 누적</button><button type="button" class="rank-reset" id="timing-rank-reset">기록 초기화</button></div></div><ol id="timing-rank-list" class="rank-list" aria-live="polite"></ol><div class="rank-head-actions"><span class="hint" style="margin:0">현재 랭킹 기준으로 호스트를 배정할 수 있어요.</span><button type="button" class="inline-assign-btn" data-assign-host="timing">🏢 이 랭킹으로 호스트 배정</button></div></div></section></div></section>
 <section id="dice-panel" hidden><div class="layout"><section class="panel"><div class="step">01 / 플레이어 선택</div><h2>주사위 2번 합계 승부!</h2><div class="player-box"><div class="active-player-bar" style="margin-top:0"><span>현재 도전자</span><strong id="dice-active-name">영준</strong></div><div id="dice-player-chips" class="player-chips" aria-label="플레이어 선택"></div></div><p class="hint">주사위를 <strong>2번 굴려 합친 숫자(2~12)</strong>가 클수록 높은 순위가 됩니다.<br>같은 눈이 두 번 나오면 <strong>✨ 더블!</strong><br>차례대로 이름을 눌러가며 한 번씩 굴려 보세요.</p></section><section class="game"><div class="toolbar"><div><div class="step">02 / 두 번의 행운</div><h2>더블 주사위 대결</h2></div><span class="race-badge" id="dice-phase">READY</span></div><div class="hud-grid"><div class="hud-card"><small>1번째 눈</small><strong id="dice-val-1">-</strong></div><div class="hud-card"><small>2번째 눈</small><strong id="dice-val-2">-</strong></div><div class="hud-card"><small>합친 숫자</small><strong id="dice-sum">-</strong></div></div><div class="dice-stage"><div class="dice-pair"><div id="die-card-1" class="die-card"><span id="die-face-1" class="die-face">🎲</span><span id="die-num-1" class="die-num">1번째</span></div><div id="die-card-2" class="die-card"><span id="die-face-2" class="die-face">🎲</span><span id="die-num-2" class="die-num">2번째</span></div></div><p id="dice-sub" class="timing-sub">1번째 주사위를 굴려 주세요!</p><div class="dice-actions"><button id="dice-action" class="timing-action" type="button">🎲 1번째 주사위 굴리기</button><button id="dice-next-player" class="dice-next" type="button">➡️ 다음 플레이어</button></div></div><p id="dice-status" class="status" role="status" aria-live="polite">주사위를 두 번 굴려 합친 숫자로 순위를 겨뤄 보세요!</p><div class="rank-box"><div class="rank-head"><h3>🏆 주사위 랭킹</h3><div class="rank-tabs"><button type="button" data-rank-scope="dice" data-rank-mode="latest" aria-pressed="true">최근 기록</button><button type="button" data-rank-scope="dice" data-rank-mode="best" aria-pressed="false">최고 합계</button><button type="button" data-rank-scope="dice" data-rank-mode="total" aria-pressed="false">누적 합계</button><button type="button" class="rank-reset" id="dice-rank-reset">기록 초기화</button></div></div><ol id="dice-rank-list" class="rank-list" aria-live="polite"></ol><div class="rank-head-actions"><span class="hint" style="margin:0">주사위 합계 순위로 호스트를 배정할 수 있어요.</span><button type="button" class="inline-assign-btn" data-assign-host="dice">🏢 주사위 순위로 호스트 배정</button></div></div></section></div></section>
-<section id="bomb-panel" hidden><div class="layout"><section class="panel"><div class="step">01 / 파티 설정</div><h2>돌아가며 하나씩!</h2><label for="bomb-names">참가자 (한 줄에 한 명 · 선택)</label><textarea id="bomb-names" spellcheck="false">영준
-선우
-승철
-세인
-나린</textarea><p class="hint">비워두면 턴 표시 없이 자유 모드로 진행됩니다.</p><div class="bomb-controls"><div><label for="bomb-count-tiles">버튼 개수</label><select id="bomb-count-tiles"><option value="8">8칸</option><option value="12" selected>12칸</option><option value="16">16칸</option><option value="20">20칸</option></select></div><div><label for="bomb-count-bombs">폭탄 개수</label><select id="bomb-count-bombs"><option value="1" selected>1개</option><option value="2">2개</option><option value="3">3개</option></select></div></div><button id="bomb-reset" class="primary" type="button">💣 새 복불복 판 만들기</button><p class="hint">사다리·경주처럼 기록 저장 없이 즉석에서 벌칙/커피 내기하기 좋습니다.</p></section><section class="game"><div class="toolbar"><div><div class="step">02 / 두근두근 선택</div><h2>폭탄을 피해 눌러보세요!</h2></div><span class="race-badge" id="bomb-phase">PLAYING</span></div><div class="bomb-turn"><span id="bomb-turn-label">현재 차례: <strong>영준</strong></span><span id="bomb-odds">폭탄 확률: 1/12 (8.3%)</span></div><div id="bomb-grid" class="bomb-grid"></div><p id="bomb-status" class="status" role="status" aria-live="polite">영준 님, 안전한 칸을 골라 눌러 주세요!</p><div id="bomb-losers" class="bomb-losers" aria-live="polite"></div><div class="rank-head-actions"><span class="hint" style="margin:0">폭탄 당첨자를 우선으로 호스트에 배정할 수 있어요.</span><button type="button" class="inline-assign-btn" data-assign-host="bomb">🏢 폭탄 결과로 호스트 배정</button></div></section></div></section>
+<section id="bomb-panel" hidden><div class="layout"><section class="panel"><div class="step">01 / 파티 설정</div><h2>돌아가며 하나씩!</h2><div class="roster-box"><div class="roster-head"><strong>참가자 (<span id="bomb-roster-count">5</span>명)</strong><div class="roster-actions"><button type="button" class="roster-add-btn" id="bomb-add-toggle">+ 추가</button><button type="button" class="roster-reset-btn" id="bomb-roster-reset" hidden>기본 5명</button></div></div><div id="bomb-roster-chips" class="roster-chips" aria-label="폭탄 게임 참가자"></div><div id="bomb-add-box" class="roster-add-panel" hidden></div><label class="host-holiday-toggle" style="margin-top:10px"><input type="checkbox" id="bomb-use-turns" checked> 참가자 차례 순서대로 진행</label></div><div class="bomb-controls"><div><label for="bomb-count-tiles">버튼 개수</label><select id="bomb-count-tiles"><option value="8">8칸</option><option value="12" selected>12칸</option><option value="16">16칸</option><option value="20">20칸</option></select></div><div><label for="bomb-count-bombs">폭탄 개수</label><select id="bomb-count-bombs"><option value="1" selected>1개</option><option value="2">2개</option><option value="3">3개</option></select></div></div><button id="bomb-reset" class="primary" type="button">💣 새 복불복 판 만들기</button><p class="hint">사다리·경주처럼 기록 저장 없이 즉석에서 벌칙/커피 내기하기 좋습니다.</p></section><section class="game"><div class="toolbar"><div><div class="step">02 / 두근두근 선택</div><h2>폭탄을 피해 눌러보세요!</h2></div><span class="race-badge" id="bomb-phase">PLAYING</span></div><div class="bomb-turn"><span id="bomb-turn-label">현재 차례: <strong>영준</strong></span><span id="bomb-odds">폭탄 확률: 1/12 (8.3%)</span></div><div id="bomb-grid" class="bomb-grid"></div><p id="bomb-status" class="status" role="status" aria-live="polite">영준 님, 안전한 칸을 골라 눌러 주세요!</p><div id="bomb-losers" class="bomb-losers" aria-live="polite"></div><div class="rank-head-actions"><span class="hint" style="margin:0">폭탄 당첨자를 우선으로 호스트에 배정할 수 있어요.</span><button type="button" class="inline-assign-btn" data-assign-host="bomb">🏢 폭탄 결과로 호스트 배정</button></div></section></div></section>
 <p class="foot">입력한 이름, 결과 및 스코어 랭킹은 이 브라우저 안에서만 저장됩니다.</p></main>
 <script>
 'use strict';
@@ -221,27 +228,185 @@ function el(tag,attrs){const e=document.createElementNS(NS,tag);for(const [k,v]o
 function line(x1,y1,x2,y2){$('ladder').append(el('line',{x1,y1,x2,y2,stroke:'#ddd8cc','stroke-width':3,'stroke-linecap':'round'}))}
 function read(id){return $(id).value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)}
 function status(text,error=false){$('status').textContent=text;$('status').classList.toggle('error',error)}
-function build(){if(busy)return;const names=read('names'),prizes=read('prizes');if(names.length<2||names.length>10||names.length!==prizes.length){status('참가자는 2~10명, 결과는 참가자와 같은 개수로 입력해 주세요.',true);return}if([...names,...prizes].some(s=>s.length>30)){status('이름과 결과는 각각 30자 이내로 입력해 주세요.',true);return}
+const ROSTER_KEY='lucky-playground-roster-v1';
+const DEFAULT_PLAYERS=['영준','선우','승철','세인','나린'];
+let rosterMemory=null;
+function loadRoster(){
+  try{
+    const raw=localStorage.getItem(ROSTER_KEY);
+    if(!raw)return rosterMemory||[...DEFAULT_PLAYERS];
+    const parsed=JSON.parse(raw);
+    if(!Array.isArray(parsed))return [...DEFAULT_PLAYERS];
+    const clean=[...new Set(parsed.map(s=>String(s).trim().slice(0,20)).filter(Boolean))].slice(0,10);
+    return clean.length>=2?clean:[...DEFAULT_PLAYERS];
+  }catch{return rosterMemory||[...DEFAULT_PLAYERS]}
+}
+function getRoster(){return loadRoster()}
+function saveRoster(list){
+  rosterMemory=list;
+  try{localStorage.setItem(ROSTER_KEY,JSON.stringify(list))}catch{}
+}
+function isDefaultRoster(list){
+  return list.length===DEFAULT_PLAYERS.length&&DEFAULT_PLAYERS.every((n,i)=>list[i]===n);
+}
+function refreshAllRosterViews(){
+  renderRosterBoxes();
+  if(!busy){syncLadderPrizes();build()}
+  if(!raceBusy)applyRacers();
+  buildBombGame();
+  syncPlayerUI();
+  renderHostSchedule();
+}
+function addRosterMember(rawName){
+  const name=String(rawName||'').trim().slice(0,20);
+  const roster=getRoster();
+  if(!name)return{ok:false,msg:'이름을 1~20자로 입력해 주세요.'};
+  if(roster.includes(name))return{ok:false,msg:`'${name}' 님은 이미 참가 중이에요.`};
+  if(roster.length>=10)return{ok:false,msg:'참가자는 최대 10명까지 추가할 수 있어요.'};
+  roster.push(name);
+  saveRoster(roster);
+  refreshAllRosterViews();
+  return{ok:true,msg:`'${name}' 님을 참가자에 추가했어요!`};
+}
+function removeRosterMember(name){
+  const roster=getRoster();
+  if(roster.length<=2)return{ok:false,msg:'참가자는 최소 2명 이상이어야 해요.'};
+  const next=roster.filter(n=>n!==name);
+  saveRoster(next);
+  refreshAllRosterViews();
+  return{ok:true,msg:`'${name}' 님을 참가자에서 뺐어요.`};
+}
+function restoreDefaultRoster(){
+  saveRoster([...DEFAULT_PLAYERS]);
+  refreshAllRosterViews();
+}
+let ladderPrizeMode='winner';
+function syncLadderPrizes(){
+  const n=getRoster().length;
+  if(ladderPrizeMode==='winner'){
+    $('prizes').value=Array.from({length:n},(_,i)=>i===n-1?'당첨':'꽝').join('\n');
+  }else if(ladderPrizeMode==='host'){
+    const days=getHostDays(hostYM.year,hostYM.month);
+    const tickets=Array.from({length:n},()=>[]);
+    days.forEach((d,i)=>tickets[i%n].push(d.label));
+    $('prizes').value=tickets.map(list=>list.length?list.join(' · ')+' 호스트':'면제 🎉').join('\n');
+  }
+}
+function renderAddBox(prefix,onMsg){
+  const box=$(prefix+'-add-box');
+  box.replaceChildren();
+  const roster=getRoster();
+  const missing=DEFAULT_PLAYERS.filter(n=>!roster.includes(n));
+  if(missing.length){
+    const row=document.createElement('div');
+    row.className='roster-restore-row';
+    missing.forEach(name=>{
+      const b=document.createElement('button');
+      b.type='button';b.className='roster-restore-chip';
+      b.textContent='+ '+name;
+      b.addEventListener('click',()=>{
+        const r=addRosterMember(name);
+        onMsg(r.msg,!r.ok);
+      });
+      row.append(b);
+    });
+    box.append(row);
+  }
+  const form=document.createElement('div');
+  form.className='player-form';
+  const input=document.createElement('input');
+  input.type='text';input.maxLength=20;input.placeholder='새 참가자 이름 입력';input.autocomplete='off';
+  input.setAttribute('aria-label','새 참가자 이름');
+  const addBtn=document.createElement('button');
+  addBtn.type='button';addBtn.textContent='추가';
+  const submit=()=>{
+    const r=addRosterMember(input.value);
+    onMsg(r.msg,!r.ok);
+    if(r.ok)input.value='';
+  };
+  addBtn.addEventListener('click',submit);
+  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submit()}});
+  form.append(input,addBtn);
+  box.append(form);
+}
+function renderRosterBoxes(){
+  const roster=getRoster();
+  const modified=!isDefaultRoster(roster);
+  const msgFns={ladder:status,race:raceMessage,bomb:(t,err)=>{$('bomb-status').textContent=t;$('bomb-status').classList.toggle('error',Boolean(err))}};
+  for(const prefix of ['ladder','race','bomb']){
+    $(prefix+'-roster-count').textContent=String(roster.length);
+    $(prefix+'-roster-reset').hidden=!modified;
+    if(!$(prefix+'-add-box').hidden)renderAddBox(prefix,msgFns[prefix]);
+  }
+  for(const prefix of ['ladder','bomb']){
+    const wrap=$(prefix+'-roster-chips');
+    wrap.replaceChildren();
+    roster.forEach((name,idx)=>{
+      const chip=document.createElement('span');
+      chip.className='roster-chip';
+      const lbl=document.createElement('span');
+      lbl.textContent=mascots[idx%mascots.length]+' '+name;
+      const del=document.createElement('button');
+      del.type='button';del.className='roster-del';
+      del.textContent='−';
+      del.setAttribute('aria-label',name+' 빼기');
+      del.disabled=roster.length<=2||(prefix==='ladder'&&busy);
+      del.addEventListener('click',()=>{
+        const r=removeRosterMember(name);
+        msgFns[prefix](r.msg,!r.ok);
+      });
+      chip.append(lbl,del);
+      wrap.append(chip);
+    });
+  }
+}
+for(const prefix of ['ladder','race','bomb']){
+  const msgFns={ladder:status,race:raceMessage,bomb:(t,err)=>{$('bomb-status').textContent=t;$('bomb-status').classList.toggle('error',Boolean(err))}};
+  $(prefix+'-add-toggle').addEventListener('click',()=>{
+    const box=$(prefix+'-add-box');
+    box.hidden=!box.hidden;
+    $(prefix+'-add-toggle').textContent=box.hidden?'+ 추가':'닫기';
+    if(!box.hidden){
+      renderAddBox(prefix,msgFns[prefix]);
+      const inp=box.querySelector('input');
+      if(inp)inp.focus();
+    }
+  });
+  $(prefix+'-roster-reset').addEventListener('click',()=>{
+    restoreDefaultRoster();
+    msgFns[prefix]('기본 참가자 5명(영준·선우·승철·세인·나린)으로 복원했어요.');
+  });
+}
+
+function build(){if(busy)return;const names=getRoster();syncLadderPrizes();const prizes=read('prizes');if(names.length<2||names.length>10||names.length!==prizes.length){status('결과는 참가자('+names.length+'명)와 같은 개수로 입력해 주세요.',true);return}if(prizes.some(s=>s.length>30)){status('결과는 각각 30자 이내로 입력해 주세요.',true);return}
 game={names,prizes:shuffled(prizes),rows:createRungs(names.length),revealed:new Set()};dirty=false;$('all').disabled=false;$('results').replaceChildren();$('tops').replaceChildren();$('bottoms').replaceChildren();$('ladder').replaceChildren();const n=names.length;game.x=c=>45+c*90;$('ladder').setAttribute('viewBox','0 -10 '+(n*90)+' 330');document.querySelector('.board').style.minWidth=Math.max(460,n*85)+'px';for(const id of ['tops','bottoms'])$(id).style.gridTemplateColumns='repeat('+n+',1fr)';
-names.forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;const badge=document.createElement('span');badge.className='avatar';badge.textContent=mascots[i];badge.setAttribute('aria-hidden','true');b.prepend(badge);b.style.setProperty('--player',colors[i]);b.addEventListener('click',()=>reveal(i));$('tops').append(b);const d=document.createElement('div');d.className='outcome';d.textContent='✦';$('bottoms').append(d);line(game.x(i),0,game.x(i),310)});game.rows.forEach((row,r)=>row.forEach(c=>line(game.x(c),(r+1)*18,game.x(c+1),(r+1)*18)));status('이름을 눌러 사다리를 타 보세요.')}
-function lock(value){busy=value;for(const id of ['names','prizes'])$(id).disabled=value;$('build').disabled=value;$('all').disabled=value||dirty;document.querySelectorAll('#tops button').forEach(b=>b.disabled=value||dirty)}
-async function reveal(i,group=false){if((busy&&!group)||dirty||game.revealed.has(i))return;if(!group)lock(true);const route=trace(i,game.rows),path=el('polyline',{points:route.points.map(([c,y])=>game.x(c)+','+y).join(' '),fill:'none',stroke:colors[i],'stroke-width':5,'stroke-linejoin':'round','stroke-linecap':'round'});$('ladder').append(path);status(game.names[i]+' 님의 사다리를 따라가는 중…');const len=path.getTotalLength();const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-if(!reduced){const marker=el('circle',{r:7,fill:colors[i],stroke:'#fff','stroke-width':3});$('ladder').append(marker);path.style.strokeDasharray=len;
+names.forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;const badge=document.createElement('span');badge.className='avatar';badge.textContent=mascots[i%mascots.length];badge.setAttribute('aria-hidden','true');b.prepend(badge);b.style.setProperty('--player',colors[i%colors.length]);b.addEventListener('click',()=>reveal(i));$('tops').append(b);const d=document.createElement('div');d.className='outcome';d.textContent='✦';$('bottoms').append(d);line(game.x(i),0,game.x(i),310)});game.rows.forEach((row,r)=>row.forEach(c=>line(game.x(c),(r+1)*18,game.x(c+1),(r+1)*18)));status('이름을 눌러 사다리를 타 보세요.')}
+function lock(value){busy=value;$('prizes').disabled=value;$('build').disabled=value;$('all').disabled=value||dirty;$('ladder-add-toggle').disabled=value;$('ladder-roster-reset').disabled=value;document.querySelectorAll('#ladder-roster-chips button,#ladder-prize-modes button').forEach(b=>b.disabled=value||((b.classList.contains('roster-del'))&&getRoster().length<=2));document.querySelectorAll('#tops button').forEach(b=>b.disabled=value||dirty)}
+async function reveal(i,group=false){if((busy&&!group)||dirty||game.revealed.has(i))return;if(!group)lock(true);const route=trace(i,game.rows),path=el('polyline',{points:route.points.map(([c,y])=>game.x(c)+','+y).join(' '),fill:'none',stroke:colors[i%colors.length],'stroke-width':5,'stroke-linejoin':'round','stroke-linecap':'round'});$('ladder').append(path);status(game.names[i]+' 님의 사다리를 따라가는 중…');const len=path.getTotalLength();const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(!reduced){const marker=el('circle',{r:7,fill:colors[i%colors.length],stroke:'#fff','stroke-width':3});$('ladder').append(marker);path.style.strokeDasharray=len;
 await new Promise(resolve=>{const start=performance.now();function frame(now){const progress=Math.min(1,(now-start)/1500),p=path.getPointAtLength(len*progress);path.style.strokeDashoffset=len*(1-progress);marker.setAttribute('cx',p.x);marker.setAttribute('cy',p.y);if(progress<1)requestAnimationFrame(frame);else resolve()}requestAnimationFrame(frame)});marker.remove()}
-game.revealed.add(i);const outcome=$('bottoms').children[route.end];outcome.textContent=game.prizes[route.end];outcome.classList.add('opened');outcome.style.setProperty('--player',colors[i]);if(!reduced)outcome.animate([{transform:'rotateY(90deg) scale(.8)'},{transform:'rotateY(0) scale(1)'}],{duration:450,easing:'ease-out'});$('tops').children[i].style.borderColor=colors[i];const card=document.createElement('div');card.className='result';card.style.borderColor=colors[i];card.textContent=game.names[i]+' →';const strong=document.createElement('strong');strong.textContent=game.prizes[route.end];card.append(strong);$('results').append(card);status('🎉 '+game.names[i]+' → '+game.prizes[route.end]);if(!reduced)celebrate(outcome);if(!group)lock(false)}
+game.revealed.add(i);const outcome=$('bottoms').children[route.end];outcome.textContent=game.prizes[route.end];outcome.classList.add('opened');outcome.style.setProperty('--player',colors[i%colors.length]);if(!reduced)outcome.animate([{transform:'rotateY(90deg) scale(.8)'},{transform:'rotateY(0) scale(1)'}],{duration:450,easing:'ease-out'});$('tops').children[i].style.borderColor=colors[i%colors.length];const card=document.createElement('div');card.className='result';card.style.borderColor=colors[i%colors.length];card.textContent=game.names[i]+' →';const strong=document.createElement('strong');strong.textContent=game.prizes[route.end];card.append(strong);$('results').append(card);status('🎉 '+game.names[i]+' → '+game.prizes[route.end]);if(!reduced)celebrate(outcome);if(!group)lock(false)}
 $('build').addEventListener('click',build);$('all').addEventListener('click',async()=>{if(busy||dirty)return;lock(true);for(let i=0;i<game.names.length;i++)await reveal(i,true);lock(false);status('모든 결과가 공개되었어요. 새 사다리로 다시 도전해 보세요!')});
-for(const id of ['names','prizes'])$(id).addEventListener('input',()=>{dirty=true;$('all').disabled=true;document.querySelectorAll('#tops button').forEach(b=>b.disabled=true);status('입력이 바뀌었어요. 새 사다리 만들기를 눌러 적용해 주세요.')});
+$('prizes').addEventListener('input',()=>{dirty=true;$('all').disabled=true;document.querySelectorAll('#tops button').forEach(b=>b.disabled=true);status('결과 입력이 바뀌었어요. 새 사다리 만들기를 눌러 적용해 주세요.')});
+$('ladder-prize-modes').querySelectorAll('button[data-prize-mode]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    if(busy)return;
+    ladderPrizeMode=btn.dataset.prizeMode;
+    $('ladder-prize-modes').querySelectorAll('button[data-prize-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+    $('ladder-custom-wrap').hidden=ladderPrizeMode!=='custom';
+    build();
+  });
+});
 function celebrate(target){const r=target.getBoundingClientRect();for(let j=0;j<16;j++){const bit=document.createElement('i');bit.className='confetti';bit.style.background=colors[j%colors.length];bit.style.left=(r.left+r.width/2)+'px';bit.style.top=r.top+'px';document.body.append(bit);const a=bit.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:'translate('+((Math.random()-.5)*230)+'px,'+(-80-Math.random()*70)+'px) rotate(220deg)',opacity:1},{transform:'translate('+((Math.random()-.5)*280)+'px,80px) rotate(440deg)',opacity:0}],{duration:900+Math.random()*300,easing:'ease-out'});a.finished.then(()=>bit.remove())}}
-build();
 
 /* Independent animal-race state; switching games preserves both boards. */
 const animalNames=['곰','토끼','개구리','고양이','고래','여우','판다','코알라','강아지','병아리'];
 let racers=[],raceBusy=false,raceDirty=false,lastRaceOrder=[];
 function raceMessage(message,error=false){$('race-status').textContent=message;$('race-status').classList.toggle('error',error)}
-function raceLock(value){raceBusy=value;for(const id of ['race-names','race-apply','race-start'])$(id).disabled=value;document.querySelectorAll('#animal-picks select').forEach(e=>e.disabled=value);$('race-start').disabled=value||raceDirty}
+function raceLock(value){raceBusy=value;$('race-start').disabled=value;$('race-add-toggle').disabled=value;$('race-roster-reset').disabled=value;document.querySelectorAll('#animal-picks select,#animal-picks button').forEach(e=>e.disabled=value||(e.classList.contains('roster-del')&&getRoster().length<=2))}
 function drawRace(){ $('race-track').replaceChildren();racers.forEach((r,i)=>{const lane=document.createElement('div');lane.className='lane';const name=document.createElement('div');name.className='runner-name';name.textContent=r.name;const runway=document.createElement('div');runway.className='runway';const runner=document.createElement('span');runner.className='runner';runner.textContent=mascots[r.animal];runner.setAttribute('aria-label',r.name+'의 '+animalNames[r.animal]);const rank=document.createElement('span');rank.className='lane-rank';runway.append(runner,rank);lane.append(name,runway);$('race-track').append(lane);r.runner=runner;r.rankLabel=rank})}
-function applyRacers(){if(raceBusy)return;const names=read('race-names');if(names.length<2||names.length>10||names.some(n=>n.length>30)){raceMessage('2~10명, 이름은 각각 30자 이내로 입력해 주세요.',true);return false}
-racers=names.map((name,i)=>({name,animal:i}));$('animal-picks').replaceChildren();racers.forEach((r,i)=>{const row=document.createElement('div');row.className='animal-pick';const label=document.createElement('label');label.htmlFor='animal-'+i;label.textContent=r.name;const select=document.createElement('select');select.id='animal-'+i;animalNames.forEach((a,j)=>{const option=document.createElement('option');option.value=j;option.textContent=mascots[j]+' '+a;select.append(option)});select.value=r.animal;select.addEventListener('change',()=>{r.animal=Number(select.value);r.runner.textContent=mascots[r.animal];r.runner.setAttribute('aria-label',r.name+'의 '+animalNames[r.animal])});row.append(label,select);$('animal-picks').append(row)});raceDirty=false;raceLock(false);drawRace();$('race-results').replaceChildren();$('race-phase').textContent='READY';raceMessage('준비 완료! 동물을 고르고 경주 시작을 눌러 주세요.');return true}
+function applyRacers(){if(raceBusy)return;const names=getRoster();const prevMap=new Map(racers.map(r=>[r.name,r.animal]));
+racers=names.map((name,i)=>({name,animal:prevMap.has(name)?prevMap.get(name):i%animalNames.length}));$('animal-picks').replaceChildren();racers.forEach((r,i)=>{const row=document.createElement('div');row.className='animal-pick';const select=document.createElement('select');select.id='animal-'+i;select.setAttribute('aria-label',r.name+' 동물 선택');animalNames.forEach((a,j)=>{const option=document.createElement('option');option.value=j;option.textContent=mascots[j]+' '+a;select.append(option)});select.value=r.animal;select.addEventListener('change',()=>{r.animal=Number(select.value);r.runner.textContent=mascots[r.animal];r.runner.setAttribute('aria-label',r.name+'의 '+animalNames[r.animal])});const lbl=document.createElement('span');lbl.textContent=r.name;const del=document.createElement('button');del.type='button';del.className='roster-del';del.textContent='−';del.setAttribute('aria-label',r.name+' 빼기');del.disabled=names.length<=2;del.addEventListener('click',()=>{const res=removeRosterMember(r.name);raceMessage(res.msg,!res.ok)});row.append(select,lbl,del);$('animal-picks').append(row)});raceDirty=false;raceLock(false);drawRace();$('race-results').replaceChildren();$('race-phase').textContent='READY';raceMessage('준비 완료! 동물을 고르고 경주 시작을 눌러 주세요.');return true}
 function racePlan(n){const order=shuffled(Array.from({length:n},(_,i)=>i));const plans=Array(n);order.forEach((id,rank)=>{const weights=Array.from({length:8},()=>25+randomInt(100));let sum=weights.reduce((a,b)=>a+b,0),total=0;plans[id]={finish:6500+rank*220,points:[0,...weights.map(w=>(total+=w)/sum)]}});return{order,plans}}
 function racePosition(plan,t){const u=Math.min(1,Math.max(0,t/plan.finish))*8,index=Math.min(7,Math.floor(u));return plan.points[index]+(plan.points[index+1]-plan.points[index])*(u-index)}
 async function startRace(){if(raceBusy||raceDirty)return;raceLock(true);drawRace();$('race-results').replaceChildren();const {order,plans}=racePlan(racers.length),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -250,19 +415,13 @@ $('race-phase').textContent='GO!';raceMessage('출발! 결승선까지 응원해
 await new Promise(resolve=>{const started=performance.now();function frame(now){const elapsed=now-started;const positions=plans.map(p=>racePosition(p,elapsed));racers.forEach((r,i)=>{r.runner.style.left=(reduced?0:positions[i]*100)+'%';if(elapsed>=plans[i].finish)r.rankLabel.textContent=(order.indexOf(i)+1)+'위'});const leader=positions.indexOf(Math.max(...positions));if(leader!==lastLeader){lastLeader=leader;raceMessage(racers[leader].name+' 선두! 끝까지 지켜봐 주세요.')}if(elapsed>=Math.max(...plans.map(p=>p.finish)))resolve();else requestAnimationFrame(frame)}requestAnimationFrame(frame)});
 racers.forEach(r=>r.runner.style.left='100%');lastRaceOrder=order.map(id=>racers[id].name);order.forEach((id,rank)=>{const li=document.createElement('li');li.textContent=(rank<3?['🥇','🥈','🥉'][rank]:(rank+1)+'위')+' '+mascots[racers[id].animal]+' '+racers[id].name;$('race-results').append(li)});
 $('race-phase').textContent='FINISH';raceMessage('🏆 '+racers[order[0]].name+' 우승! 전체 순위를 확인해 주세요.');raceLock(false);$('race-start').textContent='↻ 한 번 더 경주!';if(!reduced)celebrate($('race-results').firstChild)}
-$('race-apply').addEventListener('click',applyRacers);$('race-start').addEventListener('click',startRace);$('race-names').addEventListener('input',()=>{raceDirty=true;$('race-start').disabled=true;raceMessage('참가자 적용을 눌러 변경한 이름을 반영해 주세요.')});
+$('race-start').addEventListener('click',startRace);
 let currentGameMode='ladder';
 for(const mode of ['ladder','race','target','timing','dice','bomb'])$('choose-'+mode).addEventListener('click',()=>{currentGameMode=mode;stopActiveScoreGames();for(const m of ['ladder','race','target','timing','dice','bomb']){$(m+'-panel').hidden=m!==mode;$('choose-'+m).setAttribute('aria-pressed',String(m===mode))}if(mode==='target'||mode==='timing'||mode==='dice')syncPlayerUI()});
-applyRacers();
 
 /* Browser-local score & ranking store (preset selectable roster, no typing needed) */
 const SCORE_KEY='lucky-playground-scores-v1';
-const DEFAULT_PLAYERS=['영준','선우','승철','세인','나린'];
 let memoryStore=null;
-function getRoster(){
-  const raw=[...new Set(read('names').map(s=>s.slice(0,20)).filter(Boolean))];
-  return raw.length>=2&&raw.length<=10?raw:[...DEFAULT_PLAYERS];
-}
 function loadScoreStore(){
   const roster=getRoster();
   const empty={activePlayer:roster[0],target:{},timing:{},dice:{}};
@@ -408,7 +567,6 @@ function syncPlayerUI(){
   const myTiming=store.timing[active]?store.timing[active].total:0;
   $('timing-my-total').textContent=myTiming.toLocaleString();
 }
-$('names').addEventListener('input',syncPlayerUI);
 for(const k of ['target','timing','dice']){
   $(k+'-panel').querySelectorAll('.rank-tabs button[data-rank-scope]').forEach(btn=>{
     btn.addEventListener('click',()=>{
@@ -796,7 +954,7 @@ function updateBombTurnUI(){
 function buildBombGame(){
   const tiles=Number($('bomb-count-tiles').value);
   const bombCount=Math.min(tiles-1,Number($('bomb-count-bombs').value));
-  const players=read('bomb-names').slice(0,10);
+  const players=$('bomb-use-turns').checked?getRoster():[];
   const picks=shuffled(Array.from({length:tiles},(_,i)=>i)).slice(0,bombCount);
   bombState={tiles,bombs:new Set(picks),opened:new Set(),players,turn:0,losers:[],ended:false};
   $('bomb-phase').textContent='PLAYING';
@@ -881,8 +1039,7 @@ function pressBombTile(i,btn){
 $('bomb-reset').addEventListener('click',buildBombGame);
 $('bomb-count-tiles').addEventListener('change',buildBombGame);
 $('bomb-count-bombs').addEventListener('change',buildBombGame);
-syncPlayerUI();
-buildBombGame();
+$('bomb-use-turns').addEventListener('change',buildBombGame);
 
 /* Monthly Office Host Scheduler (11th~20th, Mon-Thu only, excluding Fri/Sat/Sun + Nager.Date KR holidays API) */
 const HOST_KEY='lucky-playground-host-v1';
@@ -934,7 +1091,7 @@ async function ensureHolidaysForYear(year){
       const next=loadHolidayCache();
       next[String(year)]={fetchedAt:Date.now(),items};
       saveHolidayCache(next);
-      if(hostYM.year===year)renderHostSchedule();
+      if(hostYM.year===year){renderHostSchedule();if(ladderPrizeMode==='host'&&!busy)build()}
       updateHolidayBadge(year,'ok');
       return items;
     }catch{
@@ -1098,13 +1255,13 @@ function shiftHostMonth(delta){
   if(m<1){m=12;y--}else if(m>12){m=1;y++}
   hostYM={year:y,month:m};
   renderHostSchedule();
+  if(ladderPrizeMode==='host'&&!busy)build();
   ensureHolidaysForYear(y);
   setHostMessage(`${y}년 ${m}월 (11~20일 · 월~목) 호스트 일정을 불러왔어요.`);
 }
 $('host-prev-month').addEventListener('click',()=>shiftHostMonth(-1));
 $('host-next-month').addEventListener('click',()=>shiftHostMonth(1));
-$('host-skip-holidays').addEventListener('change',renderHostSchedule);
-$('names').addEventListener('input',renderHostSchedule);
+$('host-skip-holidays').addEventListener('change',()=>{renderHostSchedule();if(ladderPrizeMode==='host'&&!busy)build()});
 $('host-toggle').addEventListener('click',()=>{
   const col=$('host-collapsible');
   const collapsed=!col.hidden;
@@ -1112,32 +1269,6 @@ $('host-toggle').addEventListener('click',()=>{
   $('host-summary').hidden=!collapsed;
   $('host-toggle').setAttribute('aria-expanded',String(!collapsed));
   $('host-toggle').textContent=collapsed?'달력 펼치기 ▼':'접기 ▲';
-});
-$('sync-all-roster').addEventListener('click',()=>{
-  const names=read('names');
-  if(names.length<2||names.length>10||names.some(n=>n.length>30)){
-    status('참가자는 2~10명, 30자 이내로 입력한 뒤 적용해 주세요.',true);return;
-  }
-  const joined=names.join('\n');
-  $('race-names').value=joined;
-  $('bomb-names').value=joined;
-  applyRacers();
-  buildBombGame();
-  syncPlayerUI();
-  renderHostSchedule();
-  status(`참가자 ${names.length}명을 사다리·경주·폭탄·스코어 게임에 모두 적용했어요!`);
-});
-
-$('ladder-fill-host').addEventListener('click',()=>{
-  const names=read('names');
-  const count=names.length>=2&&names.length<=10?names.length:getRoster().length;
-  const days=getHostDays(hostYM.year,hostYM.month);
-  const tickets=Array.from({length:count},()=>[]);
-  days.forEach((d,i)=>tickets[i%count].push(d.label));
-  const lines=tickets.map(list=>list.length?list.join(' · ')+' 호스트':'면제 🎉');
-  $('prizes').value=lines.join('\n');
-  build();
-  setHostMessage(`${hostYM.year}년 ${hostYM.month}월 호스트 날짜(${days.length}일)를 사다리 결과에 채웠어요!`);
 });
 
 function assignHostsList(players,sourceLabel){
@@ -1244,6 +1375,11 @@ $('host-copy').addEventListener('click',async()=>{
     setHostMessage(text.replace(/\n/g,' | '));
   }
 });
+renderRosterBoxes();
+build();
+applyRacers();
+buildBombGame();
+syncPlayerUI();
 renderHostSchedule();
 ensureHolidaysForYear(hostYM.year);
 </script></body></html>
