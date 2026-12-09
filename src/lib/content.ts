@@ -1,0 +1,93 @@
+/**
+ * Content registry. The home hub and the header navigation are generated from
+ * this list, so new content (games, tools, pages) only needs an entry here plus
+ * its route under src/app.
+ */
+export type ContentCategory = "party" | "score" | "tool";
+
+export interface ContentItem {
+  slug: string;
+  href: string;
+  emoji: string;
+  title: string;
+  summary: string;
+  category: ContentCategory;
+  /** Records scores into the ranking store. */
+  ranked?: boolean;
+}
+
+export const CATEGORY_LABELS: Record<ContentCategory, { title: string; description: string }> = {
+  party: { title: "파티 게임", description: "한 판으로 바로 결과가 나는 즉석 내기 게임" },
+  score: { title: "스코어 게임", description: "점수를 쌓아 랭킹을 겨루는 게임" },
+  tool: { title: "오피스 도구", description: "게임 결과를 실제 일정에 반영하는 도구" },
+};
+
+export const CONTENT: readonly ContentItem[] = [
+  {
+    slug: "ladder",
+    href: "/games/ladder",
+    emoji: "🪜",
+    title: "사다리게임",
+    summary: "꽝·당첨, 호스트 날짜, 직접 입력 결과로 사다리를 타요.",
+    category: "party",
+  },
+  {
+    slug: "race",
+    href: "/games/race",
+    emoji: "🏁",
+    title: "동물 경주",
+    summary: "10종 동물 중 하나를 골라 실시간 순위 경주를 응원해요.",
+    category: "party",
+  },
+  {
+    slug: "bomb",
+    href: "/games/bomb",
+    emoji: "💣",
+    title: "복불복 폭탄",
+    summary: "돌아가며 칸을 눌러 숨은 폭탄을 피하는 즉석 게임.",
+    category: "party",
+  },
+  {
+    slug: "target",
+    href: "/games/target",
+    emoji: "🎯",
+    title: "표적 터치",
+    summary: "25초 동안 별과 황금별을 터치해 콤보 점수를 쌓아요.",
+    category: "score",
+    ranked: true,
+  },
+  {
+    slug: "timing",
+    href: "/games/timing",
+    emoji: "⏱️",
+    title: "정밀 타이밍",
+    summary: "숫자가 가려진 채로 목표 시간에 딱 맞춰 멈춰요.",
+    category: "score",
+    ranked: true,
+  },
+  {
+    slug: "dice",
+    href: "/games/dice",
+    emoji: "🎲",
+    title: "주사위 2번",
+    summary: "두 번 굴린 합계(2~12)로 순위를 겨뤄요.",
+    category: "score",
+    ranked: true,
+  },
+  {
+    slug: "host",
+    href: "/host",
+    emoji: "🏢",
+    title: "오피스 호스트 당번표",
+    summary: "매달 11~20일 월~목 호스트를 게임 결과로 배정해요.",
+    category: "tool",
+  },
+];
+
+export const GAMES = CONTENT.filter((c) => c.category !== "tool");
+
+export function contentBySlug(slug: string): ContentItem {
+  const item = CONTENT.find((c) => c.slug === slug);
+  if (!item) throw new Error(`Unknown content slug: ${slug}`);
+  return item;
+}

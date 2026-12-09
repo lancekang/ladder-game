@@ -1,0 +1,40 @@
+export const COLORS = [
+  "#e87965",
+  "#8870c4",
+  "#819b3e",
+  "#e4ac43",
+  "#65a1b3",
+  "#ce71a2",
+  "#6a80c4",
+  "#a79563",
+  "#af7866",
+  "#589983",
+] as const;
+
+export const MASCOTS = ["🐻", "🐰", "🐸", "🐱", "🐳", "🦊", "🐼", "🐨", "🐶", "🐥"] as const;
+export const ANIMAL_NAMES = ["곰", "토끼", "개구리", "고양이", "고래", "여우", "판다", "코알라", "강아지", "병아리"] as const;
+
+export const DEFAULT_PLAYERS = ["영준", "선우", "승철", "세인", "나린"] as const;
+export const MIN_PLAYERS = 2;
+export const MAX_PLAYERS = 10;
+export const MAX_NAME_LENGTH = 20;
+
+/**
+ * localStorage keys. These match the original single-file app so that
+ * existing browsers keep their roster, scores and host schedule.
+ */
+export const STORAGE_KEYS = {
+  roster: "lucky-playground-roster-v1",
+  scores: "lucky-playground-scores-v1",
+  hostMap: "lucky-playground-host-v1",
+  holidays: "lucky-playground-holidays-v1",
+  hostSettings: "lucky-playground-host-settings-v1",
+} as const;
+
+export function colorAt(i: number): string {
+  return COLORS[i % COLORS.length];
+}
+
+export function mascotAt(i: number): string {
+  return MASCOTS[i % MASCOTS.length];
+}
