@@ -6,12 +6,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { GameLayout, Hint, Panel, PhaseBadge, Stage, StageHeader, StatusLine } from "@/components/game-layout";
 import { RosterBox } from "@/components/roster-box";
-import { HostAssignBar } from "@/components/host-assign";
 import { cn } from "@/lib/utils";
 import { celebrate, shake } from "@/lib/celebrate";
 import { shuffled } from "@/lib/random";
 import { rosterStore } from "@/lib/roster";
-import { assignHostsList, hostSettingsStore } from "@/lib/host";
 
 const TILE_OPTIONS = [8, 12, 16, 20];
 const BOMB_OPTIONS = [1, 2, 3];
@@ -107,15 +105,6 @@ export default function BombGame() {
     setBoard(next);
   }
 
-  const assign = () => {
-    if (!board.losers.length) return { ok: false, msg: "폭탄이 터진 뒤에 배정하거나 다른 게임을 이용해 주세요!" };
-    const rule = hostSettingsStore.get().rule;
-    const roster = board.players.length ? board.players : rosterStore.get();
-    const losers = board.losers.map((l) => l.who);
-    const rest = roster.filter((n) => !losers.includes(n));
-    const ordered = rule === "low" ? [...losers, ...rest] : [...rest, ...losers];
-    return assignHostsList(ordered, "복불복 폭탄 결과");
-  };
 
   const left = board.tiles - board.opened.size;
   const remBombs = remainingBombs(board);
@@ -217,7 +206,6 @@ export default function BombGame() {
           </div>
         )}
 
-        <HostAssignBar hint="폭탄 당첨자를 우선으로 호스트에 배정할 수 있어요." label="폭탄 결과로 호스트 배정" onAssign={assign} />
       </Stage>
     </GameLayout>
   );

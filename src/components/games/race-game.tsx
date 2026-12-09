@@ -5,13 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { GameLayout, Hint, Panel, PhaseBadge, Stage, StageHeader, StatusLine } from "@/components/game-layout";
 import { RemoveButton, RosterBox } from "@/components/roster-box";
-import { HostAssignBar } from "@/components/host-assign";
 import { cn } from "@/lib/utils";
 import { ANIMAL_NAMES, MASCOTS } from "@/lib/constants";
 import { celebrate } from "@/lib/celebrate";
 import { prefersReducedMotion, randomInt, shuffled } from "@/lib/random";
 import { useRoster } from "@/lib/roster";
-import { assignHostsList, hostSettingsStore } from "@/lib/host";
 
 interface Plan {
   finish: number;
@@ -50,7 +48,6 @@ export default function RaceGame() {
   const [status, setStatus] = useState({ text: "동물을 고르고 출발해 주세요.", error: false });
   const [ranks, setRanks] = useState<(number | undefined)[]>([]);
   const [results, setResults] = useState<{ name: string; animal: number }[]>([]);
-  const [lastOrder, setLastOrder] = useState<string[]>([]);
   const [trackKey, setTrackKey] = useState(0);
 
   const runnerRefs = useRef<(HTMLSpanElement | null)[]>([]);
@@ -115,7 +112,6 @@ export default function RaceGame() {
       rafRef.current = requestAnimationFrame(frame);
     });
     runnerRefs.current.forEach((el) => el && (el.style.left = "100%"));
-    setLastOrder(order.map((id) => field[id].name));
     setResults(order.map((id) => field[id]));
     setPhase("FINISH");
     say(`🏆 ${field[order[0]].name} 우승! 전체 순위를 확인해 주세요.`);
@@ -123,12 +119,6 @@ export default function RaceGame() {
     requestAnimationFrame(() => celebrate(firstResultRef.current));
   }
 
-  const assign = () => {
-    if (!lastOrder.length) return { ok: false, msg: "먼저 동물 경주를 끝까지 진행해 주세요!" };
-    const rule = hostSettingsStore.get().rule;
-    const ordered = rule === "low" ? [...lastOrder].reverse() : [...lastOrder];
-    return assignHostsList(ordered, `동물 경주 ${rule === "low" ? "하위권 우선" : "상위권 우선"}`);
-  };
 
   return (
     <GameLayout
@@ -227,7 +217,6 @@ export default function RaceGame() {
           ))}
         </ol>
 
-        <HostAssignBar hint="경주 완료 후 호스트 당번표에 바로 반영할 수 있어요." label="경주 순위로 호스트 배정" onAssign={assign} />
       </Stage>
     </GameLayout>
   );
