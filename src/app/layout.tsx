@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { SiteHeader } from "@/components/site-header";
 import { HolidaySync } from "@/components/holiday-sync";
+import { TeamSync } from "@/components/team-sync";
 import { Toaster } from "@/components/ui/sonner";
 import { DEFAULT_THEME, THEME_INIT_SCRIPT } from "@/lib/theme";
 // Pretendard (OFL): the dynamic-subset build only downloads the glyph ranges a page uses.
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           입력한 이름, 결과 및 스코어 랭킹은 이 브라우저 안에서만 저장됩니다.
         </footer>
         <HolidaySync />
+        <TeamSync />
         <Toaster position="bottom-center" />
       </body>
     </html>

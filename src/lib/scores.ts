@@ -4,6 +4,7 @@ import { STORAGE_KEYS } from "./constants";
 import type { HostRule } from "./host";
 import { createLocalStore, useStore } from "./local-store";
 import { rosterStore } from "./roster";
+import { enqueueTeamScore } from "./team";
 
 export type ScoreGame = "target" | "timing" | "dice";
 export const SCORE_GAMES: readonly ScoreGame[] = ["target", "timing", "dice"];
@@ -64,7 +65,7 @@ export function recordScore(
   game: ScoreGame,
   name: string,
   points: number,
-  extra: { combo?: number; diffMs?: number; roll?: [number, number] } = {},
+  extra: { combo?: number; diffMs?: number; targetMs?: number; roll?: [number, number] } = {},
 ): { entry: ScoreEntry; isNewBest: boolean } {
   const store = scoreStore.get();
   const prev: ScoreEntry = store[game][name] ?? {
@@ -94,6 +95,8 @@ export function recordScore(
     entry.bestDiffMs = extra.diffMs;
   }
   scoreStore.set({ ...store, activePlayer: name, [game]: { ...store[game], [name]: entry } });
+  // Local first; the team upload (if a team is joined) is queued and retried.
+  enqueueTeamScore(game, name, points, extra);
   return { entry, isNewBest };
 }
 

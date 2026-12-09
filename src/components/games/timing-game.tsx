@@ -78,7 +78,7 @@ export default function TimingGame() {
     stop();
     const diffMs = Math.abs(elapsedMs - targetMs);
     const score = timingScore(diffMs);
-    const saved = recordScore("timing", s.player, score, { diffMs });
+    const saved = recordScore("timing", s.player, score, { diffMs, targetMs });
     const sign = elapsedMs >= targetMs ? "+" : "-";
     const badge = score === 1000 ? "🎯 신의 손!" : score >= 900 ? "🔥 초정밀!" : score >= 700 ? "👍 나이스!" : "😅 조금 아쉽네요!";
     setClock({ text: sec(elapsedMs) + "초", blind: false });
