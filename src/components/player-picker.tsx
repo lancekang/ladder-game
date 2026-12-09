@@ -34,10 +34,10 @@ export function PlayerPicker({
   };
 
   return (
-    <div className="mb-4 rounded-[14px] border-[1.5px] border-sand-line bg-sand p-3.5">
-      <div className="flex items-center justify-between gap-2 text-xs text-[#5e526d]">
+    <div className="mb-4 rounded-[14px] border-[1.5px] border-well-line bg-well p-3.5">
+      <div className="flex items-center justify-between gap-2 text-xs text-subtle">
         <span>현재 도전자</span>
-        <strong className="text-sm text-text">{active}</strong>
+        <strong className="text-sm text-foreground">{active}</strong>
       </div>
       <div className="mt-2.5 flex flex-wrap gap-2" aria-label="플레이어 선택">
         {roster.map((name, idx) => {
@@ -54,10 +54,10 @@ export function PlayerPicker({
               className={cn(
                 "min-h-9 rounded-full border-[1.5px] px-3 py-1.5 text-[13px] font-bold transition-transform hover:-translate-y-0.5 disabled:opacity-45",
                 isActive
-                  ? "border-ink bg-violet text-white shadow-[0_2px_0_var(--color-ink)]"
+                  ? "border-ink bg-primary text-primary-foreground shadow-[0_2px_0_var(--color-ink-shadow)]"
                   : played
-                    ? "border-lime-line bg-lime-soft text-[#484052]"
-                    : "border-lavender-line bg-white text-[#484052]",
+                    ? "border-success-line bg-success-soft text-foreground"
+                    : "border-primary-line bg-field text-foreground",
               )}
             >
               {mascotAt(idx)} {name}
@@ -71,7 +71,7 @@ export function PlayerPicker({
             disabled={disabled}
             aria-expanded={adding}
             onClick={() => setAdding((v) => !v)}
-            className="min-h-9 rounded-full border-[1.5px] border-dashed border-ink-soft bg-white/60 px-3 py-1.5 text-[13px] font-bold text-[#49375f] disabled:opacity-45"
+            className="min-h-9 rounded-full border-[1.5px] border-dashed border-primary-ink bg-field/60 px-3 py-1.5 text-[13px] font-bold text-primary-ink disabled:opacity-45"
           >
             {adding ? "닫기" : "+ 추가"}
           </button>

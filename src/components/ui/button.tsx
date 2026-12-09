@@ -18,15 +18,11 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
-        // Project "tabletop" variants: chunky ink outline with a drop shadow.
-        pop: "border-[1.5px] border-ink bg-lime font-bold text-[#302b38] shadow-[0_3px_0_var(--color-ink)] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none",
-        coral:
-          "border-2 border-ink bg-coral font-bold text-[#302b38] shadow-[0_4px_0_var(--color-ink)] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none",
-        lavender:
-          "border-[1.5px] border-ink-soft bg-lavender-2 font-bold text-[#49375f] shadow-[0_3px_0_var(--color-ink-soft)] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none",
-        chip: "rounded-full border-[1.5px] border-lavender-line bg-white font-bold text-[#484052] hover:bg-lavender aria-pressed:border-ink aria-pressed:bg-lime aria-pressed:shadow-[0_2px_0_var(--color-ink)]",
-        danger:
-          "border border-rose-line bg-rose font-bold text-danger hover:bg-[#ffd4cc]",
+        // Project role variants (see globals.css). One cta per screen; soft for secondary actions.
+        cta: "border-2 border-ink bg-accent font-bold text-accent-foreground shadow-[0_4px_0_var(--color-ink-shadow)] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none",
+        soft: "border-[1.5px] border-ink bg-secondary font-bold text-secondary-foreground shadow-[0_3px_0_var(--color-ink-shadow)] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none",
+        chip: "rounded-full border-[1.5px] border-primary-line bg-field font-bold text-foreground hover:bg-primary-soft aria-pressed:border-ink aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:shadow-[0_2px_0_var(--color-ink-shadow)]",
+        danger: "border border-danger-line bg-danger-soft font-bold text-danger hover:brightness-95",
       },
       size: {
         default:

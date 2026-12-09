@@ -77,7 +77,7 @@ export function RankingBoard({ game, title, tabs, assignLabel, assignHint, onRes
   };
 
   return (
-    <div className="mt-[22px] border-t-[1.5px] border-dashed border-sand-line pt-[18px]">
+    <div className="mt-[22px] border-t-[1.5px] border-dashed border-well-line pt-[18px]">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
         <h3 className="text-base font-bold">{title}</h3>
         <div className="flex flex-wrap gap-1.5">
@@ -91,7 +91,7 @@ export function RankingBoard({ game, title, tabs, assignLabel, assignHint, onRes
                 onClick={() => setView(t)}
                 className={cn(
                   "min-h-9 rounded-lg border-[1.5px] px-3 py-1.5 text-[13px] font-bold",
-                  pressed ? "border-ink bg-violet text-white" : "border-[#d5c9e4] bg-lavender text-text",
+                  pressed ? "border-ink bg-primary text-primary-foreground" : "border-primary-line bg-primary-soft text-foreground",
                 )}
               >
                 {t.label}
@@ -106,7 +106,7 @@ export function RankingBoard({ game, title, tabs, assignLabel, assignHint, onRes
 
       <ol className="grid gap-2" aria-live="polite">
         {rows.length === 0 ? (
-          <li className="rounded-xl bg-[#faf6ee] p-[18px] text-center text-[13px] text-subtle">
+          <li className="rounded-xl bg-well p-[18px] text-center text-[13px] text-subtle">
             아직 기록이 없어요. 첫 번째 도전을 시작해 보세요!
           </li>
         ) : (
@@ -115,8 +115,8 @@ export function RankingBoard({ game, title, tabs, assignLabel, assignHint, onRes
               key={row.name}
               className={cn(
                 "flex items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-[13px]",
-                idx === 0 ? "border-[#b8c766] bg-lime-soft font-extrabold" : "border-[#e6dfd0] bg-[#faf6ee]",
-                row.name === active && "border-2 border-violet",
+                idx === 0 ? "border-warn-line bg-warn-soft font-extrabold" : "border-border bg-well",
+                row.name === active && "border-2 border-primary",
               )}
             >
               <div className="flex min-w-0 items-center gap-2.5">

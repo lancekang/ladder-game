@@ -12,7 +12,7 @@ export default function HomePage() {
         <div>
           <div className="text-[10px] font-extrabold tracking-[2px] text-subtle">PARTY · SCORE · OFFICE</div>
           <h1 className="my-2.5 text-[clamp(28px,3.5vw,42px)] font-black tracking-[-2px]">
-            오늘은 뭘로 <span className="text-violet">한 판 정할까요?</span>
+            오늘은 뭘로 <span className="text-primary">한 판 정할까요?</span>
           </h1>
           <p className="text-sm text-subtle">
             즉석 내기 게임부터 랭킹을 겨루는 스코어 게임, 이달의 오피스 호스트 정하기까지.
@@ -20,7 +20,7 @@ export default function HomePage() {
         </div>
         <div
           aria-hidden
-          className="flex size-[65px] shrink-0 rotate-[10deg] flex-col items-center justify-center rounded-[18px] border-2 border-[#40394c] bg-lime text-[26px] shadow-[4px_4px_0_#40394c] md:size-[95px] md:rounded-[26px] md:text-[42px]"
+          className="flex size-[65px] shrink-0 rotate-[10deg] flex-col items-center justify-center rounded-[18px] border-2 border-ink bg-accent text-[26px] text-accent-foreground shadow-[4px_4px_0_var(--color-ink-shadow)] md:size-[95px] md:rounded-[26px] md:text-[42px]"
         >
           🎲
           <small className="text-[8px] tracking-[1px] md:text-[10px]">LUCKY</small>
@@ -43,7 +43,7 @@ export default function HomePage() {
                 <li key={c.slug}>
                   <Link
                     href={c.href}
-                    className="ink-box flex h-full flex-col gap-2 rounded-[22px] bg-paper p-5 transition-transform hover:-translate-y-1"
+                    className="ink-box flex h-full flex-col gap-2 rounded-[22px] bg-card p-5 transition-transform hover:-translate-y-1"
                   >
                     <span className="text-4xl" aria-hidden>
                       {c.emoji}

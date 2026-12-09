@@ -75,17 +75,17 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
   return (
     <section
       aria-label="이달의 오피스 호스트 배정표"
-      className={embedded ? undefined : "ink-box rounded-[22px] bg-paper px-4 py-[18px] md:px-[22px]"}
+      className={embedded ? undefined : "ink-box rounded-[22px] bg-card px-4 py-[18px] md:px-[22px]"}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           {!embedded && <h1 className="text-lg font-black">🏢 오피스 호스트 당번표</h1>}
-          <span className="rounded-full border border-[#b8a3d8] bg-lavender-2 px-2.5 py-1 text-[11px] font-extrabold text-[#49375f]">
+          <span className="rounded-full border border-primary-line bg-secondary px-2.5 py-1 text-[11px] font-extrabold text-primary-ink">
             {HOST_WINDOW.from}~{HOST_WINDOW.to}일 · 월~목 ({days.length}일)
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 rounded-xl border-[1.5px] border-ink bg-white px-1 py-0.5">
+          <div className="flex items-center gap-1 rounded-xl border-[1.5px] border-ink bg-field px-1 py-0.5">
             <Button size="icon-lg" variant="ghost" className="size-10" aria-label="이전 달" onClick={() => shiftHostMonth(-1)}>
               ◀
             </Button>
@@ -97,7 +97,7 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
             </Button>
           </div>
           <Select value={settings.rule} onValueChange={(v) => setHostRule(v as HostRule)}>
-            <SelectTrigger className="h-10! border-[1.5px] border-ink bg-white text-[13px] font-bold" aria-label="배정 기준">
+            <SelectTrigger className="h-10! border-[1.5px] border-ink bg-field text-[13px] font-bold" aria-label="배정 기준">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -109,12 +109,12 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
       </div>
 
       <div className="mt-3.5 grid items-start gap-[18px] lg:grid-cols-[340px_1fr]">
-        <div className="rounded-2xl border-[1.5px] border-input bg-white p-3">
-          <div className="mb-2 flex items-center justify-between gap-2 text-[11px] text-[#685b78]">
+        <div className="rounded-2xl border-[1.5px] border-input bg-field p-3">
+          <div className="mb-2 flex items-center justify-between gap-2 text-[11px] text-subtle">
             <span
               className={cn(
                 "rounded-full border px-2 py-0.5 font-bold",
-                holidayStatus === "ok" ? "border-[#98cba5] bg-mint text-[#2c663d]" : "border-[#d5c9e4] bg-lavender",
+                holidayStatus === "ok" ? "border-success-line bg-success-soft text-success" : "border-primary-line bg-primary-soft",
               )}
             >
               {holidayStatus === "ok"
@@ -138,7 +138,7 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
 
         <div>
           {days.length === 0 ? (
-            <div className="rounded-xl bg-[#faf6ee] p-[18px] text-center text-[13px] text-subtle">
+            <div className="rounded-xl bg-well p-[18px] text-center text-[13px] text-subtle">
               선택한 기간({HOST_WINDOW.from}~{HOST_WINDOW.to}일 · 월~목)에 해당하는 근무일이 없습니다.
             </div>
           ) : (
@@ -151,12 +151,12 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
                     key={d.key}
                     className={cn(
                       "flex flex-col gap-1.5 rounded-[14px] border-[1.5px] px-3 py-2.5",
-                      current ? "border-lime-line bg-lime-soft" : "border-input bg-white",
+                      current ? "border-success-line bg-success-soft" : "border-input bg-field",
                     )}
                   >
                     <span className="text-xs font-black text-ink">🏢 {d.label}</span>
                     <Select value={current || NONE} onValueChange={(v) => setHostForDay(d.key, v === NONE ? "" : v)}>
-                      <SelectTrigger className="h-10! w-full bg-white font-bold" aria-label={`${d.label} 호스트 선택`}>
+                      <SelectTrigger className="h-10! w-full bg-field font-bold" aria-label={`${d.label} 호스트 선택`}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -174,11 +174,11 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
             </div>
           )}
 
-          <div className="mt-4 rounded-2xl border-[1.5px] border-dashed border-sand-line bg-white/60 p-3.5">
+          <div className="mt-4 rounded-2xl border-[1.5px] border-dashed border-well-line bg-field/60 p-3.5">
             <div className="mb-2 text-[13px] font-extrabold">🏆 스코어 랭킹으로 자동 배정</div>
             <div className="flex flex-wrap items-center gap-2">
               <Select value={source} onValueChange={setSource}>
-                <SelectTrigger className="h-10! min-w-[190px] bg-white text-[13px]" aria-label="배정에 쓸 랭킹">
+                <SelectTrigger className="h-10! min-w-[190px] bg-field text-[13px]" aria-label="배정에 쓸 랭킹">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -189,16 +189,16 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
                   ))}
                 </SelectContent>
               </Select>
-              <Button variant="pop" className="h-10 px-4" onClick={assignFromScores}>
+              <Button variant="soft" className="h-10 px-4" onClick={assignFromScores}>
                 📅 랭킹으로 배정
               </Button>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-hint">
+            <p className="mt-2 text-xs leading-relaxed text-subtle">
               사다리·경주·폭탄 결과는 각 게임 화면 아래의 &ldquo;호스트 배정&rdquo; 버튼으로 반영해요:{" "}
               {GAMES.filter((g) => !g.ranked).map((g, i) => (
                 <span key={g.slug}>
                   {i > 0 && " · "}
-                  <Link href={g.href} className="font-bold text-violet underline-offset-2 hover:underline">
+                  <Link href={g.href} className="font-bold text-primary underline-offset-2 hover:underline">
                     {g.emoji} {g.title}
                   </Link>
                 </span>
@@ -209,11 +209,11 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
       </div>
 
       <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5">
-        <p className="text-xs font-semibold text-[#685b78]">
+        <p className="text-xs font-semibold text-subtle">
           {year}년 {month}월 · {days.length}일 중 {filled}일 배정됨
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button variant="lavender" className="h-10 px-4" onClick={copy}>
+          <Button variant="soft" className="h-10 px-4" onClick={copy}>
             📋 당번표 복사
           </Button>
           <Button
@@ -255,7 +255,7 @@ function MonthCalendar({
       {DOW_KO.map((d, i) => (
         <div
           key={d}
-          className={cn("py-1 text-[11px] font-extrabold", i === 0 ? "text-[#c0483e]" : i === 6 ? "text-[#4d6eb8]" : "text-muted-foreground")}
+          className={cn("py-1 text-[11px] font-extrabold", i === 0 ? "text-danger" : i === 6 ? "text-info" : "text-muted-foreground")}
         >
           {d}
         </div>
@@ -276,25 +276,25 @@ function MonthCalendar({
             className={cn(
               "flex min-h-[38px] flex-col items-center justify-start gap-0.5 overflow-hidden rounded-[10px] border px-0.5 py-1 text-xs sm:min-h-[46px]",
               isHost
-                ? "border-[1.5px] border-lime-line bg-lime-soft"
+                ? "border-[1.5px] border-success-line bg-success-soft"
                 : inWindow
-                  ? "border-[#e5ce7b] bg-[#fff7dc]"
-                  : "border-[#ece6d9] bg-[#faf8f3]",
-              key === todayKey && "shadow-[inset_0_0_0_2px_var(--color-violet)]",
+                  ? "border-warn-line bg-warn-soft"
+                  : "border-border bg-well",
+              key === todayKey && "shadow-[inset_0_0_0_2px_var(--color-primary)]",
             )}
           >
             <span
               className={cn(
                 "leading-tight font-extrabold",
-                dow === 0 || holName ? "text-[#c0483e]" : dow === 6 ? "text-[#4d6eb8]" : "text-text",
+                dow === 0 || holName ? "text-danger" : dow === 6 ? "text-info" : "text-foreground",
               )}
             >
               {d}
             </span>
             {isHost ? (
-              <CalTag className="bg-lime text-[#2c3b10]">{assign[key] || "호스트"}</CalTag>
+              <CalTag className="bg-field text-success">{assign[key] || "호스트"}</CalTag>
             ) : holName ? (
-              <CalTag className="bg-rose text-[#9e2f26]" title={holName}>
+              <CalTag className="bg-danger-soft text-danger" title={holName}>
                 {holName}
               </CalTag>
             ) : inWindow ? (

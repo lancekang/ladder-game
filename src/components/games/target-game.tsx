@@ -13,9 +13,9 @@ import { getActivePlayer, recordScore } from "@/lib/scores";
 const DURATION_MS = 25000;
 type Kind = "star" | "gold" | "bomb";
 const KIND = {
-  star: { icon: "⭐", sub: "+100", life: 1550, base: 100, cls: "bg-[#fff8cf] size-[60px] text-[26px]" },
-  gold: { icon: "🌟", sub: "+250", life: 1100, base: 250, cls: "bg-[#ffe066] size-[54px] text-2xl" },
-  bomb: { icon: "💣", sub: "-150", life: 1350, base: -150, cls: "bg-[#ffd7d2] size-[60px] text-[26px]" },
+  star: { icon: "⭐", sub: "+100", life: 1550, base: 100, cls: "bg-warn-soft size-[60px] text-[26px]" },
+  gold: { icon: "🌟", sub: "+250", life: 1100, base: 250, cls: "bg-warn size-[54px] text-2xl" },
+  bomb: { icon: "💣", sub: "-150", life: 1350, base: -150, cls: "bg-danger-soft size-[60px] text-[26px]" },
 } as const;
 
 interface Target {
@@ -237,7 +237,7 @@ export default function TargetGame() {
         <div
           ref={arenaRef}
           aria-label="표적 터치 경기장"
-          className="dot-grid relative h-[310px] touch-manipulation overflow-hidden rounded-[18px] border-2 border-ink bg-cream select-none sm:h-[360px]"
+          className="dot-grid relative h-[310px] touch-manipulation overflow-hidden rounded-[18px] border-2 border-ink bg-well select-none sm:h-[360px]"
         >
           {targets.map((t) => (
             <button
@@ -250,7 +250,7 @@ export default function TargetGame() {
               }}
               onClick={() => hit(t)}
               className={cn(
-                "absolute z-[2] flex -translate-x-1/2 -translate-y-1/2 touch-manipulation flex-col items-center justify-center rounded-full border-2 border-ink p-0 leading-none shadow-[0_4px_0_var(--color-ink)]",
+                "absolute z-[2] flex -translate-x-1/2 -translate-y-1/2 touch-manipulation flex-col items-center justify-center rounded-full border-2 border-ink p-0 leading-none shadow-[0_4px_0_var(--color-ink-shadow)]",
                 KIND[t.kind].cls,
               )}
               style={{ left: t.x, top: t.y }}
@@ -263,8 +263,8 @@ export default function TargetGame() {
             <FloatText key={f.id} float={f} onDone={(id) => setFloats((fs) => fs.filter((x) => x.id !== id))} />
           ))}
           {!running && (
-            <div className="absolute inset-0 z-[3] flex flex-col items-center justify-center gap-2.5 bg-[rgba(255,254,250,.86)] p-5 text-center">
-              <p className="text-sm leading-relaxed text-[#5c516b]">
+            <div className="absolute inset-0 z-[3] flex flex-col items-center justify-center gap-2.5 bg-stage/90 p-5 text-center">
+              <p className="text-sm leading-relaxed text-subtle">
                 {result ?? (
                   <>
                     <strong>{activePlayer}</strong> 님 차례예요. 준비되면 시작을 눌러 주세요.
@@ -273,7 +273,7 @@ export default function TargetGame() {
                   </>
                 )}
               </p>
-              <Button variant="coral" className="h-12 px-6 text-base" onClick={start}>
+              <Button variant="cta" className="h-12 px-6 text-base" onClick={start}>
                 {result ? "↻ 한 번 더 도전!" : "🎯 25초 챌린지 시작!"}
               </Button>
             </div>
@@ -298,7 +298,7 @@ export default function TargetGame() {
   );
 }
 
-const TONE = { good: "text-[#2f7d4c]", gold: "text-[#b46b00]", bad: "text-danger" } as const;
+const TONE = { good: "text-success", gold: "text-warn-ink", bad: "text-danger" } as const;
 
 function FloatText({ float, onDone }: { float: Float; onDone: (id: number) => void }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -329,7 +329,7 @@ function FloatText({ float, onDone }: { float: Float; onDone: (id: number) => vo
     <span
       ref={ref}
       className={cn(
-        "pointer-events-none absolute z-[4] -translate-x-1/2 -translate-y-1/2 text-[15px] font-black [text-shadow:0_2px_0_#fff]",
+        "pointer-events-none absolute z-[4] -translate-x-1/2 -translate-y-1/2 text-[15px] font-black [text-shadow:0_2px_0_var(--stage)]",
         TONE[float.tone],
       )}
       style={{ left: float.x, top: float.y }}

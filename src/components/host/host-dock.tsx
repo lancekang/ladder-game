@@ -49,7 +49,7 @@ export default function HostDock() {
     <section
       ref={ref}
       aria-label="오피스 호스트 당번표"
-      className="ink-box mb-5 scroll-mt-3 rounded-[22px] bg-lime-soft px-4 py-3 md:px-[22px]"
+      className="ink-box mb-5 scroll-mt-3 rounded-[22px] bg-primary-soft px-4 py-3 md:px-[22px]"
     >
       <button
         type="button"
@@ -60,18 +60,18 @@ export default function HostDock() {
       >
         <span className="min-w-0">
           <span className="block text-base font-black">🏢 오피스 호스트 당번표</span>
-          <span className="mt-0.5 block text-xs text-[#4c4458]">
+          <span className="mt-0.5 block text-xs text-foreground">
             {year}년 {month}월 · {total}일 중 <strong className="tabular-nums">{filled}일</strong> 배정
             {next && ` · 다음 ${next.label} ${nextHost ?? "미정"}`}
           </span>
         </span>
-        <span className="flex shrink-0 items-center gap-1 rounded-full border-[1.5px] border-ink bg-white px-3 py-1.5 text-xs font-bold">
+        <span className="flex shrink-0 items-center gap-1 rounded-full border-[1.5px] border-ink bg-field px-3 py-1.5 text-xs font-bold">
           {open ? "접기" : "펼치기"}
           <ChevronDownIcon className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
         </span>
       </button>
       {open && (
-        <div id="host-dock-body" className="mt-3 border-t-[1.5px] border-dashed border-lime-line/50 pt-3.5">
+        <div id="host-dock-body" className="mt-3 border-t-[1.5px] border-dashed border-primary-line pt-3.5">
           <HostScheduler embedded />
         </div>
       )}

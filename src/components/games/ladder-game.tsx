@@ -206,7 +206,7 @@ export default function LadderGame() {
           title="오늘의 플레이어"
           summary={`참가자 ${rosterCount}명 · ${PRIZE_MODES.find((p) => p.mode === mode)?.label.slice(2)}`}
           action={
-            <Button variant="coral" className="h-12 w-full text-base" disabled={busy} onClick={() => rebuild()}>
+            <Button variant="cta" className="h-12 w-full text-base" disabled={busy} onClick={() => rebuild()}>
               새 사다리 만들기 ↗
             </Button>
           }
@@ -248,7 +248,7 @@ export default function LadderGame() {
                   setDirty(true);
                   say("결과 입력이 바뀌었어요. 새 사다리 만들기를 눌러 적용해 주세요.");
                 }}
-                className="h-[93px] w-full resize-y rounded-[11px] border-[1.5px] border-[#ded7cb] bg-white p-3 leading-relaxed text-[#423c50] md:h-[123px]"
+                className="h-[93px] w-full resize-y rounded-[11px] border-[1.5px] border-border bg-field p-3 leading-relaxed text-foreground md:h-[123px]"
               />
             </>
           )}
@@ -262,14 +262,14 @@ export default function LadderGame() {
           step="02 / 운을 확인하기"
           title="내 말을 눌러 출발!"
           aside={
-            <Button variant="lavender" disabled={busy || dirty || !ladder} onClick={revealAll}>
+            <Button variant="soft" disabled={busy || dirty || !ladder} onClick={revealAll}>
               모두 출발시키기 ↗
             </Button>
           }
         />
 
         {ladder && (
-          <div className="dot-grid mt-[22px] overflow-x-auto rounded-2xl border border-[#e9e2d5] bg-cream">
+          <div className="dot-grid mt-[22px] overflow-x-auto rounded-2xl border border-border bg-well">
             <div
               className="min-w-[calc(var(--n)*58px)] px-1 py-[18px] md:min-w-[max(460px,calc(var(--n)*85px))] md:px-2"
               style={{ "--n": n } as React.CSSProperties}
@@ -281,15 +281,15 @@ export default function LadderGame() {
                     type="button"
                     disabled={busy || dirty}
                     onClick={() => reveal(i)}
-                    className="group mx-0.5 min-w-0 px-0.5 pb-2 text-[13px] md:mx-1 md:px-1 font-bold break-words text-[#484052] disabled:cursor-not-allowed disabled:opacity-45"
+                    className="group mx-0.5 min-w-0 px-0.5 pb-2 text-[13px] md:mx-1 md:px-1 font-bold break-words text-foreground disabled:cursor-not-allowed disabled:opacity-45"
                     style={{ "--player": colorAt(i) } as React.CSSProperties}
                   >
                     <span
                       aria-hidden
                       className={cn(
-                        "mx-auto mb-2 flex size-10 items-center justify-center rounded-xl border-2 border-(--player) bg-white text-2xl md:size-12 md:rounded-2xl md:text-[28px] shadow-[0_4px_0_var(--player)] transition-transform group-hover:scale-110 group-hover:rotate-0",
+                        "mx-auto mb-2 flex size-10 items-center justify-center rounded-xl border-2 border-(--player) bg-field text-2xl md:size-12 md:rounded-2xl md:text-[28px] shadow-[0_4px_0_var(--player)] transition-transform group-hover:scale-110 group-hover:rotate-0",
                         i % 2 ? "rotate-[4deg]" : "-rotate-[4deg]",
-                        revealedSet.has(i) && "bg-lime-soft",
+                        revealedSet.has(i) && "bg-success-soft",
                       )}
                     >
                       {mascotAt(i)}
@@ -307,7 +307,7 @@ export default function LadderGame() {
                 className="block h-[300px] w-full overflow-visible md:h-[330px]"
               >
                 {ladder.names.map((_, i) => (
-                  <line key={`v${i}`} x1={x(i)} y1={0} x2={x(i)} y2={BOTTOM_Y} stroke="#ddd8cc" strokeWidth={3} strokeLinecap="round" />
+                  <line key={`v${i}`} x1={x(i)} y1={0} x2={x(i)} y2={BOTTOM_Y} stroke="var(--color-well-line)" strokeWidth={3} strokeLinecap="round" />
                 ))}
                 {ladder.rows.map((row, r) =>
                   row.map((c) => (
@@ -317,7 +317,7 @@ export default function LadderGame() {
                       y1={(r + 1) * ROW_GAP}
                       x2={x(c + 1)}
                       y2={(r + 1) * ROW_GAP}
-                      stroke="#ddd8cc"
+                      stroke="var(--color-well-line)"
                       strokeWidth={3}
                       strokeLinecap="round"
                     />
@@ -341,8 +341,8 @@ export default function LadderGame() {
                       className={cn(
                         "mx-0.5 flex min-h-[57px] min-w-0 items-center justify-center rounded-xl px-0.5 py-2.5 md:mx-1 md:px-1 break-words whitespace-pre-wrap",
                         opened
-                          ? "border-2 border-(--player) bg-white text-[13px] font-bold text-[#43394d] shadow-[0_3px_0_var(--player)]"
-                          : "border-[1.5px] border-dashed border-[#b19bc9] bg-[#eee4fa] text-2xl text-[#7a5f99] shadow-[0_3px_0_#dfd3ec]",
+                          ? "border-2 border-(--player) bg-field text-[13px] font-bold text-foreground shadow-[0_3px_0_var(--player)]"
+                          : "border-[1.5px] border-dashed border-primary-line bg-primary-soft text-2xl text-primary-ink shadow-[0_3px_0_var(--color-primary-line)]",
                       )}
                       style={opened ? ({ "--player": colorAt(owner) } as React.CSSProperties) : undefined}
                     >
@@ -362,7 +362,7 @@ export default function LadderGame() {
             {reveals.map((r) => (
               <div
                 key={r.i}
-                className="rounded-xl border-l-4 bg-[#faf6ee] p-3.5 text-xs break-words"
+                className="rounded-xl border-l-4 bg-well p-3.5 text-xs break-words"
                 style={{ borderColor: colorAt(r.i) }}
               >
                 {ladder.names[r.i]} →<strong className="mt-1.5 block text-[15px]">{ladder.prizes[r.end]}</strong>
@@ -434,7 +434,7 @@ function AnimatedRoute({
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-      {animate && <circle ref={markerRef} r={7} fill={color} stroke="#fff" strokeWidth={3} cx={-100} cy={-100} />}
+      {animate && <circle ref={markerRef} r={7} fill={color} stroke="var(--stage)" strokeWidth={3} cx={-100} cy={-100} />}
     </>
   );
 }

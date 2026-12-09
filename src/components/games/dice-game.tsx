@@ -152,7 +152,7 @@ export default function DiceGame() {
             { label: "합친 숫자", value: sum === null ? "-" : sum + "점" },
           ]}
         />
-        <div className="mt-4 rounded-[18px] border-2 border-ink bg-cream px-[18px] py-6 text-center">
+        <div className="mt-4 rounded-[18px] border-2 border-ink bg-well px-[18px] py-6 text-center">
           <div className="mb-3.5 flex justify-center gap-[18px]">
             {dice.map((d, i) => (
               <div
@@ -161,24 +161,24 @@ export default function DiceGame() {
                   cardRefs.current[i] = el;
                 }}
                 className={cn(
-                  "flex size-[90px] flex-col items-center justify-center gap-0.5 rounded-[20px] border-2 border-ink shadow-[0_5px_0_var(--color-ink)] sm:size-[104px]",
-                  d.state === "rolling" ? "animate-dice-roll bg-[#fff8cf]" : d.state === "done" ? "bg-lime-soft" : "bg-white",
+                  "flex size-[90px] flex-col items-center justify-center gap-0.5 rounded-[20px] border-2 border-ink shadow-[0_5px_0_var(--color-ink-shadow)] sm:size-[104px]",
+                  d.state === "rolling" ? "animate-dice-roll bg-warn-soft" : d.state === "done" ? "bg-success-soft" : "bg-field",
                 )}
               >
                 <span className="text-[42px] leading-none sm:text-5xl">{d.face}</span>
-                <span className="text-xs font-black text-[#5c516b]">{d.label}</span>
+                <span className="text-xs font-black text-subtle">{d.label}</span>
               </div>
             ))}
           </div>
-          <p className="mb-[18px] min-h-[22px] text-[13px] text-[#6e627e]">{sub}</p>
+          <p className="mb-[18px] min-h-[22px] text-[13px] text-subtle">{sub}</p>
           <div className="flex flex-wrap justify-center gap-2.5">
             <button
               type="button"
               disabled={rolling}
               onClick={roll}
               className={cn(
-                "w-full max-w-[340px] touch-manipulation rounded-xl border-2 border-ink px-6 py-[18px] text-lg font-bold text-[#302b38] shadow-[0_5px_0_var(--color-ink)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 disabled:opacity-45",
-                step === 1 ? "bg-coral" : "bg-lime",
+                "w-full max-w-[340px] touch-manipulation rounded-xl border-2 border-ink px-6 py-[18px] text-lg font-bold shadow-[0_5px_0_var(--color-ink-shadow)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 disabled:opacity-45",
+                step === 1 ? "bg-hot text-hot-foreground" : "bg-accent text-accent-foreground",
               )}
             >
               {rollLabel}
@@ -187,7 +187,7 @@ export default function DiceGame() {
               type="button"
               disabled={rolling}
               onClick={nextPlayer}
-              className="rounded-xl border-2 border-ink bg-lavender-2 px-[18px] py-4 text-sm font-bold text-text shadow-[0_5px_0_var(--color-ink)] transition-transform hover:-translate-y-0.5 disabled:opacity-45"
+              className="rounded-xl border-2 border-ink bg-secondary px-[18px] py-4 text-sm font-bold text-foreground shadow-[0_5px_0_var(--color-ink-shadow)] transition-transform hover:-translate-y-0.5 disabled:opacity-45"
             >
               ➡️ 다음 플레이어
             </button>

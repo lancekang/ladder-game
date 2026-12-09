@@ -38,11 +38,11 @@ export function RosterBox({ disabled = false, onMessage, onChange, children }: R
   const remove = (name: string) => handle(removeRosterMember(name));
 
   return (
-    <div className="rounded-[14px] border-[1.5px] border-sand-line bg-sand p-3">
+    <div className="rounded-[14px] border-[1.5px] border-well-line bg-well p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <strong className="text-[13px] text-text">참가자 ({roster.length}명)</strong>
+        <strong className="text-[13px] text-foreground">참가자 ({roster.length}명)</strong>
         <div className="flex flex-wrap gap-1.5">
-          <Button variant="pop" className="h-9 px-3" disabled={disabled} onClick={() => setAdding((v) => !v)} aria-expanded={adding}>
+          <Button variant="soft" className="h-9 px-3" disabled={disabled} onClick={() => setAdding((v) => !v)} aria-expanded={adding}>
             {adding ? "닫기" : "+ 추가"}
           </Button>
           {!isDefaultRoster(roster) && (
@@ -50,7 +50,7 @@ export function RosterBox({ disabled = false, onMessage, onChange, children }: R
               variant="outline"
               disabled={disabled}
               onClick={() => handle(restoreDefaultRoster())}
-              className="h-9 border-lavender-line bg-white px-2.5 text-xs text-[#5e526d]"
+              className="h-9 border-primary-line bg-field px-2.5 text-xs text-subtle"
             >
               기본 {DEFAULT_PLAYERS.length}명
             </Button>
@@ -65,7 +65,7 @@ export function RosterBox({ disabled = false, onMessage, onChange, children }: R
           {roster.map((name, idx) => (
             <span
               key={name}
-              className="inline-flex min-h-9 items-center gap-2 rounded-full border-[1.5px] border-lavender-line bg-white py-1 pr-1.5 pl-3 text-[13px] font-bold text-text"
+              className="inline-flex min-h-9 items-center gap-2 rounded-full border-[1.5px] border-primary-line bg-field py-1 pr-1.5 pl-3 text-[13px] font-bold text-foreground"
             >
               <span>
                 {mascotAt(idx)} {name}
@@ -111,7 +111,7 @@ export function AddPlayerForm({
             <Button
               key={name}
               variant="secondary"
-              className="h-8 rounded-full border border-[#b19bc9] px-3 text-xs"
+              className="h-8 rounded-full border border-primary-line px-3 text-xs"
               disabled={disabled}
               onClick={() => add(name)}
             >
@@ -136,9 +136,9 @@ export function AddPlayerForm({
               submit();
             }
           }}
-          className="h-10 bg-white text-base md:text-sm"
+          className="h-10 bg-field text-base md:text-sm"
         />
-        <Button variant="pop" className="h-10 px-4" disabled={disabled} onClick={submit}>
+        <Button variant="soft" className="h-10 px-4" disabled={disabled} onClick={submit}>
           추가
         </Button>
       </div>
@@ -154,7 +154,7 @@ export function RemoveButton({ name, disabled, onClick }: { name: string; disabl
       aria-label={`${name} 빼기`}
       disabled={disabled}
       onClick={onClick}
-      className="relative flex size-6 items-center justify-center rounded-full border border-rose-line bg-rose text-sm leading-none text-danger after:absolute after:-inset-2.5 after:content-[''] hover:bg-[#ffd4cc] disabled:cursor-not-allowed disabled:opacity-45"
+      className="relative flex size-6 items-center justify-center rounded-full border border-danger-line bg-danger-soft text-sm leading-none text-danger after:absolute after:-inset-2.5 after:content-[''] hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-45"
     >
       −
     </button>

@@ -129,7 +129,7 @@ export default function BombGame() {
           title="돌아가며 하나씩!"
           summary={`${settings.useTurns ? `참가자 ${board.players.length}명 차례대로` : "자유 모드"} · ${settings.tiles}칸 · 폭탄 ${settings.bombs}개`}
           action={
-            <Button variant="coral" className="h-12 w-full text-base" onClick={() => rebuild()}>
+            <Button variant="cta" className="h-12 w-full text-base" onClick={() => rebuild()}>
               💣 새 복불복 판 만들기
             </Button>
           }
@@ -161,7 +161,7 @@ export default function BombGame() {
     >
       <Stage>
         <StageHeader step="02 / 두근두근 선택" title="폭탄을 피해 눌러보세요!" aside={<PhaseBadge>{phase}</PhaseBadge>} />
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-xl bg-lavender px-3.5 py-3 text-sm">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-xl bg-primary-soft px-3.5 py-3 text-sm">
           <span>{current ? <>현재 차례: <strong>{current}</strong></> : "자유 모드 (참가자 없음)"}</span>
           <span>
             남은 폭탄 {remBombs}개 / {left}칸 ({left > 0 ? ((remBombs / left) * 100).toFixed(1) : "0.0"}%)
@@ -181,19 +181,19 @@ export default function BombGame() {
                 onClick={(e) => press(i, e.currentTarget)}
                 className={cn(
                   "flex aspect-square min-h-16 touch-manipulation flex-col items-center justify-center gap-1 rounded-2xl border-2 px-1 py-2 text-2xl transition-transform",
-                  state === "safe" && "cursor-default border-mint-line bg-mint shadow-[0_2px_0_var(--color-mint-line)]",
-                  state === "boom" && "cursor-default border-destructive bg-[#ffdad4] shadow-[0_2px_0_var(--destructive)]",
-                  hiddenBomb && "cursor-default border-[#d88a82] bg-[#fff0ed] opacity-85",
+                  state === "safe" && "cursor-default border-success-line bg-success-soft shadow-[0_2px_0_var(--color-success-line)]",
+                  state === "boom" && "cursor-default border-destructive bg-danger-soft shadow-[0_2px_0_var(--destructive)]",
+                  hiddenBomb && "cursor-default border-danger-line bg-danger-soft opacity-85",
                   !state &&
                     !hiddenBomb &&
-                    "border-ink bg-paper shadow-[0_4px_0_var(--color-ink)] enabled:hover:-translate-y-0.5 disabled:cursor-default",
+                    "border-ink bg-card shadow-[0_4px_0_var(--color-ink-shadow)] enabled:hover:-translate-y-0.5 disabled:cursor-default",
                 )}
               >
                 {state === "safe" ? "🍀" : state === "boom" ? "💥" : hiddenBomb ? "💣" : "🎁"}
                 <span
                   className={cn(
                     "text-[11px] font-extrabold",
-                    state === "safe" ? "text-[#2c663d]" : state === "boom" ? "text-[#9a2b22]" : "text-[#685b78]",
+                    state === "safe" ? "text-success" : state === "boom" ? "text-danger" : "text-subtle",
                   )}
                 >
                   {state === "safe" ? "세이프" : state === "boom" ? "당첨!" : hiddenBomb ? "폭탄" : `${i + 1}번`}
@@ -209,7 +209,7 @@ export default function BombGame() {
             {board.losers.map((l) => (
               <span
                 key={l.tile}
-                className="rounded-full border-[1.5px] border-[#d98278] bg-rose px-3 py-1.5 text-[13px] font-extrabold text-[#992b22]"
+                className="rounded-full border-[1.5px] border-danger-line bg-danger-soft px-3 py-1.5 text-[13px] font-extrabold text-danger"
               >
                 💥 {l.who} 당첨! ({l.tile + 1}번)
               </span>
@@ -238,9 +238,9 @@ function SettingSelect({
 }) {
   return (
     <div>
-      <div className="mb-1.5 text-xs font-bold text-[#534762]">{label}</div>
+      <div className="mb-1.5 text-xs font-bold text-foreground">{label}</div>
       <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
-        <SelectTrigger className="h-10! w-full bg-white" aria-label={label}>
+        <SelectTrigger className="h-10! w-full bg-field" aria-label={label}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

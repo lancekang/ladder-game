@@ -149,23 +149,23 @@ export default function TimingGame() {
             { label: "내 누적 점수", value: myTotal.toLocaleString() },
           ]}
         />
-        <div className="mt-4 rounded-[18px] border-2 border-ink bg-cream px-[18px] py-[26px] text-center">
+        <div className="mt-4 rounded-[18px] border-2 border-ink bg-well px-[18px] py-[26px] text-center">
           <div
             ref={clockRef}
             className={cn(
               "mt-2.5 mb-2 text-[clamp(42px,8vw,64px)] font-black tracking-[-2px] tabular-nums",
-              clock.blind ? "text-violet" : "text-text",
+              clock.blind ? "text-primary" : "text-foreground",
             )}
           >
             {clock.text}
           </div>
-          <p className="mb-[18px] min-h-[22px] text-[13px] text-[#6e627e]">{sub}</p>
+          <p className="mb-[18px] min-h-[22px] text-[13px] text-subtle">{sub}</p>
           <button
             type="button"
             onClick={action}
             className={cn(
-              "w-full max-w-[340px] touch-manipulation rounded-xl border-2 border-ink px-6 py-[18px] text-lg font-bold text-[#302b38] shadow-[0_5px_0_var(--color-ink)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5",
-              running ? "bg-coral" : "bg-lime",
+              "w-full max-w-[340px] touch-manipulation rounded-xl border-2 border-ink px-6 py-[18px] text-lg font-bold shadow-[0_5px_0_var(--color-ink-shadow)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5",
+              running ? "bg-hot text-hot-foreground" : "bg-accent text-accent-foreground",
             )}
           >
             {running ? "✋ 지금 정지!" : "⏱️ 타이머 시작!"}

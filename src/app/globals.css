@@ -5,8 +5,14 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * "Playful tabletop" palette carried over from the original single-file app.
- * shadcn tokens are mapped onto it so ui/* components pick up the same look.
+ * Color system: components use ROLE tokens only (never raw hex), and each
+ * theme below just assigns values to those roles.
+ *
+ *   neutrals  background · card · stage · field · well · border · ink · foreground · subtle
+ *   primary   selection, links, tabs            (primary / -soft / -line / -ink, secondary = tint)
+ *   accent    the one main action per screen    (accent / -soft / -line)
+ *   hot       "in progress" emphasis (stop, 2nd roll)
+ *   status    danger · success · warn · info
  */
 @theme inline {
   --color-background: var(--background);
@@ -37,30 +43,32 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 
-  /* Project palette */
-  --color-ink: #494153;
-  --color-ink-soft: #665381;
-  --color-text: #343047;
-  --color-paper: #fffaf1;
-  --color-paper-2: #fffefa;
-  --color-sand: #f5efe3;
-  --color-sand-line: #dfd6c5;
-  --color-cream: #f8f5ed;
-  --color-lime: #dfeb99;
-  --color-lime-soft: #edf2ca;
-  --color-lime-line: #7f9638;
-  --color-coral: #e98470;
-  --color-lavender: #f4eff9;
-  --color-lavender-2: #e1d5f5;
-  --color-lavender-line: #cfc4d9;
-  --color-violet: #8870c4;
-  --color-rose: #ffebe7;
-  --color-rose-line: #e6b7af;
-  --color-danger: #a93229;
-  --color-mint: #e7f6ea;
-  --color-mint-line: #3a7d4e;
-  --color-hint: #56635a;
-  --color-subtle: #625870;
+  /* Project role tokens */
+  --color-stage: var(--stage);
+  --color-field: var(--field);
+  --color-well: var(--well);
+  --color-well-line: var(--well-line);
+  --color-ink: var(--ink);
+  --color-ink-shadow: var(--ink-shadow);
+  --color-subtle: var(--muted-foreground);
+  --color-primary-soft: var(--muted);
+  --color-primary-line: var(--primary-line);
+  --color-primary-ink: var(--secondary-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
+  --color-hot: var(--hot);
+  --color-hot-foreground: var(--hot-foreground);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-line: var(--success-line);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-line: var(--warn-line);
+  --color-warn-ink: var(--warn-ink);
+  --color-info: var(--info);
 
   --animate-dice-roll: dice-roll 0.18s linear infinite;
   @keyframes dice-roll {
@@ -79,25 +87,146 @@
 
 :root {
   --font-sans: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+  --radius: 0.75rem;
+}
+
+/* Theme 1 · 라벤더 (default): warm paper, violet selection, lime action */
+:root,
+[data-theme="lavender"] {
+  color-scheme: light;
   --background: #f8f4e9;
   --foreground: #343047;
-  --card: #fffefa;
+  --card: #fffaf1;
   --card-foreground: #343047;
+  --stage: #fffefa;
+  --field: #ffffff;
   --popover: #fffefa;
   --popover-foreground: #343047;
-  --primary: #8870c4;
-  --primary-foreground: #ffffff;
-  --secondary: #e1d5f5;
-  --secondary-foreground: #49375f;
-  --muted: #f4eff9;
-  --muted-foreground: #685d76;
-  --accent: #dfeb99;
-  --accent-foreground: #302b38;
-  --destructive: #b73c31;
+  --well: #f5efe3;
+  --well-line: #dfd6c5;
   --border: #ded7cb;
   --input: #d5ccbc;
+  --ink: #494153;
+  --ink-shadow: #494153;
+  --muted-foreground: #625870;
+  --primary: #7458b8;
+  --primary-foreground: #ffffff;
+  --muted: #f4eff9;
+  --secondary: #e1d5f5;
+  --secondary-foreground: #49375f;
+  --primary-line: #cfc4d9;
+  --accent: #dfeb99;
+  --accent-foreground: #302b38;
+  --accent-soft: #edf2ca;
+  --accent-line: #7f9638;
+  --hot: #e98470;
+  --hot-foreground: #302b38;
+  --destructive: #b73c31;
+  --danger: #a93229;
+  --danger-soft: #ffebe7;
+  --danger-line: #e6b7af;
+  --success: #2c663d;
+  --success-soft: #e7f6ea;
+  --success-line: #3a7d4e;
+  --warn: #ffe066;
+  --warn-soft: #fff7dc;
+  --warn-line: #e5ce7b;
+  --warn-ink: #8a5300;
+  --info: #3f63b0;
   --ring: #cf8a30;
-  --radius: 0.75rem;
+  --dot: #dbd4c5;
+}
+
+/* Theme 2 · 소다: cool aqua, teal selection, peach action */
+[data-theme="soda"] {
+  color-scheme: light;
+  --background: #eaf4f4;
+  --foreground: #16313b;
+  --card: #f7fcfc;
+  --card-foreground: #16313b;
+  --stage: #ffffff;
+  --field: #ffffff;
+  --popover: #ffffff;
+  --popover-foreground: #16313b;
+  --well: #e0eff0;
+  --well-line: #bcd9dc;
+  --border: #cfe3e5;
+  --input: #b9d4d8;
+  --ink: #1e3a47;
+  --ink-shadow: #1e3a47;
+  --muted-foreground: #48626d;
+  --primary: #1d7594;
+  --primary-foreground: #ffffff;
+  --muted: #e5f3f8;
+  --secondary: #cbe7f1;
+  --secondary-foreground: #135670;
+  --primary-line: #a8cfde;
+  --accent: #ffa477;
+  --accent-foreground: #2b140b;
+  --accent-soft: #ffe5d6;
+  --accent-line: #c95a24;
+  --hot: #ff7ea6;
+  --hot-foreground: #2b0b16;
+  --destructive: #b02a20;
+  --danger: #b02a20;
+  --danger-soft: #ffe9e6;
+  --danger-line: #f0b3ab;
+  --success: #1d6b43;
+  --success-soft: #e0f4e8;
+  --success-line: #3a8a5e;
+  --warn: #ffd54a;
+  --warn-soft: #fff6d6;
+  --warn-line: #e3c35a;
+  --warn-ink: #7a5200;
+  --info: #2d5fb0;
+  --ring: #e57a1f;
+  --dot: #c7dfe0;
+}
+
+/* Theme 3 · 나이트: dark board, light ink lines, glowing lime action */
+[data-theme="night"] {
+  color-scheme: dark;
+  --background: #16141c;
+  --foreground: #ece8f3;
+  --card: #211e29;
+  --card-foreground: #ece8f3;
+  --stage: #262230;
+  --field: #2e2a39;
+  --popover: #262230;
+  --popover-foreground: #ece8f3;
+  --well: #2b2735;
+  --well-line: #463f56;
+  --border: #3a3447;
+  --input: #4a4359;
+  --ink: #b8acd1;
+  --ink-shadow: #050408;
+  --muted-foreground: #b3aac4;
+  --primary: #ac97f4;
+  --primary-foreground: #19132a;
+  --muted: #2d2740;
+  --secondary: #3a3154;
+  --secondary-foreground: #d9cffb;
+  --primary-line: #5c4f80;
+  --accent: #d6e46f;
+  --accent-foreground: #1b1f08;
+  --accent-soft: #2f331f;
+  --accent-line: #a7b94a;
+  --hot: #f39a85;
+  --hot-foreground: #2a110b;
+  --destructive: #ff8f80;
+  --danger: #ff9486;
+  --danger-soft: #3b2325;
+  --danger-line: #7d3d38;
+  --success: #86dba2;
+  --success-soft: #1d3226;
+  --success-line: #4a8a62;
+  --warn: #f2c94c;
+  --warn-soft: #36301f;
+  --warn-line: #75632f;
+  --warn-ink: #f2c94c;
+  --info: #93b7ff;
+  --ring: #f0b35a;
+  --dot: #2a2633;
 }
 
 @layer base {
@@ -109,7 +238,7 @@
   }
   body {
     @apply bg-background text-foreground;
-    background-image: radial-gradient(#dbd4c5 0.8px, transparent 0.8px);
+    background-image: radial-gradient(var(--dot) 0.8px, transparent 0.8px);
     background-size: 18px 18px;
     /* Korean: break between words, not inside them; still wrap very long tokens. */
     word-break: keep-all;
@@ -120,7 +249,7 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 3px solid #cf8a30;
+    outline: 3px solid var(--ring);
     outline-offset: 3px;
   }
 }
@@ -128,14 +257,14 @@
 /* Chunky "ink" outline used for cards, stages and pop buttons */
 @utility ink-box {
   border: 2px solid var(--color-ink);
-  box-shadow: 0 5px 0 var(--color-ink);
+  box-shadow: 0 5px 0 var(--color-ink-shadow);
 }
 @utility ink-box-sm {
   border: 1.5px solid var(--color-ink);
-  box-shadow: 0 3px 0 var(--color-ink);
+  box-shadow: 0 3px 0 var(--color-ink-shadow);
 }
 @utility dot-grid {
-  background-image: radial-gradient(#dfd7c8 1.2px, transparent 1.2px);
+  background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
   background-size: 16px 16px;
 }
 

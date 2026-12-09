@@ -38,7 +38,7 @@ export function Panel({
   const [open, setOpen] = useState(defaultOpen);
   const contentId = useId();
   return (
-    <section className="ink-box rounded-[22px] bg-paper p-4 md:p-[22px]">
+    <section className="ink-box rounded-[22px] bg-card p-4 md:p-[22px]">
       {/* Mobile header: tap to expand / collapse */}
       <button
         type="button"
@@ -51,7 +51,7 @@ export function Panel({
           <span className="block text-base font-bold">{title}</span>
           {!open && <span className="mt-0.5 block text-xs text-subtle">{summary}</span>}
         </span>
-        <span className="flex shrink-0 items-center gap-1 rounded-full border-[1.5px] border-ink bg-white px-3 py-1.5 text-xs font-bold">
+        <span className="flex shrink-0 items-center gap-1 rounded-full border-[1.5px] border-ink bg-field px-3 py-1.5 text-xs font-bold">
           {open ? "접기" : "설정"}
           <ChevronDownIcon className={cn("size-4 transition-transform", open && "rotate-180")} />
         </span>
@@ -71,7 +71,7 @@ export function Panel({
 
 export function Stage({ className, ...props }: React.ComponentProps<"section">) {
   return (
-    <section className={cn("ink-box relative min-w-0 rounded-[22px] bg-paper-2 p-4 md:p-[23px]", className)} {...props} />
+    <section className={cn("ink-box relative min-w-0 rounded-[22px] bg-stage p-4 md:p-[23px]", className)} {...props} />
   );
 }
 
@@ -93,7 +93,7 @@ export function StageHeader({ step, title, aside }: { step: string; title: strin
 
 export function PhaseBadge({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-full bg-lime px-[15px] py-2.5 text-xs font-black tracking-[2px] tabular-nums">{children}</span>
+    <span className="rounded-full bg-secondary text-secondary-foreground px-[15px] py-2.5 text-xs font-black tracking-[2px] tabular-nums">{children}</span>
   );
 }
 
@@ -104,7 +104,7 @@ export function StatusLine({ text, error = false, className }: { text: string; e
       aria-live="polite"
       className={cn(
         "mt-[18px] min-h-[26px] rounded-[10px] px-[15px] py-3 text-[13px]",
-        error ? "bg-rose text-danger" : "bg-[#f1ecf8] text-[#5e4c70]",
+        error ? "bg-danger-soft text-danger" : "bg-primary-soft text-subtle",
         className,
       )}
     >
@@ -114,20 +114,20 @@ export function StatusLine({ text, error = false, className }: { text: string; e
 }
 
 export function Hint({ className, ...props }: React.ComponentProps<"p">) {
-  return <p className={cn("my-2.5 text-xs leading-relaxed text-hint", className)} {...props} />;
+  return <p className={cn("my-2.5 text-xs leading-relaxed text-subtle", className)} {...props} />;
 }
 
 export function FieldLabel({ className, ...props }: React.ComponentProps<"label">) {
-  return <label className={cn("mt-5 mb-2 block text-sm font-bold text-[#534762]", className)} {...props} />;
+  return <label className={cn("mt-5 mb-2 block text-sm font-bold text-foreground", className)} {...props} />;
 }
 
 export function HudGrid({ items }: { items: { label: string; value: React.ReactNode }[] }) {
   return (
     <div className="my-4 grid grid-cols-3 gap-2.5">
       {items.map((it) => (
-        <div key={it.label} className="rounded-xl border-[1.5px] border-[#dfd5ec] bg-lavender px-2 py-2.5 text-center sm:px-3">
+        <div key={it.label} className="rounded-xl border-[1.5px] border-primary-line bg-primary-soft px-2 py-2.5 text-center sm:px-3">
           <small className="block text-[11px] font-bold text-muted-foreground">{it.label}</small>
-          <strong className="mt-0.5 block text-[17px] text-text tabular-nums sm:text-xl">{it.value}</strong>
+          <strong className="mt-0.5 block text-[17px] text-foreground tabular-nums sm:text-xl">{it.value}</strong>
         </div>
       ))}
     </div>
@@ -138,8 +138,8 @@ export function HudGrid({ items }: { items: { label: string; value: React.ReactN
 export function GameSkeleton() {
   return (
     <div className="grid gap-4 md:grid-cols-[280px_minmax(0,1fr)] md:gap-[22px]" aria-busy="true">
-      <div className="ink-box h-16 animate-pulse rounded-[22px] bg-paper md:h-64" />
-      <div className="ink-box h-96 animate-pulse rounded-[22px] bg-paper-2" />
+      <div className="ink-box h-16 animate-pulse rounded-[22px] bg-card md:h-64" />
+      <div className="ink-box h-96 animate-pulse rounded-[22px] bg-stage" />
     </div>
   );
 }

@@ -15,7 +15,7 @@ export function HostAssignBar({ hint, label, onAssign }: { hint: string; label: 
     <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5">
       <Hint className="m-0">{hint}</Hint>
       <Button
-        variant="pop"
+        variant="soft"
         className="h-9 px-3"
         onClick={() => {
           const r = onAssign();

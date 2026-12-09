@@ -138,7 +138,7 @@ export default function RaceGame() {
           title="우리 팀의 동물은?"
           summary={racers.map((r) => MASCOTS[r.animal] + " " + r.name).join("  ")}
           action={
-            <Button variant="coral" className="h-12 w-full text-base" disabled={busy} onClick={startRace}>
+            <Button variant="cta" className="h-12 w-full text-base" disabled={busy} onClick={startRace}>
               {results.length ? "↻ 한 번 더 경주!" : "🏁 경주 시작!"}
             </Button>
           }
@@ -149,14 +149,14 @@ export default function RaceGame() {
                 {racers.map((r) => (
                   <div
                     key={r.name}
-                    className="flex items-center justify-between gap-1.5 rounded-[10px] border border-[#e6dfd0] bg-white px-2 py-1.5 text-[13px]"
+                    className="flex items-center justify-between gap-1.5 rounded-[10px] border border-border bg-field px-2 py-1.5 text-[13px]"
                   >
                     <Select
                       value={String(r.animal)}
                       disabled={busy}
                       onValueChange={(v) => setAnimalMap((m) => ({ ...m, [r.name]: Number(v) }))}
                     >
-                      <SelectTrigger className="h-9! w-[118px] bg-white" aria-label={`${r.name} 동물 선택`}>
+                      <SelectTrigger className="h-9! w-[118px] bg-field" aria-label={`${r.name} 동물 선택`}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -186,15 +186,15 @@ export default function RaceGame() {
         <StageHeader step="02 / 끝까지 응원해요" title="두근두근 동물 운동회" aside={<PhaseBadge>{phase}</PhaseBadge>} />
         <StatusLine text={status.text} error={status.error} />
 
-        <div key={trackKey} className="mt-4 overflow-hidden rounded-[14px] border border-[#e5ddc9] bg-[#f4f6e8] py-2">
+        <div key={trackKey} className="mt-4 overflow-hidden rounded-[14px] border border-border bg-well py-2">
           {racers.map((r, i) => (
             <div
               key={r.name}
-              className="grid min-h-[65px] grid-cols-[54px_1fr] items-center gap-5 border-b border-dashed border-[#d7d8c4] px-2.5 last:border-0 sm:grid-cols-[80px_1fr] sm:gap-2.5 sm:px-3.5"
+              className="grid min-h-[65px] grid-cols-[54px_1fr] items-center gap-5 border-b border-dashed border-border px-2.5 last:border-0 sm:grid-cols-[80px_1fr] sm:gap-2.5 sm:px-3.5"
             >
               <div className="text-xs font-bold break-words">{r.name}</div>
               <div
-                className="relative mr-[22px] h-[60px] bg-[repeating-linear-gradient(90deg,transparent_0,transparent_calc(25%-1px),#e0e3d3_calc(25%-1px),#e0e3d3_25%)] after:absolute after:top-0 after:right-0 after:bottom-0 after:w-[7px] after:bg-[repeating-linear-gradient(0deg,#68616c_0_6px,#fff_6px_12px)] after:content-['']"
+                className="relative mr-[22px] h-[60px] bg-[repeating-linear-gradient(90deg,transparent_0,transparent_calc(25%-1px),var(--color-border)_calc(25%-1px),var(--color-border)_25%)] after:absolute after:top-0 after:right-0 after:bottom-0 after:w-[7px] after:bg-[repeating-linear-gradient(0deg,var(--color-ink)_0_6px,var(--color-field)_6px_12px)] after:content-['']"
               >
                 <span
                   ref={(el) => {
@@ -219,7 +219,7 @@ export default function RaceGame() {
               ref={rank === 0 ? firstResultRef : undefined}
               className={cn(
                 "rounded-[11px] px-[15px] py-3 text-sm break-words",
-                rank === 0 ? "bg-lime-soft font-extrabold" : "bg-lavender",
+                rank === 0 ? "bg-warn-soft font-extrabold" : "bg-primary-soft",
               )}
             >
               {rank < 3 ? MEDALS[rank] : `${rank + 1}위`} {MASCOTS[r.animal]} {r.name}
