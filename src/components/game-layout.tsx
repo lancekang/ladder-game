@@ -23,8 +23,11 @@ export function Panel({
   title,
   summary,
   defaultOpen = false,
+  action,
   children,
 }: {
+  /** Primary button (start / new round): stays visible even while collapsed. */
+  action?: React.ReactNode;
   step: string;
   title: string;
   /** Shown in place of the content while collapsed on mobile. */
@@ -61,6 +64,7 @@ export function Panel({
       <div id={contentId} className={cn(open ? "mt-3 block" : "hidden", "md:mt-0 md:block")}>
         {children}
       </div>
+      {action && <div className="mt-3">{action}</div>}
     </section>
   );
 }

@@ -37,7 +37,11 @@ const SCORE_SOURCES: { id: string; game: ScoreGame; mode: RankMode; label: strin
   { id: "dice-total", game: "dice", mode: "total", label: "🎲 주사위 · 누적" },
 ];
 
-export default function HostScheduler() {
+/**
+ * Month calendar + per-day host pickers. `embedded` renders it inside the
+ * collapsible dock on game pages (the dock supplies the frame and title).
+ */
+export default function HostScheduler({ embedded = false }: { embedded?: boolean }) {
   const roster = useRoster();
   const { year, month, days, holidays, settings, assign, holidayStatus } = useHostState();
   const [source, setSource] = useState(SCORE_SOURCES[0].id);
@@ -69,10 +73,13 @@ export default function HostScheduler() {
   };
 
   return (
-    <section aria-label="이달의 오피스 호스트 배정표" className="ink-box rounded-[22px] bg-paper px-4 py-[18px] md:px-[22px]">
+    <section
+      aria-label="이달의 오피스 호스트 배정표"
+      className={embedded ? undefined : "ink-box rounded-[22px] bg-paper px-4 py-[18px] md:px-[22px]"}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-lg font-black">🏢 오피스 호스트 당번표</h1>
+          {!embedded && <h1 className="text-lg font-black">🏢 오피스 호스트 당번표</h1>}
           <span className="rounded-full border border-[#b8a3d8] bg-lavender-2 px-2.5 py-1 text-[11px] font-extrabold text-[#49375f]">
             {HOST_WINDOW.from}~{HOST_WINDOW.to}일 · 월~목 ({days.length}일)
           </span>

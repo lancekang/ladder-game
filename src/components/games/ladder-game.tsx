@@ -205,6 +205,11 @@ export default function LadderGame() {
           step="01 / 준비하기"
           title="오늘의 플레이어"
           summary={`참가자 ${rosterCount}명 · ${PRIZE_MODES.find((p) => p.mode === mode)?.label.slice(2)}`}
+          action={
+            <Button variant="coral" className="h-12 w-full text-base" disabled={busy} onClick={() => rebuild()}>
+              새 사다리 만들기 ↗
+            </Button>
+          }
         >
           <RosterBox disabled={busy} onMessage={say} onChange={(names) => rebuild(names)} />
 
@@ -248,9 +253,6 @@ export default function LadderGame() {
             </>
           )}
 
-          <Button variant="coral" className="mt-3 h-12 w-full text-base" disabled={busy} onClick={() => rebuild()}>
-            새 사다리 만들기 ↗
-          </Button>
           <Hint>참가자를 추가/빼면 사다리가 자동으로 다시 만들어져요.</Hint>
         </Panel>
       }

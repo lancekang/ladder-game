@@ -128,6 +128,11 @@ export default function BombGame() {
           step="01 / 파티 설정"
           title="돌아가며 하나씩!"
           summary={`${settings.useTurns ? `참가자 ${board.players.length}명 차례대로` : "자유 모드"} · ${settings.tiles}칸 · 폭탄 ${settings.bombs}개`}
+          action={
+            <Button variant="coral" className="h-12 w-full text-base" onClick={() => rebuild()}>
+              💣 새 복불복 판 만들기
+            </Button>
+          }
         >
           <RosterBox onMessage={say} onChange={() => rebuild()} />
           <label className="mt-1.5 inline-flex min-h-10 cursor-pointer items-center gap-2 py-2 text-[13px] font-bold text-ink">
@@ -150,9 +155,6 @@ export default function BombGame() {
               onChange={(bombs) => rebuild({ bombs })}
             />
           </div>
-          <Button variant="coral" className="mt-3 h-12 w-full text-base" onClick={() => rebuild()}>
-            💣 새 복불복 판 만들기
-          </Button>
           <Hint>사다리·경주처럼 기록 저장 없이 즉석에서 벌칙/커피 내기하기 좋습니다.</Hint>
         </Panel>
       }

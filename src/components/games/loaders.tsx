@@ -21,3 +21,7 @@ export const HostSummary = dynamic(() => import("../host/host-summary"), {
   ssr: false,
   loading: () => <div className="ink-box h-full min-h-44 animate-pulse rounded-[22px] bg-lime-soft" />,
 });
+export const HostDock = dynamic(() => import("../host/host-dock"), {
+  ssr: false,
+  loading: () => <div className="ink-box mb-5 h-[68px] animate-pulse rounded-[22px] bg-lime-soft" />,
+});

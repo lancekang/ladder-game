@@ -137,6 +137,11 @@ export default function RaceGame() {
           step="01 / 출전 준비"
           title="우리 팀의 동물은?"
           summary={racers.map((r) => MASCOTS[r.animal] + " " + r.name).join("  ")}
+          action={
+            <Button variant="coral" className="h-12 w-full text-base" disabled={busy} onClick={startRace}>
+              {results.length ? "↻ 한 번 더 경주!" : "🏁 경주 시작!"}
+            </Button>
+          }
         >
           <RosterBox disabled={busy} onMessage={say} onChange={resetBoard}>
             {({ remove, canRemove }) => (
@@ -169,9 +174,6 @@ export default function RaceGame() {
               </div>
             )}
           </RosterBox>
-          <Button variant="coral" className="mt-3 h-12 w-full text-base" disabled={busy} onClick={startRace}>
-            {results.length ? "↻ 한 번 더 경주!" : "🏁 경주 시작!"}
-          </Button>
           <Hint>
             동물을 고르거나 − 버튼으로 참가자를 빼고 바로 시작하세요.
             <br />
