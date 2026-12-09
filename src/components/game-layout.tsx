@@ -22,7 +22,7 @@ export function Panel({
   step,
   title,
   summary,
-  defaultOpen = false,
+  defaultOpen = true,
   action,
   children,
 }: {

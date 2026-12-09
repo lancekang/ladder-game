@@ -79,7 +79,7 @@ export const CONTENT: readonly ContentItem[] = [
     href: "/host",
     emoji: "🏢",
     title: "오피스 호스트 당번표",
-    summary: "달마다 호스트 날짜와 빠지는 사람을 정하고, 사다리로 당번을 뽑아요.",
+    summary: "달마다 호스트 날짜와 빠지는 사람을 정하고, 날짜별 호스트를 직접 골라요.",
     category: "tool",
   },
 ];

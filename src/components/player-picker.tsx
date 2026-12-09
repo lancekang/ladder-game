@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { AddPlayerForm } from "@/components/roster-box";
+import { AddPlayerForm, RemoveButton } from "@/components/roster-box";
 import { cn } from "@/lib/utils";
-import { MAX_PLAYERS, mascotAt } from "@/lib/constants";
-import { useRoster } from "@/lib/roster";
+import { MAX_PLAYERS, MIN_PLAYERS, mascotAt } from "@/lib/constants";
+import { removeRosterMember, useRoster } from "@/lib/roster";
 import { type ScoreGame, resolveActivePlayer, selectPlayer, useScores } from "@/lib/scores";
 
 /** The currently selected challenger (reactive). */
@@ -13,7 +13,7 @@ export function useActivePlayer(): string {
   return resolveActivePlayer(useScores(), useRoster());
 }
 
-/** One-tap player selection for the score games, with inline "add player". */
+/** One-tap player selection for the score games, with inline add / remove. */
 export function PlayerPicker({
   game,
   disabled = false,
@@ -28,9 +28,16 @@ export function PlayerPicker({
   const active = resolveActivePlayer(scores, roster);
   const [adding, setAdding] = useState(false);
 
+  const canRemove = roster.length > MIN_PLAYERS && !disabled;
+
   const choose = (name: string) => {
     selectPlayer(name);
     onSelect?.(name);
+  };
+  const remove = (name: string) => {
+    const r = removeRosterMember(name);
+    if (r.ok) toast.success(r.msg);
+    else toast.error(r.msg);
   };
 
   return (
@@ -45,24 +52,32 @@ export function PlayerPicker({
           const played = Boolean(rec && rec.plays > 0);
           const isActive = name === active;
           return (
-            <button
+            <span
               key={name}
-              type="button"
-              disabled={disabled}
-              aria-pressed={isActive}
-              onClick={() => choose(name)}
               className={cn(
-                "min-h-9 rounded-full border-[1.5px] px-3 py-1.5 text-[13px] font-bold transition-transform hover:-translate-y-0.5 disabled:opacity-45",
+                "inline-flex min-h-9 items-center gap-1.5 rounded-full border-[1.5px] py-0.5 pr-1.5 pl-0.5 transition-transform hover:-translate-y-0.5",
                 isActive
-                  ? "border-ink bg-primary text-primary-foreground shadow-[0_2px_0_var(--color-ink-shadow)]"
+                  ? "border-ink bg-primary shadow-[0_2px_0_var(--color-ink-shadow)]"
                   : played
-                    ? "border-success-line bg-success-soft text-foreground"
-                    : "border-primary-line bg-field text-foreground",
+                    ? "border-success-line bg-success-soft"
+                    : "border-primary-line bg-field",
               )}
             >
-              {mascotAt(idx)} {name}
-              {played ? (game === "dice" ? ` · ${rec.latest}점` : " ✓") : ""}
-            </button>
+              <button
+                type="button"
+                disabled={disabled}
+                aria-pressed={isActive}
+                onClick={() => choose(name)}
+                className={cn(
+                  "min-h-8 rounded-full pl-2.5 text-[13px] font-bold disabled:opacity-45",
+                  isActive ? "text-primary-foreground" : "text-foreground",
+                )}
+              >
+                {mascotAt(idx)} {name}
+                {played ? (game === "dice" ? ` · ${rec.latest}점` : " ✓") : ""}
+              </button>
+              <RemoveButton name={name} disabled={!canRemove} onClick={() => remove(name)} />
+            </span>
           );
         })}
         {roster.length < MAX_PLAYERS && (

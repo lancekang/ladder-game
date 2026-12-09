@@ -9,10 +9,13 @@ import { RosterBox } from "@/components/roster-box";
 import { cn } from "@/lib/utils";
 import { celebrate, shake } from "@/lib/celebrate";
 import { shuffled } from "@/lib/random";
-import { rosterStore } from "@/lib/roster";
+import { rosterStore, useRoster } from "@/lib/roster";
 
 const TILE_OPTIONS = [8, 12, 16, 20];
-const BOMB_OPTIONS = [1, 2, 3];
+
+/** Up to one fewer bomb than there are participants (and always one safe tile). */
+const maxBombs = (players: number, tiles: number) => Math.max(1, Math.min(players - 1, tiles - 1));
+const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
 interface Settings {
   tiles: number;
@@ -52,6 +55,7 @@ const remainingBombs = (b: Board) => [...b.bombs].filter((i) => !b.opened.has(i)
 const whoseTurn = (b: Board) => (b.players.length ? b.players[b.turn % b.players.length] : null);
 
 export default function BombGame() {
+  const roster = useRoster();
   const [settings, setSettings] = useState<Settings>({ tiles: 12, bombs: 1, useTurns: true });
   const [board, setBoard] = useState(() => newBoard(settings));
   const [phase, setPhase] = useState("PLAYING");
@@ -62,6 +66,7 @@ export default function BombGame() {
 
   function rebuild(next: Partial<Settings> = {}) {
     const s = { ...settings, ...next };
+    s.bombs = Math.min(s.bombs, maxBombs(rosterStore.get().length, s.tiles));
     setSettings(s);
     const b = newBoard(s);
     setBoard(b);
@@ -139,7 +144,7 @@ export default function BombGame() {
             <SettingSelect
               label="폭탄 개수"
               value={settings.bombs}
-              options={BOMB_OPTIONS}
+              options={range(maxBombs(roster.length, settings.tiles))}
               unit="개"
               onChange={(bombs) => rebuild({ bombs })}
             />

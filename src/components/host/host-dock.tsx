@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import { ChevronDownIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useHostState } from "@/lib/host";
 import { setHostDockOpen, useHostDock } from "@/lib/host-dock";
-import { prefersReducedMotion } from "@/lib/random";
 import HostScheduler from "./host-scheduler";
 
 /** Month progress shared by the collapsed dock and the home card. */
@@ -19,35 +17,15 @@ export function useHostProgress() {
 }
 
 /**
- * Collapsible host schedule pinned above every game, so a finished game can be
- * turned into host assignments without leaving the page.
+ * Collapsible host schedule pinned above every game, so hosts can be set
+ * right after a game without leaving the page.
  */
 export default function HostDock() {
-  const { open, pulse } = useHostDock();
+  const { open } = useHostDock();
   const { year, month, total, filled, next, nextHost } = useHostProgress();
-  const ref = useRef<HTMLElement>(null);
-  // Pulses from before this mount (e.g. on the previous game page) are ignored.
-  const seenPulse = useRef(pulse);
-
-  // After the ladder fills in host dates: bring the freshly filled schedule into view.
-  useEffect(() => {
-    if (pulse === seenPulse.current) return;
-    seenPulse.current = pulse;
-    const el = ref.current;
-    if (!el) return;
-    const reduce = prefersReducedMotion();
-    el.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
-    if (!reduce) {
-      el.animate(
-        [{ outline: "4px solid rgb(136 112 196 / 0.7)", outlineOffset: "3px" }, { outline: "4px solid transparent", outlineOffset: "3px" }],
-        { duration: 1600, easing: "ease-out" },
-      );
-    }
-  }, [pulse]);
 
   return (
     <section
-      ref={ref}
       aria-label="오피스 호스트 당번표"
       className="ink-box mb-5 scroll-mt-3 rounded-[22px] bg-primary-soft px-4 py-3 md:px-[22px]"
     >

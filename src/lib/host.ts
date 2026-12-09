@@ -304,14 +304,6 @@ export function setHostAway(name: string, away: boolean) {
   });
 }
 
-/** Merge explicit day → name assignments into the current month. */
-export function assignHostsDirect(direct: Record<string, string>): ActionResult {
-  const { year, month } = hostMonthStore.get();
-  const key = monthKey(year, month);
-  hostMapStore.update((map) => ({ ...map, [key]: { ...(map[key] ?? {}), ...direct } }));
-  return { ok: true, msg: `${year}년 ${month}월 ${Object.keys(direct).length}일 호스트를 바로 배정했어요!` };
-}
-
 export function hostScheduleText(): string {
   const { year, month } = hostMonthStore.get();
   const assign = hostMapStore.get()[monthKey(year, month)] ?? {};
