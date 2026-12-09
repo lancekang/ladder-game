@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -25,9 +24,9 @@ import {
 const NONE = "__none__";
 
 /**
- * Month calendar + per-day host pickers. Host dates and who is away are set by
- * hand each month; the ladder's "이달 호스트 날짜" mode fills in who takes which
- * date. `embedded` renders it inside the collapsible dock on game pages.
+ * Month calendar + per-day host pickers. Host dates, who is away and who takes
+ * each date are all set by hand each month. `embedded` renders it inside the
+ * collapsible dock on game pages.
  */
 export default function HostScheduler({ embedded = false }: { embedded?: boolean }) {
   const roster = useRoster();
@@ -116,7 +115,7 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
           <div className="mb-3 rounded-2xl border-[1.5px] border-input bg-field p-3">
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
               <span className="text-[13px] font-extrabold">🙋 이번 달 빠지는 사람</span>
-              <span className="text-[11px] text-subtle">체크하면 사다리 날짜 뽑기와 호스트 선택에서 빠져요.</span>
+              <span className="text-[11px] text-subtle">체크하면 날짜별 호스트 선택 목록에서 빠져요.</span>
             </div>
             {roster.length === 0 ? (
               <p className="text-xs text-subtle">명단이 비어 있어요. 게임 화면에서 참가자를 먼저 추가해 주세요.</p>
@@ -183,13 +182,6 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
             </div>
           )}
 
-          <p className="mt-3 text-xs leading-relaxed text-subtle">
-            누가 어느 날을 맡을지 게임으로 정하려면{" "}
-            <Link href="/games/ladder/" className="font-bold text-primary underline-offset-2 hover:underline">
-              🪜 사다리게임
-            </Link>
-            에서 &ldquo;📅 이달 호스트 날짜&rdquo;를 고르세요. 결과가 이 당번표에 바로 들어가요.
-          </p>
         </div>
       </div>
 
