@@ -78,5 +78,12 @@ localStorage 키는 기존 단일 HTML 버전과 같아서(`lucky-playground-*-v
 - 점수는 먼저 이 브라우저에 저장되고, 팀 업로드는 대기열에 넣어 보냅니다. 오프라인이면 다시 연결될 때(또는 1분마다) 재전송합니다.
 - 랭킹은 "이 브라우저 / 팀 전체 / 팀 이번 달"로 볼 수 있고, 호스트 배정도 보고 있는 랭킹 기준으로 합니다.
 - 팀에 참여한 뒤 기록한 점수부터 올라갑니다. 기존 브라우저 기록은 업로드되지 않습니다.
-- 환경 변수가 없으면 팀 기능은 화면에 나타나지 않습니다. 정적 배포(GitHub Pages 등) 시에는 빌드 환경에 같은 두 변수를 설정합니다.
+- 환경 변수가 없으면 팀 기능은 화면에 나타나지 않습니다.
+
+## 배포 (GitHub Pages)
+
+`main`에 push하면 `.github/workflows/deploy-pages.yml`이 정적 빌드(`out/`)를 GitHub Pages에 배포합니다. 저장소 Settings → Pages의 Source는 **GitHub Actions**여야 합니다.
+
+- `NEXT_PUBLIC_BASE_PATH`는 워크플로가 `/<저장소 이름>`으로 넣습니다.
+- 팀 랭킹을 켜려면 저장소 Settings → Secrets and variables → Actions → **Variables**에 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`를 넣습니다. 비워 두면 팀 기능 없이 배포됩니다.
 
