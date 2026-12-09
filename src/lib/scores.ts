@@ -1,7 +1,6 @@
 "use client";
 
 import { STORAGE_KEYS } from "./constants";
-import type { HostRule } from "./host";
 import { createLocalStore, useStore } from "./local-store";
 import { rosterStore } from "./roster";
 import { enqueueTeamScore } from "./team";
@@ -161,11 +160,3 @@ export function buildRankRows(store: ScoreStore, scope: RankScope, mode: RankMod
   return rows;
 }
 
-/** Players who have a record, sorted for host assignment (low = lowest score first). */
-export function sortedScorePlayers(store: ScoreStore, game: ScoreGame, mode: RankMode, rule: HostRule): string[] {
-  const entries = Object.entries(store[game] ?? {})
-    .filter(([, r]) => r && r.plays > 0)
-    .map(([name, r]) => ({ name, val: mode === "latest" ? r.latest : mode === "best" ? r.best : r.total, tie: r.best || 0 }));
-  entries.sort((a, b) => (rule === "low" ? a.val - b.val || a.tie - b.tie : b.val - a.val || b.tie - a.tie));
-  return entries.map((e) => e.name);
-}

@@ -180,8 +180,6 @@ export default function TimingGame() {
             { scope: "timing", mode: "best", label: "타이밍 최고" },
             { scope: "all", mode: "total", label: "종합 누적" },
           ]}
-          assignLabel="이 랭킹으로 호스트 배정"
-          assignHint="현재 랭킹 기준으로 호스트를 배정할 수 있어요."
           onReset={(msg) => setStatus({ text: msg, error: false })}
         />
       </Stage>

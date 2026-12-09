@@ -5,12 +5,14 @@ import { STORAGE_KEYS } from "./constants";
 import { createLocalStore, createMemoryStore, useStore } from "./local-store";
 import type { ActionResult } from "./roster";
 
-/** Monthly office host window: the 11th–20th, Monday–Thursday only. */
+/**
+ * Default monthly host days: the 11th–20th, Monday–Thursday. Each month can
+ * add or drop dates and mark people who are away (see the host plan below).
+ */
 export const HOST_WINDOW = { from: 11, to: 20 } as const;
 export const DOW_KO = ["일", "월", "화", "수", "목", "금", "토"] as const;
 const HOLIDAY_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-export type HostRule = "low" | "high";
 export interface HostDay {
   key: string; // YYYY-MM-DD
   label: string; // M/D(요일)
@@ -18,6 +20,15 @@ export interface HostDay {
   dow: string;
 }
 export type HostMap = Record<string, Record<string, string>>; // monthKey -> dateKey -> name
+
+/** Per-month adjustments on top of the default window. */
+export interface MonthPlan {
+  add: string[]; // extra host dates (YYYY-MM-DD)
+  remove: string[]; // default dates turned off
+  away: string[]; // people skipped this month
+}
+export type HostPlan = Record<string, MonthPlan>; // monthKey -> plan
+const EMPTY_PLAN: MonthPlan = { add: [], remove: [], away: [] };
 
 export const pad2 = (n: number) => String(n).padStart(2, "0");
 export const dateStr = (y: number, m: number, d: number) => `${y}-${pad2(m)}-${pad2(d)}`;
@@ -34,17 +45,32 @@ export const hostMapStore = createLocalStore<HostMap>(
 );
 
 interface HostSettings {
-  rule: HostRule;
   skipHolidays: boolean;
 }
 export const hostSettingsStore = createLocalStore<HostSettings>(
   STORAGE_KEYS.hostSettings,
-  (raw) => ({
-    rule: isObj(raw) && raw.rule === "high" ? "high" : "low",
-    skipHolidays: !(isObj(raw) && raw.skipHolidays === false),
-  }),
-  () => ({ rule: "low", skipHolidays: true }),
+  (raw) => ({ skipHolidays: !(isObj(raw) && raw.skipHolidays === false) }),
+  () => ({ skipHolidays: true }),
 );
+
+const strList = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+export const hostPlanStore = createLocalStore<HostPlan>(
+  STORAGE_KEYS.hostPlan,
+  (raw) => {
+    const out: HostPlan = {};
+    if (isObj(raw)) {
+      for (const [k, v] of Object.entries(raw)) {
+        if (isObj(v)) out[k] = { add: strList(v.add), remove: strList(v.remove), away: strList(v.away) };
+      }
+    }
+    return out;
+  },
+  () => ({}),
+);
+
+function monthPlan(plan: HostPlan, year: number, month: number): MonthPlan {
+  return plan[monthKey(year, month)] ?? EMPTY_PLAN;
+}
 
 /** Month being viewed/assigned. Not persisted: every visit starts at the current month. */
 export const hostMonthStore = createMemoryStore(() => {
@@ -110,19 +136,34 @@ export function ensureHolidaysForYear(year: number): Promise<void> {
 
 /* ---------------- host days ---------------- */
 
+/** Whether day `d` is a host day under the default rule (window, Mon–Thu, holidays). */
+export function isDefaultHostDay(
+  year: number,
+  month: number,
+  d: number,
+  skipHolidays: boolean,
+  holidays: Record<string, string>,
+): boolean {
+  const dow = new Date(year, month - 1, d).getDay();
+  if (d < HOST_WINDOW.from || d > HOST_WINDOW.to || dow < 1 || dow > 4) return false;
+  return !(skipHolidays && holidays[dateStr(year, month, d)]);
+}
+
 export function computeHostDays(
   year: number,
   month: number,
   skipHolidays: boolean,
   holidays: Record<string, string>,
+  plan: MonthPlan = EMPTY_PLAN,
 ): HostDay[] {
   const days: HostDay[] = [];
-  for (let d = HOST_WINDOW.from; d <= HOST_WINDOW.to; d++) {
-    const dow = new Date(year, month - 1, d).getDay();
+  const total = new Date(year, month, 0).getDate();
+  for (let d = 1; d <= total; d++) {
     const key = dateStr(year, month, d);
-    if (dow >= 1 && dow <= 4 && (!skipHolidays || !holidays[key])) {
-      days.push({ key, label: `${month}/${d}(${DOW_KO[dow]})`, day: d, dow: DOW_KO[dow] });
-    }
+    const byDefault = isDefaultHostDay(year, month, d, skipHolidays, holidays) && !plan.remove.includes(key);
+    if (!byDefault && !plan.add.includes(key)) continue;
+    const dow = new Date(year, month - 1, d).getDay();
+    days.push({ key, label: `${month}/${d}(${DOW_KO[dow]})`, day: d, dow: DOW_KO[dow] });
   }
   return days;
 }
@@ -130,7 +171,19 @@ export function computeHostDays(
 /** Host days for the month currently selected in the host store. */
 export function currentHostDays(): HostDay[] {
   const { year, month } = hostMonthStore.get();
-  return computeHostDays(year, month, hostSettingsStore.get().skipHolidays, yearHolidays(holidayStore.get(), year));
+  return computeHostDays(
+    year,
+    month,
+    hostSettingsStore.get().skipHolidays,
+    yearHolidays(holidayStore.get(), year),
+    monthPlan(hostPlanStore.get(), year, month),
+  );
+}
+
+/** People marked away for the month currently selected in the host store. */
+export function currentHostAway(): string[] {
+  const { year, month } = hostMonthStore.get();
+  return monthPlan(hostPlanStore.get(), year, month).away;
 }
 
 export function useHostState() {
@@ -139,16 +192,19 @@ export function useHostState() {
   const holidayCache = useStore(holidayStore);
   const statusMap = useStore(holidayStatusStore);
   const hostMap = useStore(hostMapStore);
+  const planMap = useStore(hostPlanStore);
   const holidays = useMemo(() => yearHolidays(holidayCache, year), [holidayCache, year]);
+  const plan = monthPlan(planMap, year, month);
   const days = useMemo(
-    () => computeHostDays(year, month, settings.skipHolidays, holidays),
-    [year, month, settings.skipHolidays, holidays],
+    () => computeHostDays(year, month, settings.skipHolidays, holidays, plan),
+    [year, month, settings.skipHolidays, holidays, plan],
   );
   const assign = useMemo(() => {
     const m = hostMap[monthKey(year, month)];
     return isObj(m) ? m : {};
   }, [hostMap, year, month]);
-  return { year, month, days, holidays, settings, assign, holidayStatus: statusMap[year] };
+  const customized = plan.add.length > 0 || plan.remove.length > 0;
+  return { year, month, days, holidays, settings, assign, away: plan.away, customized, holidayStatus: statusMap[year] };
 }
 
 /* ---------------- mutations ---------------- */
@@ -166,10 +222,6 @@ export function shiftHostMonth(delta: number) {
   }
   hostMonthStore.set({ year: y, month: m });
   void ensureHolidaysForYear(y);
-}
-
-export function setHostRule(rule: HostRule) {
-  hostSettingsStore.update((s) => ({ ...s, rule }));
 }
 
 export function setSkipHolidays(skipHolidays: boolean) {
@@ -197,18 +249,59 @@ export function clearHostMonth(): ActionResult {
   return { ok: true, msg: `${year}년 ${month}월 호스트 배정을 비웠어요.` };
 }
 
-/** Fill every host day of the current month by cycling through `players`. */
-export function assignHostsList(players: readonly string[], sourceLabel: string): ActionResult {
+function updateMonthPlan(fn: (p: MonthPlan) => MonthPlan) {
   const { year, month } = hostMonthStore.get();
-  const days = currentHostDays();
-  if (!days.length) return { ok: false, msg: "배정할 근무일이 없습니다." };
-  if (!players.length) return { ok: false, msg: "배정할 참가자가 없습니다." };
-  const monthMap: Record<string, string> = {};
-  days.forEach((d, i) => {
-    monthMap[d.key] = players[i % players.length];
+  const key = monthKey(year, month);
+  hostPlanStore.update((plan) => {
+    const next = fn(plan[key] ?? EMPTY_PLAN);
+    const copy = { ...plan };
+    if (next.add.length || next.remove.length || next.away.length) copy[key] = next;
+    else delete copy[key];
+    return copy;
   });
-  hostMapStore.update((map) => ({ ...map, [monthKey(year, month)]: monthMap }));
-  return { ok: true, msg: `${year}년 ${month}월 호스트 ${days.length}일 배정 완료! (${sourceLabel})` };
+}
+
+/** Turn one date of the current month on or off as a host day. */
+export function toggleHostDay(d: number): ActionResult {
+  const { year, month } = hostMonthStore.get();
+  const key = dateStr(year, month, d);
+  const holidays = yearHolidays(holidayStore.get(), year);
+  const isDefault = isDefaultHostDay(year, month, d, hostSettingsStore.get().skipHolidays, holidays);
+  const on = currentHostDays().some((x) => x.key === key);
+  updateMonthPlan((p) => {
+    const add = p.add.filter((k) => k !== key);
+    const remove = p.remove.filter((k) => k !== key);
+    if (on && isDefault) remove.push(key);
+    if (!on && !isDefault) add.push(key);
+    return { ...p, add, remove };
+  });
+  // A date that stops being a host day drops its assignment too.
+  if (on) setHostForDay(key, "");
+  const label = `${month}/${d}(${DOW_KO[new Date(year, month - 1, d).getDay()]})`;
+  return { ok: true, msg: on ? `${label}을 호스트 날짜에서 뺐어요.` : `${label}을 호스트 날짜에 넣었어요.` };
+}
+
+/** Drop this month's date changes and go back to the default rule. */
+export function resetHostDays(): ActionResult {
+  const { year, month } = hostMonthStore.get();
+  const before = currentHostDays().map((d) => d.key);
+  updateMonthPlan((p) => ({ ...p, add: [], remove: [] }));
+  const after = new Set(currentHostDays().map((d) => d.key));
+  before.forEach((k) => {
+    if (!after.has(k)) setHostForDay(k, "");
+  });
+  return {
+    ok: true,
+    msg: `${year}년 ${month}월 호스트 날짜를 기본(${HOST_WINDOW.from}~${HOST_WINDOW.to}일 월~목)으로 되돌렸어요.`,
+  };
+}
+
+/** Mark or unmark someone as away (skipped) for the current month. */
+export function setHostAway(name: string, away: boolean) {
+  updateMonthPlan((p) => {
+    const rest = p.away.filter((n) => n !== name);
+    return { ...p, away: away ? [...rest, name] : rest };
+  });
 }
 
 /** Merge explicit day → name assignments into the current month. */
@@ -222,7 +315,7 @@ export function assignHostsDirect(direct: Record<string, string>): ActionResult 
 export function hostScheduleText(): string {
   const { year, month } = hostMonthStore.get();
   const assign = hostMapStore.get()[monthKey(year, month)] ?? {};
-  const lines = [`🏢 ${year}년 ${month}월 오피스 호스트 (${HOST_WINDOW.from}~${HOST_WINDOW.to}일 · 월~목)`];
+  const lines = [`🏢 ${year}년 ${month}월 오피스 호스트`];
   currentHostDays().forEach((d) => lines.push(`- ${d.label}: ${assign[d.key] || "미배정"}`));
   return lines.join("\n");
 }

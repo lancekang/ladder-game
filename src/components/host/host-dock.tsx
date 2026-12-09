@@ -29,7 +29,7 @@ export default function HostDock() {
   // Pulses from before this mount (e.g. on the previous game page) are ignored.
   const seenPulse = useRef(pulse);
 
-  // After "호스트 배정" in a game: bring the freshly filled schedule into view.
+  // After the ladder fills in host dates: bring the freshly filled schedule into view.
   useEffect(() => {
     if (pulse === seenPulse.current) return;
     seenPulse.current = pulse;

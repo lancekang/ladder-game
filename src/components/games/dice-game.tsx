@@ -202,8 +202,6 @@ export default function DiceGame() {
             { scope: "dice", mode: "best", label: "최고 합계" },
             { scope: "dice", mode: "total", label: "누적 합계" },
           ]}
-          assignLabel="주사위 순위로 호스트 배정"
-          assignHint="주사위 합계 순위로 호스트를 배정할 수 있어요."
           onReset={(msg) => setStatus({ text: msg, error: false })}
         />
       </Stage>

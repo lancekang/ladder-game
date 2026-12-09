@@ -10,7 +10,7 @@ import { colorAt, mascotAt } from "@/lib/constants";
 import { celebrate } from "@/lib/celebrate";
 import { prefersReducedMotion, randomInt, shuffled } from "@/lib/random";
 import { rosterStore, useRoster } from "@/lib/roster";
-import { type HostDay, assignHostsDirect, assignHostsList, currentHostDays } from "@/lib/host";
+import { type HostDay, assignHostsDirect, currentHostAway, currentHostDays, useHostState } from "@/lib/host";
 
 /* ---------------- pure ladder logic ---------------- */
 
@@ -76,28 +76,51 @@ interface Ladder {
   names: string[];
   prizes: string[];
   rows: Rungs;
+  mode: PrizeMode;
+  /** Host dates + away list the ladder was built from (host mode only). */
+  hostSig?: string;
 }
+
+const hostSignature = (days: HostDay[], away: readonly string[]) =>
+  days.map((d) => d.key).join(",") + "|" + [...away].sort().join(",");
 interface Reveal {
   i: number;
   end: number;
 }
 type Built = { ok: true; ladder: Ladder } | { ok: false; msg: string };
 
-function buildLadder(names: string[], mode: PrizeMode, customText: string): Built {
-  const prizes = mode === "custom" ? parseLines(customText) : generatedPrizes(mode, names.length, currentHostDays());
+function buildLadder(roster: string[], mode: PrizeMode, customText: string): Built {
+  const days = currentHostDays();
+  const away = currentHostAway();
+  // Host-date ladders leave out whoever is away this month.
+  const names = mode === "host" ? roster.filter((n) => !away.includes(n)) : roster;
+  if (mode === "host" && names.length < 2) {
+    return { ok: false, msg: `이번 달 빠지는 사람을 빼면 ${names.length}명이에요. 2명 이상이어야 사다리를 만들 수 있어요.` };
+  }
+  const prizes = mode === "custom" ? parseLines(customText) : generatedPrizes(mode, names.length, days);
   if (names.length < 2 || names.length > 10 || names.length !== prizes.length) {
     return { ok: false, msg: `결과는 참가자(${names.length}명)와 같은 개수로 입력해 주세요.` };
   }
   if (prizes.some((s) => s.length > MAX_PRIZE_LENGTH)) {
     return { ok: false, msg: `결과는 각각 ${MAX_PRIZE_LENGTH}자 이내로 입력해 주세요.` };
   }
-  return { ok: true, ladder: { names, prizes: shuffled(prizes), rows: createRungs(names.length) } };
+  return {
+    ok: true,
+    ladder: {
+      names,
+      prizes: shuffled(prizes),
+      rows: createRungs(names.length),
+      mode,
+      hostSig: mode === "host" ? hostSignature(days, away) : undefined,
+    },
+  };
 }
 
 /* ---------------- component ---------------- */
 
 const DEFAULT_CUSTOM = "꽝\n꽝\n꽝\n꽝\n당첨";
 const READY_MSG = "이름을 눌러 사다리를 타 보세요.";
+const STALE_HOST_MSG = "당번표의 호스트 날짜나 빠지는 사람이 바뀌었어요. 새 사다리 만들기를 눌러 주세요!";
 
 export default function LadderGame() {
   const rosterCount = useRoster().length;
@@ -110,6 +133,9 @@ export default function LadderGame() {
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [status, setStatus] = useState({ text: initial.ok ? READY_MSG : initial.msg, error: !initial.ok });
+  const host = useHostState();
+  const staleHost = ladder?.mode === "host" && ladder.hostSig !== hostSignature(host.days, host.away);
+  const blocked = dirty || staleHost;
 
   // Refs mirror state that the async "reveal all" loop must read without stale closures.
   const busyRef = useRef(false);
@@ -139,7 +165,7 @@ export default function LadderGame() {
   }
 
   async function reveal(i: number, group = false) {
-    if (!ladder || (busyRef.current && !group) || dirty || revealedRef.current.has(i)) return;
+    if (!ladder || (busyRef.current && !group) || blocked || revealedRef.current.has(i)) return;
     if (!group) lock(true);
     revealedRef.current.add(i);
     const route = trace(i, ladder.rows);
@@ -164,7 +190,7 @@ export default function LadderGame() {
   }
 
   async function revealAll() {
-    if (!ladder || busyRef.current || dirty) return;
+    if (!ladder || busyRef.current || blocked) return;
     lock(true);
     for (let i = 0; i < ladder.names.length; i++) await reveal(i, true);
     lock(false);
@@ -179,9 +205,9 @@ export default function LadderGame() {
 
   const assign = () => {
     if (dirty) return { ok: false, msg: "사다리 입력이 바뀌었어요. 먼저 새 사다리 만들기를 눌러 주세요!" };
+    if (staleHost) return { ok: false, msg: STALE_HOST_MSG };
     if (!ladder || reveals.length === 0) return { ok: false, msg: "사다리 결과를 먼저 1개 이상 공개해 주세요!" };
     const days = currentHostDays();
-    if (!days.length) return { ok: false, msg: "배정할 근무일이 없습니다." };
     const direct: Record<string, string> = {};
     reveals.forEach(({ i, end }) => {
       const prize = ladder.prizes[end] ?? "";
@@ -189,9 +215,8 @@ export default function LadderGame() {
         if (prize.includes(d.label)) direct[d.key] = ladder.names[i];
       });
     });
-    if (Object.keys(direct).length) return assignHostsDirect(direct);
-    const revealedNames = ladder.names.filter((_, i) => reveals.some((r) => r.i === i));
-    return assignHostsList(revealedNames, "사다리 공개 순서");
+    if (!Object.keys(direct).length) return { ok: false, msg: "공개된 결과에 호스트 날짜가 없어요. 다른 사람도 공개해 보세요!" };
+    return assignHostsDirect(direct);
   };
 
   const n = ladder?.names.length ?? 0;
@@ -204,7 +229,7 @@ export default function LadderGame() {
         <Panel
           step="01 / 준비하기"
           title="오늘의 플레이어"
-          summary={`참가자 ${rosterCount}명 · ${PRIZE_MODES.find((p) => p.mode === mode)?.label.slice(2)}`}
+          summary={`참가자 ${mode === "host" ? ladder?.names.length ?? rosterCount : rosterCount}명 · ${PRIZE_MODES.find((p) => p.mode === mode)?.label.slice(2)}`}
           action={
             <Button variant="cta" className="h-12 w-full text-base" disabled={busy} onClick={() => rebuild()}>
               새 사다리 만들기 ↗
@@ -262,7 +287,7 @@ export default function LadderGame() {
           step="02 / 운을 확인하기"
           title="내 말을 눌러 출발!"
           aside={
-            <Button variant="soft" disabled={busy || dirty || !ladder} onClick={revealAll}>
+            <Button variant="soft" disabled={busy || blocked || !ladder} onClick={revealAll}>
               모두 출발시키기 ↗
             </Button>
           }
@@ -279,7 +304,7 @@ export default function LadderGame() {
                   <button
                     key={name + i}
                     type="button"
-                    disabled={busy || dirty}
+                    disabled={busy || blocked}
                     onClick={() => reveal(i)}
                     className="group mx-0.5 min-w-0 px-0.5 pb-2 text-[13px] md:mx-1 md:px-1 font-bold break-words text-foreground disabled:cursor-not-allowed disabled:opacity-45"
                     style={{ "--player": colorAt(i) } as React.CSSProperties}
@@ -355,7 +380,7 @@ export default function LadderGame() {
           </div>
         )}
 
-        <StatusLine text={status.text} error={status.error} />
+        <StatusLine text={staleHost ? STALE_HOST_MSG : status.text} error={staleHost || status.error} />
 
         {ladder && reveals.length > 0 && (
           <div className="mt-[18px] grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-2.5" aria-live="polite">
@@ -371,7 +396,15 @@ export default function LadderGame() {
           </div>
         )}
 
-        <HostAssignBar hint="사다리 공개 결과를 당번표에 바로 반영할 수 있어요." label="사다리 결과로 호스트 배정" onAssign={assign} />
+        {ladder?.mode === "host" ? (
+          <HostAssignBar
+            hint={`공개된 날짜를 당번표에 반영해요.${host.away.length ? ` 이번 달 빠지는 ${host.away.length}명은 제외했어요.` : ""}`}
+            label="사다리 결과를 당번표에 반영"
+            onAssign={assign}
+          />
+        ) : (
+          <Hint className="mt-3.5">호스트 당번을 정하려면 결과 구성에서 &ldquo;📅 이달 호스트 날짜&rdquo;를 고르세요.</Hint>
+        )}
       </Stage>
     </GameLayout>
   );

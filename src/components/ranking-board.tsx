@@ -2,12 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { HostAssignBar } from "@/components/host-assign";
 import { TeamBar } from "@/components/team-bar";
 import { type TeamPeriod, loadTeamBoard, useTeam, useTeamBoard } from "@/lib/team";
 import { cn } from "@/lib/utils";
-import { assignHostsList, currentHostDays, hostSettingsStore } from "@/lib/host";
-import { rosterStore, useRoster } from "@/lib/roster";
+import { useRoster } from "@/lib/roster";
 import {
   type RankMode,
   type RankScope,
@@ -16,8 +14,6 @@ import {
   buildRankRows,
   resetGameScores,
   resolveActivePlayer,
-  scoreStore,
-  sortedScorePlayers,
   useScores,
 } from "@/lib/scores";
 
@@ -34,8 +30,6 @@ interface RankingBoardProps {
   game: ScoreGame;
   title: string;
   tabs: RankTab[];
-  assignLabel: string;
-  assignHint: string;
   /** Reports the reset confirmation to the game's status line. */
   onReset: (msg: string) => void;
 }
@@ -51,7 +45,7 @@ const SOURCES: { id: Source; label: string }[] = [
  * Leaderboard with view tabs and host assignment. Shows this browser's records,
  * or — once a team is joined — the shared team records (all time / this month).
  */
-export function RankingBoard({ game, title, tabs, assignLabel, assignHint, onReset }: RankingBoardProps) {
+export function RankingBoard({ game, title, tabs, onReset }: RankingBoardProps) {
   const scores = useScores();
   const roster = useRoster();
   const team = useTeam();
@@ -73,7 +67,6 @@ export function RankingBoard({ game, title, tabs, assignLabel, assignHint, onRes
   const data: ScoreStore = isTeam ? { activePlayer: "", ...board.data } : scores;
   const rows = buildRankRows(data, view.scope, view.mode).slice(0, 20);
   const active = resolveActivePlayer(scores, roster);
-  const sourceLabel = SOURCES.find((s) => s.id === source)!.label;
 
   const handleReset = () => {
     clearTimeout(armTimer.current);
@@ -87,22 +80,6 @@ export function RankingBoard({ game, title, tabs, assignLabel, assignHint, onRes
     onReset(`${GAME_LABEL[game]} 기록을 초기화했어요. 다른 게임 기록은 그대로예요.`);
   };
 
-  const assign = () => {
-    const rule = hostSettingsStore.get().rule;
-    // "종합" view has no single-game ordering, so fall back to this game's records.
-    const scopeGame = view.scope === "all" ? game : view.scope;
-    const ranked = sortedScorePlayers(isTeam ? data : scoreStore.get(), scopeGame, view.mode, rule);
-    const days = currentHostDays();
-    const minNeeded = Math.min(days.length, rosterStore.get().length);
-    if (!days.length) return { ok: false, msg: "배정할 근무일이 없습니다." };
-    if (ranked.length < minNeeded) {
-      return {
-        ok: false,
-        msg: `${sourceLabel} 기록에는 ${ranked.length}명만 있어요. ${days.length}일 배정을 위해 최소 ${minNeeded}명이 플레이해 주세요!`,
-      };
-    }
-    return assignHostsList(ranked, `${GAME_LABEL[game]} ${sourceLabel} ${rule === "low" ? "낮은 점수 순" : "높은 점수 순"}`);
-  };
 
   const emptyText = isTeam
     ? board.status === "loading" && board.fetchedAt === 0
@@ -206,8 +183,6 @@ export function RankingBoard({ game, title, tabs, assignLabel, assignHint, onRes
           ))
         )}
       </ol>
-
-      <HostAssignBar hint={assignHint} label={assignLabel} onAssign={assign} />
     </div>
   );
 }
