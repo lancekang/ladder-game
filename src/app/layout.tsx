@@ -3,6 +3,8 @@ import { SiteHeader } from "@/components/site-header";
 import { HolidaySync } from "@/components/holiday-sync";
 import { Toaster } from "@/components/ui/sonner";
 import { DEFAULT_THEME, THEME_INIT_SCRIPT } from "@/lib/theme";
+// Pretendard (OFL): the dynamic-subset build only downloads the glyph ranges a page uses.
+import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
