@@ -7,7 +7,8 @@ Next.js(App Router) 정적 export로 빌드되어 GitHub Pages 같은 정적 호
 
 - Next.js 16 (App Router, `output: "export"`) · React 19 · TypeScript
 - Tailwind CSS v4 · shadcn/ui (Radix, `src/components/ui`)
-- 서버·DB 없음: 명단, 랭킹, 당번표는 브라우저 `localStorage`에 저장
+- 기본은 서버·DB 없음: 명단, 랭킹, 당번표는 브라우저 `localStorage`에 저장
+- 선택: Supabase를 연결하면 스코어 게임의 **팀 랭킹**(팀 코드로 여러 기기 기록 공유)이 켜짐
 
 ## 실행
 
@@ -62,4 +63,20 @@ src/
 
 ## 데이터 저장
 
-localStorage 키는 기존 단일 HTML 버전과 같아서(`lucky-playground-*-v1`), 같은 주소에서 쓰던 브라우저라면 명단·랭킹·당번표가 그대로 이어집니다. 서버로는 아무 데이터도 전송하지 않습니다. 외부 호출은 공휴일 조회(`date.nager.at`)뿐입니다.
+localStorage 키는 기존 단일 HTML 버전과 같아서(`lucky-playground-*-v1`), 같은 주소에서 쓰던 브라우저라면 명단·랭킹·당번표가 그대로 이어집니다. 팀 랭킹을 켜지 않으면 서버로는 아무 데이터도 전송하지 않습니다. 외부 호출은 공휴일 조회(`date.nager.at`)뿐입니다.
+
+## 팀 랭킹 (Supabase, 선택)
+
+스코어 게임(표적 터치·정밀 타이밍·주사위)의 기록을 팀 코드로 모읍니다. 로그인 없이 팀 코드를 아는 사람이 같은 랭킹에 기록합니다.
+
+1. Supabase 프로젝트를 만들고 SQL Editor에서 [`supabase/migrations/20261209000000_team_ranking.sql`](supabase/migrations/20261209000000_team_ranking.sql)을 실행합니다.
+2. `.env.example`을 `.env.local`로 복사하고 Project Settings → API의 URL과 **anon** 키를 넣습니다. (`service_role` 키는 절대 넣지 마세요.)
+3. `npm run dev`를 다시 시작하면 스코어 게임 랭킹 위에 "팀 참여 · 만들기"가 나타납니다.
+
+동작 방식
+- 테이블(`teams`, `score_runs`)은 anon에게 닫혀 있고, 검증이 들어간 함수 4개(`create_team`, `join_team`, `submit_score`, `get_leaderboard`)로만 접근합니다. 점수 범위, 주사위 눈 합계, 분당 제출 횟수(20회)를 서버에서 검사합니다.
+- 점수는 먼저 이 브라우저에 저장되고, 팀 업로드는 대기열에 넣어 보냅니다. 오프라인이면 다시 연결될 때(또는 1분마다) 재전송합니다.
+- 랭킹은 "이 브라우저 / 팀 전체 / 팀 이번 달"로 볼 수 있고, 호스트 배정도 보고 있는 랭킹 기준으로 합니다.
+- 팀에 참여한 뒤 기록한 점수부터 올라갑니다. 기존 브라우저 기록은 업로드되지 않습니다.
+- 환경 변수가 없으면 팀 기능은 화면에 나타나지 않습니다. 정적 배포(GitHub Pages 등) 시에는 빌드 환경에 같은 두 변수를 설정합니다.
+

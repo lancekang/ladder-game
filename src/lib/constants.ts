@@ -29,6 +29,8 @@ export const STORAGE_KEYS = {
   hostMap: "lucky-playground-host-v1",
   holidays: "lucky-playground-holidays-v1",
   hostSettings: "lucky-playground-host-settings-v1",
+  team: "lucky-playground-team-v1",
+  teamOutbox: "lucky-playground-team-outbox-v1",
 } as const;
 
 export function colorAt(i: number): string {
