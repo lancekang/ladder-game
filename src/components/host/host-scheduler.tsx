@@ -1,0 +1,311 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { StatusLine } from "@/components/game-layout";
+import { cn } from "@/lib/utils";
+import { GAMES } from "@/lib/content";
+import { useRoster } from "@/lib/roster";
+import { type RankMode, type ScoreGame, scoreStore, sortedScorePlayers } from "@/lib/scores";
+import {
+  DOW_KO,
+  HOST_WINDOW,
+  type HostRule,
+  assignHostsList,
+  clearHostMonth,
+  dateStr,
+  hostScheduleText,
+  setHostForDay,
+  setHostRule,
+  setSkipHolidays,
+  shiftHostMonth,
+  useHostState,
+} from "@/lib/host";
+
+const NONE = "__none__";
+
+const SCORE_SOURCES: { id: string; game: ScoreGame; mode: RankMode; label: string }[] = [
+  { id: "target-total", game: "target", mode: "total", label: "🎯 표적 터치 · 누적" },
+  { id: "target-best", game: "target", mode: "best", label: "🎯 표적 터치 · 최고" },
+  { id: "timing-total", game: "timing", mode: "total", label: "⏱️ 정밀 타이밍 · 누적" },
+  { id: "timing-best", game: "timing", mode: "best", label: "⏱️ 정밀 타이밍 · 최고" },
+  { id: "dice-latest", game: "dice", mode: "latest", label: "🎲 주사위 · 최근" },
+  { id: "dice-best", game: "dice", mode: "best", label: "🎲 주사위 · 최고" },
+  { id: "dice-total", game: "dice", mode: "total", label: "🎲 주사위 · 누적" },
+];
+
+export default function HostScheduler() {
+  const roster = useRoster();
+  const { year, month, days, holidays, settings, assign, holidayStatus } = useHostState();
+  const [status, setStatus] = useState({ text: "게임을 진행한 뒤 결과로 호스트를 자동 배정해 보세요.", error: false });
+  const [source, setSource] = useState(SCORE_SOURCES[0].id);
+  const say = (text: string, error = false) => setStatus({ text, error });
+
+  const filled = days.filter((d) => assign[d.key]).length;
+
+  const assignFromScores = () => {
+    const src = SCORE_SOURCES.find((s) => s.id === source)!;
+    const ranked = sortedScorePlayers(scoreStore.get(), src.game, src.mode, settings.rule);
+    const minNeeded = Math.min(days.length, roster.length);
+    if (!days.length) return say("배정할 근무일이 없습니다.", true);
+    if (ranked.length < minNeeded) {
+      return say(`현재 ${ranked.length}명만 기록이 있어요. ${days.length}일 배정을 위해 최소 ${minNeeded}명이 플레이해 주세요!`, true);
+    }
+    const r = assignHostsList(ranked, `${src.label} ${settings.rule === "low" ? "낮은 점수 순" : "높은 점수 순"}`);
+    say(r.msg, !r.ok);
+  };
+
+  const copy = async () => {
+    const text = hostScheduleText();
+    try {
+      await navigator.clipboard.writeText(text);
+      say("📋 당번표를 클립보드에 복사했어요! 카톡/슬랙에 붙여넣으세요.");
+    } catch {
+      say(text.replace(/\n/g, " | "));
+    }
+  };
+
+  return (
+    <section aria-label="이달의 오피스 호스트 배정표" className="ink-box rounded-[22px] bg-paper px-4 py-[18px] md:px-[22px]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-lg font-black">🏢 오피스 호스트 당번표</h1>
+          <span className="rounded-full border border-[#b8a3d8] bg-lavender-2 px-2.5 py-1 text-[11px] font-extrabold text-[#49375f]">
+            {HOST_WINDOW.from}~{HOST_WINDOW.to}일 · 월~목 ({days.length}일)
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 rounded-xl border-[1.5px] border-ink bg-white px-2 py-1">
+            <Button size="icon-sm" variant="ghost" aria-label="이전 달" onClick={() => shiftHostMonth(-1)}>
+              ◀
+            </Button>
+            <strong className="min-w-[78px] text-center text-[13px]">
+              {year}년 {month}월
+            </strong>
+            <Button size="icon-sm" variant="ghost" aria-label="다음 달" onClick={() => shiftHostMonth(1)}>
+              ▶
+            </Button>
+          </div>
+          <Select value={settings.rule} onValueChange={(v) => setHostRule(v as HostRule)}>
+            <SelectTrigger className="border-[1.5px] border-ink bg-white text-xs font-bold" aria-label="배정 기준">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="low">하위권이 호스트 (벌칙형)</SelectItem>
+              <SelectItem value="high">상위권이 호스트 (우승형)</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div className="mt-3.5 grid items-start gap-[18px] lg:grid-cols-[340px_1fr]">
+        <div className="rounded-2xl border-[1.5px] border-input bg-white p-3">
+          <div className="mb-2 flex items-center justify-between gap-2 text-[11px] text-[#685b78]">
+            <span
+              className={cn(
+                "rounded-full border px-2 py-0.5 font-bold",
+                holidayStatus === "ok" ? "border-[#98cba5] bg-mint text-[#2c663d]" : "border-[#d5c9e4] bg-lavender",
+              )}
+            >
+              {holidayStatus === "ok"
+                ? `KR 공휴일 API 연동됨 (${year})`
+                : holidayStatus === "loading" || holidayStatus === undefined
+                  ? `${year}년 공휴일 불러오는 중…`
+                  : "기본 달력 모드 (오프라인)"}
+            </span>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 font-bold text-ink">
+              <Checkbox checked={settings.skipHolidays} onCheckedChange={(v) => setSkipHolidays(v === true)} />
+              공휴일 제외
+            </label>
+          </div>
+          <MonthCalendar year={year} month={month} hostKeys={new Set(days.map((d) => d.key))} assign={assign} holidays={holidays} />
+          <div className="mt-2 flex flex-wrap gap-2 text-[10px] text-[#6f647d]">
+            <span>🟩 호스트(월~목)</span>
+            <span>🟨 {HOST_WINDOW.from}~{HOST_WINDOW.to}일 기간</span>
+            <span>🟥 공휴일</span>
+          </div>
+        </div>
+
+        <div>
+          {days.length === 0 ? (
+            <div className="rounded-xl bg-[#faf6ee] p-[18px] text-center text-[13px] text-[#7f738c]">
+              선택한 기간({HOST_WINDOW.from}~{HOST_WINDOW.to}일 · 월~목)에 해당하는 근무일이 없습니다.
+            </div>
+          ) : (
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(145px,1fr))] gap-2.5">
+              {days.map((d) => {
+                const current = assign[d.key] ?? "";
+                const candidates = current && !roster.includes(current) ? [...roster, current] : roster;
+                return (
+                  <div
+                    key={d.key}
+                    className={cn(
+                      "flex flex-col gap-1.5 rounded-[14px] border-[1.5px] px-3 py-2.5",
+                      current ? "border-lime-line bg-lime-soft" : "border-input bg-white",
+                    )}
+                  >
+                    <span className="text-xs font-black text-ink">🏢 {d.label}</span>
+                    <Select value={current || NONE} onValueChange={(v) => setHostForDay(d.key, v === NONE ? "" : v)}>
+                      <SelectTrigger size="sm" className="w-full bg-white font-bold" aria-label={`${d.label} 호스트 선택`}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NONE}>미배정</SelectItem>
+                        {candidates.map((name) => (
+                          <SelectItem key={name} value={name}>
+                            {name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="mt-4 rounded-2xl border-[1.5px] border-dashed border-sand-line bg-white/60 p-3.5">
+            <div className="mb-2 text-[13px] font-extrabold">🏆 스코어 랭킹으로 자동 배정</div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Select value={source} onValueChange={setSource}>
+                <SelectTrigger className="min-w-[190px] bg-white text-xs" aria-label="배정에 쓸 랭킹">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SCORE_SOURCES.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button variant="pop" onClick={assignFromScores}>
+                📅 랭킹으로 배정
+              </Button>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-hint">
+              사다리·경주·폭탄 결과는 각 게임 화면 아래의 &ldquo;호스트 배정&rdquo; 버튼으로 반영해요:{" "}
+              {GAMES.filter((g) => !g.ranked).map((g, i) => (
+                <span key={g.slug}>
+                  {i > 0 && " · "}
+                  <Link href={g.href} className="font-bold text-violet underline-offset-2 hover:underline">
+                    {g.emoji} {g.title}
+                  </Link>
+                </span>
+              ))}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5">
+        <p className="text-xs font-semibold text-[#685b78]">
+          {year}년 {month}월 · {days.length}일 중 {filled}일 배정됨
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="lavender" size="sm" onClick={copy}>
+            📋 당번표 복사
+          </Button>
+          <Button
+            variant="danger"
+            size="sm"
+            onClick={() => {
+              const r = clearHostMonth();
+              say(r.msg);
+            }}
+          >
+            비우기
+          </Button>
+        </div>
+      </div>
+      <StatusLine text={status.text} error={status.error} className="mt-3" />
+    </section>
+  );
+}
+
+function MonthCalendar({
+  year,
+  month,
+  hostKeys,
+  assign,
+  holidays,
+}: {
+  year: number;
+  month: number;
+  hostKeys: Set<string>;
+  assign: Record<string, string>;
+  holidays: Record<string, string>;
+}) {
+  const firstDow = new Date(year, month - 1, 1).getDay();
+  const totalDays = new Date(year, month, 0).getDate();
+  const now = new Date();
+  const todayKey = dateStr(now.getFullYear(), now.getMonth() + 1, now.getDate());
+
+  return (
+    <div className="grid grid-cols-7 gap-1 text-center" aria-label="이달의 달력 및 호스트 기간">
+      {DOW_KO.map((d, i) => (
+        <div
+          key={d}
+          className={cn("py-1 text-[11px] font-extrabold", i === 0 ? "text-[#c0483e]" : i === 6 ? "text-[#4d6eb8]" : "text-muted-foreground")}
+        >
+          {d}
+        </div>
+      ))}
+      {Array.from({ length: firstDow }, (_, i) => (
+        <div key={`b${i}`} />
+      ))}
+      {Array.from({ length: totalDays }, (_, idx) => {
+        const d = idx + 1;
+        const key = dateStr(year, month, d);
+        const dow = new Date(year, month - 1, d).getDay();
+        const inWindow = d >= HOST_WINDOW.from && d <= HOST_WINDOW.to;
+        const isHost = hostKeys.has(key);
+        const holName = holidays[key] ?? "";
+        return (
+          <div
+            key={key}
+            className={cn(
+              "flex min-h-[38px] flex-col items-center justify-start gap-0.5 overflow-hidden rounded-[10px] border px-0.5 py-1 text-xs sm:min-h-[46px]",
+              isHost
+                ? "border-[1.5px] border-lime-line bg-lime-soft"
+                : inWindow
+                  ? "border-[#e5ce7b] bg-[#fff7dc]"
+                  : "border-[#ece6d9] bg-[#faf8f3]",
+              key === todayKey && "shadow-[inset_0_0_0_2px_var(--color-violet)]",
+            )}
+          >
+            <span
+              className={cn(
+                "leading-tight font-extrabold",
+                dow === 0 || holName ? "text-[#c0483e]" : dow === 6 ? "text-[#4d6eb8]" : "text-text",
+              )}
+            >
+              {d}
+            </span>
+            {isHost ? (
+              <CalTag className="bg-lime text-[#2c3b10]">{assign[key] || "호스트"}</CalTag>
+            ) : holName ? (
+              <CalTag className="bg-rose text-[#9e2f26]" title={holName}>
+                {holName}
+              </CalTag>
+            ) : inWindow ? (
+              <CalTag className="font-semibold text-[#8e8397]">제외</CalTag>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function CalTag({ className, ...props }: React.ComponentProps<"span">) {
+  return (
+    <span
+      className={cn("max-w-full truncate rounded px-[3px] py-px text-[9px] leading-tight font-extrabold", className)}
+      {...props}
+    />
+  );
+}

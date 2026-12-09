@@ -1,0 +1,19 @@
+"use client";
+
+/**
+ * Game screens depend on localStorage and crypto randomness, so they render on
+ * the client only. Pages stay statically exported; the shell (title, header)
+ * is prerendered and the game mounts after hydration.
+ */
+import dynamic from "next/dynamic";
+import { GameSkeleton } from "@/components/game-layout";
+
+const loading = () => <GameSkeleton />;
+
+export const LadderGame = dynamic(() => import("./ladder-game"), { ssr: false, loading });
+export const RaceGame = dynamic(() => import("./race-game"), { ssr: false, loading });
+export const BombGame = dynamic(() => import("./bomb-game"), { ssr: false, loading });
+export const TargetGame = dynamic(() => import("./target-game"), { ssr: false, loading });
+export const TimingGame = dynamic(() => import("./timing-game"), { ssr: false, loading });
+export const DiceGame = dynamic(() => import("./dice-game"), { ssr: false, loading });
+export const HostScheduler = dynamic(() => import("../host/host-scheduler"), { ssr: false, loading });
