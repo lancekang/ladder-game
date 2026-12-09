@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { GameLayout, Hint, HudGrid, Panel, PanelTitle, PhaseBadge, Stage, StageHeader, StatusLine, StepLabel } from "@/components/game-layout";
-import { PlayerPicker } from "@/components/player-picker";
+import { GameLayout, Hint, HudGrid, Panel, PhaseBadge, Stage, StageHeader, StatusLine } from "@/components/game-layout";
+import { PlayerPicker, useActivePlayer } from "@/components/player-picker";
 import { RankingBoard } from "@/components/ranking-board";
 import { cn } from "@/lib/utils";
 import { celebrate } from "@/lib/celebrate";
@@ -18,6 +18,7 @@ const freshDice = (): [DieState, DieState] => [
 ];
 
 export default function DiceGame() {
+  const activePlayer = useActivePlayer();
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const [values, setValues] = useState<[number | null, number | null]>([null, null]);
   const [dice, setDice] = useState(freshDice);
@@ -129,9 +130,7 @@ export default function DiceGame() {
   return (
     <GameLayout
       panel={
-        <Panel>
-          <StepLabel>01 / 플레이어 선택</StepLabel>
-          <PanelTitle>주사위 2번 합계 승부!</PanelTitle>
+        <Panel step="01 / 플레이어 선택" title="주사위 2번 합계 승부!" summary={`도전자: ${activePlayer}`}>
           {/* Picking a player starts a fresh round for them. */}
           <PlayerPicker game="dice" disabled={rolling} onSelect={resetRound} />
           <Hint>

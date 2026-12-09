@@ -22,7 +22,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="flex min-h-full flex-col">
         <SiteHeader />
         <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 pt-6 pb-14 md:px-7">{children}</main>
-        <footer className="pb-8 text-center text-xs text-[#958b97]">
+        <footer className="pb-8 text-center text-xs text-subtle">
           입력한 이름, 결과 및 스코어 랭킹은 이 브라우저 안에서만 저장됩니다.
         </footer>
         <HolidaySync />

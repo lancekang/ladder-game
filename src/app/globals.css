@@ -59,7 +59,8 @@
   --color-danger: #a93229;
   --color-mint: #e7f6ea;
   --color-mint-line: #3a7d4e;
-  --color-hint: #738074;
+  --color-hint: #56635a;
+  --color-subtle: #625870;
 
   --animate-dice-roll: dice-roll 0.18s linear infinite;
   @keyframes dice-roll {
@@ -89,7 +90,7 @@
   --secondary: #e1d5f5;
   --secondary-foreground: #49375f;
   --muted: #f4eff9;
-  --muted-foreground: #786c87;
+  --muted-foreground: #685d76;
   --accent: #dfeb99;
   --accent-foreground: #302b38;
   --destructive: #b73c31;
@@ -110,6 +111,9 @@
     @apply bg-background text-foreground;
     background-image: radial-gradient(#dbd4c5 0.8px, transparent 0.8px);
     background-size: 18px 18px;
+    /* Korean: break between words, not inside them; still wrap very long tokens. */
+    word-break: keep-all;
+    overflow-wrap: anywhere;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {

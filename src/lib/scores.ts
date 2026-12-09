@@ -97,8 +97,9 @@ export function recordScore(
   return { entry, isNewBest };
 }
 
-export function resetAllScores() {
-  scoreStore.set({ ...emptyStore(), activePlayer: rosterStore.get()[0] ?? "" });
+/** Clears one game's records; other games (and the selected player) are kept. */
+export function resetGameScores(game: ScoreGame) {
+  scoreStore.update((s) => ({ ...s, [game]: {} }));
 }
 
 export interface RankRow {

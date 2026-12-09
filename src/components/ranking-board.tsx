@@ -11,7 +11,7 @@ import {
   type RankScope,
   type ScoreGame,
   buildRankRows,
-  resetAllScores,
+  resetGameScores,
   resolveActivePlayer,
   scoreStore,
   sortedScorePlayers,
@@ -55,8 +55,8 @@ export function RankingBoard({ game, title, tabs, assignLabel, assignHint, onRes
       return;
     }
     setArmed(false);
-    resetAllScores();
-    onReset("이 브라우저의 모든 랭킹 기록을 초기화했어요.");
+    resetGameScores(game);
+    onReset(`${GAME_LABEL[game]} 기록을 초기화했어요. 다른 게임 기록은 그대로예요.`);
   };
 
   const assign = () => {
@@ -90,7 +90,7 @@ export function RankingBoard({ game, title, tabs, assignLabel, assignHint, onRes
                 aria-pressed={pressed}
                 onClick={() => setView(t)}
                 className={cn(
-                  "rounded-lg border-[1.5px] px-2.5 py-1.5 text-xs font-bold",
+                  "min-h-9 rounded-lg border-[1.5px] px-3 py-1.5 text-[13px] font-bold",
                   pressed ? "border-ink bg-violet text-white" : "border-[#d5c9e4] bg-lavender text-text",
                 )}
               >
@@ -98,15 +98,15 @@ export function RankingBoard({ game, title, tabs, assignLabel, assignHint, onRes
               </button>
             );
           })}
-          <Button variant="danger" size="sm" className="text-[11px]" onClick={handleReset}>
-            {armed ? "한 번 더 누르면 삭제" : "기록 초기화"}
+          <Button variant="danger" className="h-9 px-3 text-xs" onClick={handleReset} aria-live="polite">
+            {armed ? `${GAME_LABEL[game]} 기록 삭제 확인` : `${GAME_LABEL[game]} 기록 초기화`}
           </Button>
         </div>
       </div>
 
       <ol className="grid gap-2" aria-live="polite">
         {rows.length === 0 ? (
-          <li className="rounded-xl bg-[#faf6ee] p-[18px] text-center text-[13px] text-[#7f738c]">
+          <li className="rounded-xl bg-[#faf6ee] p-[18px] text-center text-[13px] text-subtle">
             아직 기록이 없어요. 첫 번째 도전을 시작해 보세요!
           </li>
         ) : (

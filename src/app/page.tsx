@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { CATEGORY_LABELS, CONTENT, type ContentCategory } from "@/lib/content";
+import { HostSummary } from "@/components/games/loaders";
 
 const ORDER: ContentCategory[] = ["party", "score", "tool"];
 
@@ -9,11 +10,11 @@ export default function HomePage() {
     <>
       <section className="mb-8 flex items-center justify-between gap-5">
         <div>
-          <div className="text-[10px] font-extrabold tracking-[2px] text-[#908273]">PARTY · SCORE · OFFICE</div>
+          <div className="text-[10px] font-extrabold tracking-[2px] text-subtle">PARTY · SCORE · OFFICE</div>
           <h1 className="my-2.5 text-[clamp(28px,3.5vw,42px)] font-black tracking-[-2px]">
             오늘은 뭘로 <span className="text-violet">한 판 정할까요?</span>
           </h1>
-          <p className="text-sm text-[#81798a]">
+          <p className="text-sm text-subtle">
             즉석 내기 게임부터 랭킹을 겨루는 스코어 게임, 이달의 오피스 호스트 정하기까지.
           </p>
         </div>
@@ -35,7 +36,7 @@ export default function HomePage() {
               <h2 id={`cat-${cat}`} className="text-lg font-black">
                 {CATEGORY_LABELS[cat].title}
               </h2>
-              <p className="text-xs text-[#81798a]">{CATEGORY_LABELS[cat].description}</p>
+              <p className="text-xs text-subtle">{CATEGORY_LABELS[cat].description}</p>
             </div>
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {items.map((c) => (
@@ -55,10 +56,15 @@ export default function HomePage() {
                         </Badge>
                       )}
                     </span>
-                    <span className="text-[13px] leading-relaxed text-[#6e627e]">{c.summary}</span>
+                    <span className="text-[13px] leading-relaxed text-subtle">{c.summary}</span>
                   </Link>
                 </li>
               ))}
+              {cat === "tool" && (
+                <li>
+                  <HostSummary />
+                </li>
+              )}
             </ul>
           </section>
         );

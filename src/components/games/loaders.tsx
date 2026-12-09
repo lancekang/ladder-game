@@ -17,3 +17,7 @@ export const TargetGame = dynamic(() => import("./target-game"), { ssr: false, l
 export const TimingGame = dynamic(() => import("./timing-game"), { ssr: false, loading });
 export const DiceGame = dynamic(() => import("./dice-game"), { ssr: false, loading });
 export const HostScheduler = dynamic(() => import("../host/host-scheduler"), { ssr: false, loading });
+export const HostSummary = dynamic(() => import("../host/host-summary"), {
+  ssr: false,
+  loading: () => <div className="ink-box h-full min-h-44 animate-pulse rounded-[22px] bg-lime-soft" />,
+});

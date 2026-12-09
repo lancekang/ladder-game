@@ -29,35 +29,28 @@ interface RosterBoxProps {
 export function RosterBox({ disabled = false, onMessage, onChange, children }: RosterBoxProps) {
   const roster = useRoster();
   const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState("");
   const canRemove = roster.length > MIN_PLAYERS && !disabled;
-  const missing = DEFAULT_PLAYERS.filter((n) => !roster.includes(n));
 
-  const handle = (r: ActionResult, after?: () => void) => {
+  const handle = (r: ActionResult) => {
     onMessage(r.msg, !r.ok);
-    if (r.ok) {
-      after?.();
-      onChange?.(rosterStore.get());
-    }
+    if (r.ok) onChange?.(rosterStore.get());
   };
   const remove = (name: string) => handle(removeRosterMember(name));
-  const submit = () => handle(addRosterMember(draft), () => setDraft(""));
 
   return (
-    <div className="mt-2.5 rounded-[14px] border-[1.5px] border-sand-line bg-sand p-3">
+    <div className="rounded-[14px] border-[1.5px] border-sand-line bg-sand p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong className="text-[13px] text-text">참가자 ({roster.length}명)</strong>
         <div className="flex flex-wrap gap-1.5">
-          <Button variant="pop" size="sm" disabled={disabled} onClick={() => setAdding((v) => !v)} aria-expanded={adding}>
+          <Button variant="pop" className="h-9 px-3" disabled={disabled} onClick={() => setAdding((v) => !v)} aria-expanded={adding}>
             {adding ? "닫기" : "+ 추가"}
           </Button>
           {!isDefaultRoster(roster) && (
             <Button
               variant="outline"
-              size="sm"
               disabled={disabled}
               onClick={() => handle(restoreDefaultRoster())}
-              className="border-lavender-line bg-white text-[11px] text-[#5e526d]"
+              className="h-9 border-lavender-line bg-white px-2.5 text-xs text-[#5e526d]"
             >
               기본 {DEFAULT_PLAYERS.length}명
             </Button>
@@ -68,11 +61,11 @@ export function RosterBox({ disabled = false, onMessage, onChange, children }: R
       {children ? (
         children({ remove, canRemove })
       ) : (
-        <div className="mt-2.5 flex flex-wrap gap-1.5" aria-label="참가자 목록">
+        <div className="mt-2.5 flex flex-wrap gap-2" aria-label="참가자 목록">
           {roster.map((name, idx) => (
             <span
               key={name}
-              className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-lavender-line bg-white py-1 pr-2 pl-2.5 text-xs font-bold text-text"
+              className="inline-flex min-h-9 items-center gap-2 rounded-full border-[1.5px] border-lavender-line bg-white py-1 pr-1.5 pl-3 text-[13px] font-bold text-text"
             >
               <span>
                 {mascotAt(idx)} {name}
@@ -83,52 +76,77 @@ export function RosterBox({ disabled = false, onMessage, onChange, children }: R
         </div>
       )}
 
-      {adding && (
-        <div className="mt-2.5 border-t border-dashed border-input pt-2.5">
-          {missing.length > 0 && (
-            <div className="mb-2 flex flex-wrap gap-1.5">
-              {missing.map((name) => (
-                <Button
-                  key={name}
-                  variant="secondary"
-                  size="xs"
-                  className="rounded-full border border-[#b19bc9]"
-                  disabled={disabled}
-                  onClick={() => handle(addRosterMember(name))}
-                >
-                  + {name}
-                </Button>
-              ))}
-            </div>
-          )}
-          <div className="flex gap-2">
-            <Input
-              autoFocus
-              value={draft}
-              maxLength={MAX_NAME_LENGTH}
-              placeholder="새 참가자 이름 입력"
-              aria-label="새 참가자 이름"
-              autoComplete="off"
-              disabled={disabled}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  submit();
-                }
-              }}
-              className="h-9 bg-white"
-            />
-            <Button variant="pop" className="h-9" disabled={disabled} onClick={submit}>
-              추가
-            </Button>
-          </div>
-        </div>
-      )}
+      {adding && <AddPlayerForm disabled={disabled} onResult={handle} className="mt-2.5 border-t border-dashed border-input pt-2.5" />}
     </div>
   );
 }
 
+/** Name input plus one-tap chips for removed default players. */
+export function AddPlayerForm({
+  disabled = false,
+  onResult,
+  className,
+}: {
+  disabled?: boolean;
+  onResult: (r: ActionResult, name: string) => void;
+  className?: string;
+}) {
+  const roster = useRoster();
+  const [draft, setDraft] = useState("");
+  const missing = DEFAULT_PLAYERS.filter((n) => !roster.includes(n));
+  const add = (name: string) => {
+    const r = addRosterMember(name);
+    onResult(r, name.trim());
+    return r.ok;
+  };
+  const submit = () => {
+    if (add(draft)) setDraft("");
+  };
+
+  return (
+    <div className={className}>
+      {missing.length > 0 && (
+        <div className="mb-2 flex flex-wrap gap-1.5">
+          {missing.map((name) => (
+            <Button
+              key={name}
+              variant="secondary"
+              className="h-8 rounded-full border border-[#b19bc9] px-3 text-xs"
+              disabled={disabled}
+              onClick={() => add(name)}
+            >
+              + {name}
+            </Button>
+          ))}
+        </div>
+      )}
+      <div className="flex gap-2">
+        <Input
+          autoFocus
+          value={draft}
+          maxLength={MAX_NAME_LENGTH}
+          placeholder="새 참가자 이름 입력"
+          aria-label="새 참가자 이름"
+          autoComplete="off"
+          disabled={disabled}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              submit();
+            }
+          }}
+          className="h-10 bg-white text-base md:text-sm"
+        />
+        <Button variant="pop" className="h-10 px-4" disabled={disabled} onClick={submit}>
+          추가
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** Small "−" chip button; the invisible ::after extends the tap target to ~44px. */
 export function RemoveButton({ name, disabled, onClick }: { name: string; disabled: boolean; onClick: () => void }) {
   return (
     <button
@@ -136,7 +154,7 @@ export function RemoveButton({ name, disabled, onClick }: { name: string; disabl
       aria-label={`${name} 빼기`}
       disabled={disabled}
       onClick={onClick}
-      className="rounded-full border border-rose-line bg-rose px-1.5 py-0.5 text-[11px] leading-tight text-danger hover:bg-[#ffd4cc] disabled:cursor-not-allowed disabled:opacity-45"
+      className="relative flex size-6 items-center justify-center rounded-full border border-rose-line bg-rose text-sm leading-none text-danger after:absolute after:-inset-2.5 after:content-[''] hover:bg-[#ffd4cc] disabled:cursor-not-allowed disabled:opacity-45"
     >
       −
     </button>

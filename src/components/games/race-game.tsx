@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { GameLayout, Hint, Panel, PanelTitle, PhaseBadge, Stage, StageHeader, StatusLine, StepLabel } from "@/components/game-layout";
+import { GameLayout, Hint, Panel, PhaseBadge, Stage, StageHeader, StatusLine } from "@/components/game-layout";
 import { RemoveButton, RosterBox } from "@/components/roster-box";
 import { HostAssignBar } from "@/components/host-assign";
 import { cn } from "@/lib/utils";
@@ -133,9 +133,11 @@ export default function RaceGame() {
   return (
     <GameLayout
       panel={
-        <Panel>
-          <StepLabel>01 / 출전 준비</StepLabel>
-          <PanelTitle>우리 팀의 동물은?</PanelTitle>
+        <Panel
+          step="01 / 출전 준비"
+          title="우리 팀의 동물은?"
+          summary={racers.map((r) => MASCOTS[r.animal] + " " + r.name).join("  ")}
+        >
           <RosterBox disabled={busy} onMessage={say} onChange={resetBoard}>
             {({ remove, canRemove }) => (
               <div className="mt-4 grid gap-2">
@@ -149,7 +151,7 @@ export default function RaceGame() {
                       disabled={busy}
                       onValueChange={(v) => setAnimalMap((m) => ({ ...m, [r.name]: Number(v) }))}
                     >
-                      <SelectTrigger size="sm" className="w-[112px] bg-white" aria-label={`${r.name} 동물 선택`}>
+                      <SelectTrigger className="h-9! w-[118px] bg-white" aria-label={`${r.name} 동물 선택`}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>

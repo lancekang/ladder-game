@@ -1,17 +1,68 @@
+"use client";
+
+import { useId, useState } from "react";
+import { ChevronDownIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** Two-column game screen: setup panel on the left, play area on the right. */
 export function GameLayout({ panel, children }: { panel: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="grid gap-[22px] md:grid-cols-[280px_minmax(0,1fr)]">
+    <div className="grid gap-4 md:grid-cols-[280px_minmax(0,1fr)] md:gap-[22px]">
       {panel}
       {children}
     </div>
   );
 }
 
-export function Panel({ className, ...props }: React.ComponentProps<"section">) {
-  return <section className={cn("ink-box rounded-[22px] bg-paper p-[18px] md:p-[22px]", className)} {...props} />;
+/**
+ * Setup panel. On desktop it is always open; on mobile it collapses to a
+ * one-line summary so the play area is visible without scrolling.
+ */
+export function Panel({
+  step,
+  title,
+  summary,
+  defaultOpen = false,
+  children,
+}: {
+  step: string;
+  title: string;
+  /** Shown in place of the content while collapsed on mobile. */
+  summary: React.ReactNode;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const contentId = useId();
+  return (
+    <section className="ink-box rounded-[22px] bg-paper p-4 md:p-[22px]">
+      {/* Mobile header: tap to expand / collapse */}
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={contentId}
+        onClick={() => setOpen((v) => !v)}
+        className="flex min-h-11 w-full items-center justify-between gap-3 text-left md:hidden"
+      >
+        <span className="min-w-0">
+          <span className="block text-base font-bold">{title}</span>
+          {!open && <span className="mt-0.5 block text-xs text-subtle">{summary}</span>}
+        </span>
+        <span className="flex shrink-0 items-center gap-1 rounded-full border-[1.5px] border-ink bg-white px-3 py-1.5 text-xs font-bold">
+          {open ? "접기" : "설정"}
+          <ChevronDownIcon className={cn("size-4 transition-transform", open && "rotate-180")} />
+        </span>
+      </button>
+      {/* Desktop header */}
+      <div className="hidden md:block">
+        <StepLabel>{step}</StepLabel>
+        <h2 className="mb-5 text-xl font-bold">{title}</h2>
+      </div>
+      <div id={contentId} className={cn(open ? "mt-3 block" : "hidden", "md:mt-0 md:block")}>
+        {children}
+      </div>
+    </section>
+  );
 }
 
 export function Stage({ className, ...props }: React.ComponentProps<"section">) {
@@ -21,11 +72,7 @@ export function Stage({ className, ...props }: React.ComponentProps<"section">) 
 }
 
 export function StepLabel({ children }: { children: React.ReactNode }) {
-  return <div className="mb-2 text-[11px] font-extrabold tracking-[1px] text-[#93849b]">{children}</div>;
-}
-
-export function PanelTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="mb-0 text-xl font-bold md:mb-5">{children}</h2>;
+  return <div className="mb-2 text-[11px] font-extrabold tracking-[1px] text-subtle">{children}</div>;
 }
 
 export function StageHeader({ step, title, aside }: { step: string; title: string; aside?: React.ReactNode }) {
@@ -53,7 +100,7 @@ export function StatusLine({ text, error = false, className }: { text: string; e
       aria-live="polite"
       className={cn(
         "mt-[18px] min-h-[26px] rounded-[10px] px-[15px] py-3 text-[13px]",
-        error ? "bg-rose text-danger" : "bg-[#f1ecf8] text-[#766387]",
+        error ? "bg-rose text-danger" : "bg-[#f1ecf8] text-[#5e4c70]",
         className,
       )}
     >
@@ -74,7 +121,7 @@ export function HudGrid({ items }: { items: { label: string; value: React.ReactN
   return (
     <div className="my-4 grid grid-cols-3 gap-2.5">
       {items.map((it) => (
-        <div key={it.label} className="rounded-xl border-[1.5px] border-[#dfd5ec] bg-lavender px-3 py-2.5 text-center">
+        <div key={it.label} className="rounded-xl border-[1.5px] border-[#dfd5ec] bg-lavender px-2 py-2.5 text-center sm:px-3">
           <small className="block text-[11px] font-bold text-muted-foreground">{it.label}</small>
           <strong className="mt-0.5 block text-[17px] text-text tabular-nums sm:text-xl">{it.value}</strong>
         </div>
@@ -86,8 +133,8 @@ export function HudGrid({ items }: { items: { label: string; value: React.ReactN
 /** Loading placeholder shown while a client-only game bundle mounts. */
 export function GameSkeleton() {
   return (
-    <div className="grid gap-[22px] md:grid-cols-[280px_minmax(0,1fr)]" aria-busy="true">
-      <div className="ink-box h-64 animate-pulse rounded-[22px] bg-paper" />
+    <div className="grid gap-4 md:grid-cols-[280px_minmax(0,1fr)] md:gap-[22px]" aria-busy="true">
+      <div className="ink-box h-16 animate-pulse rounded-[22px] bg-paper md:h-64" />
       <div className="ink-box h-96 animate-pulse rounded-[22px] bg-paper-2" />
     </div>
   );

@@ -18,7 +18,7 @@ export function HostAssignBar({ hint, label, onAssign }: { hint: string; label: 
       <Hint className="m-0">{hint}</Hint>
       <Button
         variant="pop"
-        size="sm"
+        className="h-9 px-3"
         onClick={() => {
           const r = onAssign();
           if (r.ok) toast.success(r.msg, { action: { label: "당번표 보기", onClick: () => router.push("/host") } });

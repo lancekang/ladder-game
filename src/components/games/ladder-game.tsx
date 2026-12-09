@@ -2,14 +2,14 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { GameLayout, FieldLabel, Hint, Panel, PanelTitle, Stage, StageHeader, StatusLine, StepLabel } from "@/components/game-layout";
+import { GameLayout, FieldLabel, Hint, Panel, Stage, StageHeader, StatusLine } from "@/components/game-layout";
 import { RosterBox } from "@/components/roster-box";
 import { HostAssignBar } from "@/components/host-assign";
 import { cn } from "@/lib/utils";
 import { colorAt, mascotAt } from "@/lib/constants";
 import { celebrate } from "@/lib/celebrate";
 import { prefersReducedMotion, randomInt, shuffled } from "@/lib/random";
-import { rosterStore } from "@/lib/roster";
+import { rosterStore, useRoster } from "@/lib/roster";
 import { type HostDay, assignHostsDirect, assignHostsList, currentHostDays } from "@/lib/host";
 
 /* ---------------- pure ladder logic ---------------- */
@@ -100,6 +100,7 @@ const DEFAULT_CUSTOM = "꽝\n꽝\n꽝\n꽝\n당첨";
 const READY_MSG = "이름을 눌러 사다리를 타 보세요.";
 
 export default function LadderGame() {
+  const rosterCount = useRoster().length;
   const [mode, setMode] = useState<PrizeMode>("winner");
   const [customText, setCustomText] = useState(DEFAULT_CUSTOM);
   const [initial] = useState(() => buildLadder(rosterStore.get(), "winner", DEFAULT_CUSTOM));
@@ -200,9 +201,11 @@ export default function LadderGame() {
   return (
     <GameLayout
       panel={
-        <Panel>
-          <StepLabel>01 / 준비하기</StepLabel>
-          <PanelTitle>오늘의 플레이어</PanelTitle>
+        <Panel
+          step="01 / 준비하기"
+          title="오늘의 플레이어"
+          summary={`참가자 ${rosterCount}명 · ${PRIZE_MODES.find((p) => p.mode === mode)?.label.slice(2)}`}
+        >
           <RosterBox disabled={busy} onMessage={say} onChange={(names) => rebuild(names)} />
 
           <FieldLabel>결과 구성</FieldLabel>
@@ -265,7 +268,10 @@ export default function LadderGame() {
 
         {ladder && (
           <div className="dot-grid mt-[22px] overflow-x-auto rounded-2xl border border-[#e9e2d5] bg-cream">
-            <div className="px-2 py-[18px]" style={{ minWidth: Math.max(460, n * 85) }}>
+            <div
+              className="min-w-[calc(var(--n)*58px)] px-1 py-[18px] md:min-w-[max(460px,calc(var(--n)*85px))] md:px-2"
+              style={{ "--n": n } as React.CSSProperties}
+            >
               <div className="grid text-center" style={{ gridTemplateColumns: `repeat(${n},1fr)` }}>
                 {ladder.names.map((name, i) => (
                   <button
@@ -273,13 +279,13 @@ export default function LadderGame() {
                     type="button"
                     disabled={busy || dirty}
                     onClick={() => reveal(i)}
-                    className="group mx-1 min-w-0 px-1 pb-2 text-[13px] font-bold break-words text-[#484052] disabled:cursor-not-allowed disabled:opacity-45"
+                    className="group mx-0.5 min-w-0 px-0.5 pb-2 text-[13px] md:mx-1 md:px-1 font-bold break-words text-[#484052] disabled:cursor-not-allowed disabled:opacity-45"
                     style={{ "--player": colorAt(i) } as React.CSSProperties}
                   >
                     <span
                       aria-hidden
                       className={cn(
-                        "mx-auto mb-2 flex size-12 items-center justify-center rounded-2xl border-2 border-(--player) bg-white text-[28px] shadow-[0_4px_0_var(--player)] transition-transform group-hover:scale-110 group-hover:rotate-0",
+                        "mx-auto mb-2 flex size-10 items-center justify-center rounded-xl border-2 border-(--player) bg-white text-2xl md:size-12 md:rounded-2xl md:text-[28px] shadow-[0_4px_0_var(--player)] transition-transform group-hover:scale-110 group-hover:rotate-0",
                         i % 2 ? "rotate-[4deg]" : "-rotate-[4deg]",
                         revealedSet.has(i) && "bg-lime-soft",
                       )}
@@ -331,10 +337,10 @@ export default function LadderGame() {
                         outcomeRefs.current[j] = el;
                       }}
                       className={cn(
-                        "mx-1 flex min-h-[57px] min-w-0 items-center justify-center rounded-xl px-1 py-2.5 break-words whitespace-pre-wrap",
+                        "mx-0.5 flex min-h-[57px] min-w-0 items-center justify-center rounded-xl px-0.5 py-2.5 md:mx-1 md:px-1 break-words whitespace-pre-wrap",
                         opened
                           ? "border-2 border-(--player) bg-white text-[13px] font-bold text-[#43394d] shadow-[0_3px_0_var(--player)]"
-                          : "border-[1.5px] border-dashed border-[#b19bc9] bg-[#eee4fa] text-2xl text-[#a087ba] shadow-[0_3px_0_#dfd3ec]",
+                          : "border-[1.5px] border-dashed border-[#b19bc9] bg-[#eee4fa] text-2xl text-[#7a5f99] shadow-[0_3px_0_#dfd3ec]",
                       )}
                       style={opened ? ({ "--player": colorAt(owner) } as React.CSSProperties) : undefined}
                     >

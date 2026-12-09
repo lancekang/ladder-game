@@ -8,7 +8,7 @@ export function PageIntro({ slug }: { slug: string }) {
       <h1 className="text-[clamp(24px,3vw,34px)] font-black tracking-[-1.5px]">
         {item.emoji} {item.title}
       </h1>
-      <p className="mt-1 text-sm text-[#81798a]">{item.summary}</p>
+      <p className="mt-1 text-sm text-subtle">{item.summary}</p>
     </div>
   );
 }

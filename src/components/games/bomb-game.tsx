@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { GameLayout, Hint, Panel, PanelTitle, PhaseBadge, Stage, StageHeader, StatusLine, StepLabel } from "@/components/game-layout";
+import { GameLayout, Hint, Panel, PhaseBadge, Stage, StageHeader, StatusLine } from "@/components/game-layout";
 import { RosterBox } from "@/components/roster-box";
 import { HostAssignBar } from "@/components/host-assign";
 import { cn } from "@/lib/utils";
@@ -124,11 +124,13 @@ export default function BombGame() {
   return (
     <GameLayout
       panel={
-        <Panel>
-          <StepLabel>01 / 파티 설정</StepLabel>
-          <PanelTitle>돌아가며 하나씩!</PanelTitle>
+        <Panel
+          step="01 / 파티 설정"
+          title="돌아가며 하나씩!"
+          summary={`${settings.useTurns ? `참가자 ${board.players.length}명 차례대로` : "자유 모드"} · ${settings.tiles}칸 · 폭탄 ${settings.bombs}개`}
+        >
           <RosterBox onMessage={say} onChange={() => rebuild()} />
-          <label className="mt-2.5 inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-ink">
+          <label className="mt-1.5 inline-flex min-h-10 cursor-pointer items-center gap-2 py-2 text-[13px] font-bold text-ink">
             <Checkbox checked={settings.useTurns} onCheckedChange={(v) => rebuild({ useTurns: v === true })} />
             참가자 차례 순서대로 진행
           </label>
@@ -236,7 +238,7 @@ function SettingSelect({
     <div>
       <div className="mb-1.5 text-xs font-bold text-[#534762]">{label}</div>
       <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
-        <SelectTrigger className="w-full bg-white" aria-label={label}>
+        <SelectTrigger className="h-10! w-full bg-white" aria-label={label}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

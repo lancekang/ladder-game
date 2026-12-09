@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { FieldLabel, GameLayout, Hint, HudGrid, Panel, PanelTitle, PhaseBadge, Stage, StageHeader, StatusLine, StepLabel } from "@/components/game-layout";
+import { FieldLabel, GameLayout, Hint, HudGrid, Panel, PhaseBadge, Stage, StageHeader, StatusLine } from "@/components/game-layout";
 import { PlayerPicker } from "@/components/player-picker";
 import { RankingBoard } from "@/components/ranking-board";
 import { cn } from "@/lib/utils";
@@ -106,9 +106,11 @@ export default function TimingGame() {
   return (
     <GameLayout
       panel={
-        <Panel>
-          <StepLabel>01 / 플레이어 &amp; 목표</StepLabel>
-          <PanelTitle>정확히 멈춰 보세요</PanelTitle>
+        <Panel
+          step="01 / 플레이어 & 목표"
+          title="정확히 멈춰 보세요"
+          summary={`도전자: ${resolveActivePlayer(scores, roster)} · 목표 ${sec(targetMs)}초`}
+        >
           <PlayerPicker game="timing" disabled={running} />
           <FieldLabel>목표 시간 선택</FieldLabel>
           <div className="mt-2 flex flex-wrap gap-2">

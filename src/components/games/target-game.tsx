@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { GameLayout, Hint, HudGrid, Panel, PanelTitle, PhaseBadge, Stage, StageHeader, StatusLine, StepLabel } from "@/components/game-layout";
-import { PlayerPicker } from "@/components/player-picker";
+import { GameLayout, Hint, HudGrid, Panel, PhaseBadge, Stage, StageHeader, StatusLine } from "@/components/game-layout";
+import { PlayerPicker, useActivePlayer } from "@/components/player-picker";
 import { RankingBoard } from "@/components/ranking-board";
 import { cn } from "@/lib/utils";
 import { celebrate, shake } from "@/lib/celebrate";
@@ -37,6 +37,7 @@ const now = () => performance.now();
 const multiplier = (combo: number) => Math.min(3, 1 + Math.floor(combo / 5) * 0.5);
 
 export default function TargetGame() {
+  const activePlayer = useActivePlayer();
   const [running, setRunning] = useState(false);
   const [phase, setPhase] = useState("READY");
   const [hud, setHud] = useState({ score: 0, combo: 0 });
@@ -190,6 +191,14 @@ export default function TargetGame() {
     setPhase("GO!");
     syncHud();
     setStatus({ text: `${player} 님 도전 중! 25초 동안 최대한 많이 터치하세요.`, error: false });
+    // On mobile the start button can sit above the fold: bring the arena into view.
+    const arena = arenaRef.current;
+    if (arena) {
+      const r = arena.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > window.innerHeight) {
+        arena.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      }
+    }
     spawnOne();
     scheduleNext();
     const tick = () => {
@@ -206,13 +215,8 @@ export default function TargetGame() {
   return (
     <GameLayout
       panel={
-        <Panel>
-          <StepLabel>01 / 플레이어 선택</StepLabel>
-          <PanelTitle>누가 도전하나요?</PanelTitle>
+        <Panel step="01 / 플레이어 선택" title="누가 도전하나요?" summary={`도전자: ${activePlayer}`}>
           <PlayerPicker game="target" disabled={running} />
-          <Button variant="coral" className="h-12 w-full text-base" disabled={running} onClick={start}>
-            🎯 25초 챌린지 시작!
-          </Button>
           <Hint>
             참가자 목록에서 바로 선택할 수 있어요.
             <br />⭐ 별(+100), 🌟 황금별(+250), 💣 폭탄(-150)!
@@ -263,17 +267,15 @@ export default function TargetGame() {
               <p className="text-sm leading-relaxed text-[#5c516b]">
                 {result ?? (
                   <>
-                    플레이어를 선택하고 <strong>25초 챌린지 시작!</strong>을 눌러 주세요.
+                    <strong>{activePlayer}</strong> 님 차례예요. 준비되면 시작을 눌러 주세요.
                     <br />
                     PC 클릭과 휴대폰 터치 모두 지원합니다.
                   </>
                 )}
               </p>
-              {result && (
-                <Button variant="pop" onClick={start}>
-                  ↻ 한 번 더 도전!
-                </Button>
-              )}
+              <Button variant="coral" className="h-12 px-6 text-base" onClick={start}>
+                {result ? "↻ 한 번 더 도전!" : "🎯 25초 챌린지 시작!"}
+              </Button>
             </div>
           )}
         </div>

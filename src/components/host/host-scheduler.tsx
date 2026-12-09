@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { StatusLine } from "@/components/game-layout";
 import { cn } from "@/lib/utils";
 import { GAMES } from "@/lib/content";
 import { useRoster } from "@/lib/roster";
@@ -40,9 +40,9 @@ const SCORE_SOURCES: { id: string; game: ScoreGame; mode: RankMode; label: strin
 export default function HostScheduler() {
   const roster = useRoster();
   const { year, month, days, holidays, settings, assign, holidayStatus } = useHostState();
-  const [status, setStatus] = useState({ text: "게임을 진행한 뒤 결과로 호스트를 자동 배정해 보세요.", error: false });
   const [source, setSource] = useState(SCORE_SOURCES[0].id);
-  const say = (text: string, error = false) => setStatus({ text, error });
+  // Feedback appears next to the user's attention (toast), not at the bottom of the card.
+  const say = (text: string, error = false) => (error ? toast.error(text) : toast.success(text));
 
   const filled = days.filter((d) => assign[d.key]).length;
 
@@ -64,7 +64,7 @@ export default function HostScheduler() {
       await navigator.clipboard.writeText(text);
       say("📋 당번표를 클립보드에 복사했어요! 카톡/슬랙에 붙여넣으세요.");
     } catch {
-      say(text.replace(/\n/g, " | "));
+      toast.info("클립보드 복사가 막혀 있어요. 아래 내용을 직접 복사해 주세요.", { description: text, duration: 15000 });
     }
   };
 
@@ -78,19 +78,19 @@ export default function HostScheduler() {
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 rounded-xl border-[1.5px] border-ink bg-white px-2 py-1">
-            <Button size="icon-sm" variant="ghost" aria-label="이전 달" onClick={() => shiftHostMonth(-1)}>
+          <div className="flex items-center gap-1 rounded-xl border-[1.5px] border-ink bg-white px-1 py-0.5">
+            <Button size="icon-lg" variant="ghost" className="size-10" aria-label="이전 달" onClick={() => shiftHostMonth(-1)}>
               ◀
             </Button>
             <strong className="min-w-[78px] text-center text-[13px]">
               {year}년 {month}월
             </strong>
-            <Button size="icon-sm" variant="ghost" aria-label="다음 달" onClick={() => shiftHostMonth(1)}>
+            <Button size="icon-lg" variant="ghost" className="size-10" aria-label="다음 달" onClick={() => shiftHostMonth(1)}>
               ▶
             </Button>
           </div>
           <Select value={settings.rule} onValueChange={(v) => setHostRule(v as HostRule)}>
-            <SelectTrigger className="border-[1.5px] border-ink bg-white text-xs font-bold" aria-label="배정 기준">
+            <SelectTrigger className="h-10! border-[1.5px] border-ink bg-white text-[13px] font-bold" aria-label="배정 기준">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -116,13 +116,13 @@ export default function HostScheduler() {
                   ? `${year}년 공휴일 불러오는 중…`
                   : "기본 달력 모드 (오프라인)"}
             </span>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 font-bold text-ink">
+            <label className="-my-2 inline-flex min-h-10 cursor-pointer items-center gap-2 py-2 text-xs font-bold text-ink">
               <Checkbox checked={settings.skipHolidays} onCheckedChange={(v) => setSkipHolidays(v === true)} />
               공휴일 제외
             </label>
           </div>
           <MonthCalendar year={year} month={month} hostKeys={new Set(days.map((d) => d.key))} assign={assign} holidays={holidays} />
-          <div className="mt-2 flex flex-wrap gap-2 text-[10px] text-[#6f647d]">
+          <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-subtle">
             <span>🟩 호스트(월~목)</span>
             <span>🟨 {HOST_WINDOW.from}~{HOST_WINDOW.to}일 기간</span>
             <span>🟥 공휴일</span>
@@ -131,7 +131,7 @@ export default function HostScheduler() {
 
         <div>
           {days.length === 0 ? (
-            <div className="rounded-xl bg-[#faf6ee] p-[18px] text-center text-[13px] text-[#7f738c]">
+            <div className="rounded-xl bg-[#faf6ee] p-[18px] text-center text-[13px] text-subtle">
               선택한 기간({HOST_WINDOW.from}~{HOST_WINDOW.to}일 · 월~목)에 해당하는 근무일이 없습니다.
             </div>
           ) : (
@@ -149,7 +149,7 @@ export default function HostScheduler() {
                   >
                     <span className="text-xs font-black text-ink">🏢 {d.label}</span>
                     <Select value={current || NONE} onValueChange={(v) => setHostForDay(d.key, v === NONE ? "" : v)}>
-                      <SelectTrigger size="sm" className="w-full bg-white font-bold" aria-label={`${d.label} 호스트 선택`}>
+                      <SelectTrigger className="h-10! w-full bg-white font-bold" aria-label={`${d.label} 호스트 선택`}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -171,7 +171,7 @@ export default function HostScheduler() {
             <div className="mb-2 text-[13px] font-extrabold">🏆 스코어 랭킹으로 자동 배정</div>
             <div className="flex flex-wrap items-center gap-2">
               <Select value={source} onValueChange={setSource}>
-                <SelectTrigger className="min-w-[190px] bg-white text-xs" aria-label="배정에 쓸 랭킹">
+                <SelectTrigger className="h-10! min-w-[190px] bg-white text-[13px]" aria-label="배정에 쓸 랭킹">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -182,7 +182,7 @@ export default function HostScheduler() {
                   ))}
                 </SelectContent>
               </Select>
-              <Button variant="pop" onClick={assignFromScores}>
+              <Button variant="pop" className="h-10 px-4" onClick={assignFromScores}>
                 📅 랭킹으로 배정
               </Button>
             </div>
@@ -206,12 +206,12 @@ export default function HostScheduler() {
           {year}년 {month}월 · {days.length}일 중 {filled}일 배정됨
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button variant="lavender" size="sm" onClick={copy}>
+          <Button variant="lavender" className="h-10 px-4" onClick={copy}>
             📋 당번표 복사
           </Button>
           <Button
             variant="danger"
-            size="sm"
+            className="h-10 px-4"
             onClick={() => {
               const r = clearHostMonth();
               say(r.msg);
@@ -221,7 +221,6 @@ export default function HostScheduler() {
           </Button>
         </div>
       </div>
-      <StatusLine text={status.text} error={status.error} className="mt-3" />
     </section>
   );
 }
@@ -292,7 +291,7 @@ function MonthCalendar({
                 {holName}
               </CalTag>
             ) : inWindow ? (
-              <CalTag className="font-semibold text-[#8e8397]">제외</CalTag>
+              <CalTag className="font-semibold text-subtle">제외</CalTag>
             ) : null}
           </div>
         );
@@ -304,7 +303,7 @@ function MonthCalendar({
 function CalTag({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
-      className={cn("max-w-full truncate rounded px-[3px] py-px text-[9px] leading-tight font-extrabold", className)}
+      className={cn("max-w-full truncate rounded px-[3px] py-px text-[10px] leading-tight font-extrabold", className)}
       {...props}
     />
   );
