@@ -35,7 +35,7 @@ export function pasteIntoOfficeHost() {
 
   // Parses what 「📋 당번표 복사」 (hostScheduleText) copies:
   //   🏢 2026년 12월 오피스 호스트
-  //   - 12/11(목): 홍길동
+  //   - 12/11(금): 강영준
   //   - 12/14(월): 미배정      ← skipped
   // A copied line whose weekday does not match the date (wrong year) is reported, not registered.
   const DOW = "일월화수목금토";
@@ -153,7 +153,7 @@ export function pasteIntoOfficeHost() {
     "textarea",
     "width:100%;min-height:120px;box-sizing:border-box;border:1.5px solid #999;border-radius:10px;padding:8px;font:13px/1.4 ui-monospace,monospace;color:#111;background:#fafafa",
   ) as HTMLTextAreaElement;
-  area.placeholder = "🏢 2026년 12월 오피스 호스트\n- 12/11(목): 홍길동\n- 12/14(월): 김철수";
+  area.placeholder = "🏢 2026년 12월 오피스 호스트\n- 12/11(금): 강영준\n- 12/14(월): 이선우";
   const list = el("div", "margin:10px 0;font-size:13px");
   const row = el("div", "display:flex;gap:8px;flex-wrap:wrap");
   const run = el("button", btnStyle("#2563eb", "#fff"), "등록") as HTMLButtonElement;
