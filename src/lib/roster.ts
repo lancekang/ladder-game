@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useEffectEvent } from "react";
-import { DEFAULT_PLAYERS, MAX_NAME_LENGTH, MAX_PLAYERS, MIN_PLAYERS, STORAGE_KEYS } from "./constants";
+import { DEFAULT_PLAYERS, MAX_NAME_LENGTH, MAX_PLAYERS, MIN_PLAYERS, STORAGE_KEYS, upgradeName } from "./constants";
 import { createLocalStore, useStore } from "./local-store";
 
 export type ActionResult = { ok: boolean; msg: string };
 
 function parseRoster(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [...DEFAULT_PLAYERS];
-  const clean = [...new Set(raw.map((s) => String(s).trim().slice(0, MAX_NAME_LENGTH)).filter(Boolean))].slice(
+  const clean = [...new Set(raw.map((s) => upgradeName(String(s).trim().slice(0, MAX_NAME_LENGTH))).filter(Boolean))].slice(
     0,
     MAX_PLAYERS,
   );

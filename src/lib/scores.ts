@@ -1,6 +1,6 @@
 "use client";
 
-import { STORAGE_KEYS } from "./constants";
+import { STORAGE_KEYS, upgradeName } from "./constants";
 import { createLocalStore, useStore } from "./local-store";
 import { rosterStore } from "./roster";
 import { enqueueTeamScore } from "./team";
@@ -31,13 +31,24 @@ export interface ScoreStore {
 const emptyStore = (): ScoreStore => ({ activePlayer: "", target: {}, timing: {}, dice: {} });
 const isObj = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === "object";
 
+/** Re-keys records saved under a legacy given name; an existing full-name record wins. */
+function upgradeRecords(v: unknown): Record<string, ScoreEntry> {
+  if (!isObj(v)) return {};
+  const out: Record<string, ScoreEntry> = {};
+  for (const [name, entry] of Object.entries(v as Record<string, ScoreEntry>)) {
+    const full = upgradeName(name);
+    if (full === name || !(full in v)) out[full] = entry;
+  }
+  return out;
+}
+
 function parseScores(raw: unknown): ScoreStore {
   if (!isObj(raw)) return emptyStore();
   return {
-    activePlayer: typeof raw.activePlayer === "string" ? raw.activePlayer : "",
-    target: isObj(raw.target) ? (raw.target as ScoreStore["target"]) : {},
-    timing: isObj(raw.timing) ? (raw.timing as ScoreStore["timing"]) : {},
-    dice: isObj(raw.dice) ? (raw.dice as ScoreStore["dice"]) : {},
+    activePlayer: typeof raw.activePlayer === "string" ? upgradeName(raw.activePlayer) : "",
+    target: upgradeRecords(raw.target),
+    timing: upgradeRecords(raw.timing),
+    dice: upgradeRecords(raw.dice),
   };
 }
 

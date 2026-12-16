@@ -1,6 +1,6 @@
 "use client";
 
-import { STORAGE_KEYS } from "./constants";
+import { STORAGE_KEYS, upgradeName } from "./constants";
 import { createLocalStore, createMemoryStore, useStore } from "./local-store";
 import { FUNCTION_NOT_FOUND, RpcError, rpc, teamRankingEnabled } from "./supabase-rpc";
 import type { ScoreEntry, ScoreGame, ScoreStore } from "./scores";
@@ -105,7 +105,7 @@ let flushing = false;
 let legacyServer = false;
 
 async function submit(run: PendingRun) {
-  const base = { p_code: run.code, p_player: run.player, p_game: run.game, p_score: run.score, p_meta: run.meta };
+  const base = { p_code: run.code, p_player: upgradeName(run.player), p_game: run.game, p_score: run.score, p_meta: run.meta };
   if (!legacyServer) {
     try {
       return await rpc<number>("submit_score", { ...base, p_client_id: run.id, p_played_at: run.playedAt ?? null });
