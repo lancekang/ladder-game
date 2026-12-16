@@ -45,6 +45,8 @@ interface Racer {
   name: string;
   animal: number;
   trait: Trait;
+  /** A trait was drawn for this race (stats on), including 평범한. */
+  rolled: boolean;
 }
 
 const traitTag = (t: Trait) => `${t.emoji}${t.label}`;
@@ -55,12 +57,15 @@ export default function RaceGame() {
   /** Rolled trait per name; rerolled on every reset. */
   const [traitMap, setTraitMap] = useState<Record<string, string>>({});
   const [statsOn, setStatsOn] = useState(true);
+  /** Keep traits and odds secret until the race is over. */
+  const [hideStats, setHideStats] = useState(false);
   /** Win chance per name, for the field it was computed for. */
   const [odds, setOdds] = useState<Record<string, number>>({});
   const racers: Racer[] = roster.map((name, i) => ({
     name,
     animal: animalMap[name] ?? i % ANIMAL_NAMES.length,
     trait: statsOn && traitMap[name] ? traitById(traitMap[name]) : PLAIN,
+    rolled: statsOn && Boolean(traitMap[name]),
   }));
 
   const [busy, setBusy] = useState(false);
@@ -72,6 +77,8 @@ export default function RaceGame() {
   const [countdown, setCountdown] = useState<string | null>(null);
   const [leader, setLeader] = useState(-1);
   const [shake, setShake] = useState(0);
+  /** Traits and odds are masked until the results are in. */
+  const secret = statsOn && hideStats && results.length === 0;
 
   const runnerRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const bodyRefs = useRef<(HTMLSpanElement | null)[]>([]);
@@ -127,8 +134,19 @@ export default function RaceGame() {
     setPhase("READY");
     reroll(names);
     rolledFor.current = names.join("\n");
-    say(statsOn ? "새 수식어를 뽑았어요! 예상 승률을 보고 경주 시작을 눌러 주세요." : "준비 완료! 경주 시작을 눌러 주세요.");
+    say(
+      !statsOn
+        ? "준비 완료! 경주 시작을 눌러 주세요."
+        : hideStats
+          ? "비밀 수식어를 뽑았어요! 누가 무엇을 받았는지는 골인 후에 공개돼요."
+          : "새 수식어를 뽑았어요! 예상 승률을 보고 경주 시작을 눌러 주세요.",
+    );
   };
+
+  function toggleHidden(on: boolean) {
+    setHideStats(on);
+    say(on ? "수식어와 승률을 숨겼어요. 경주가 끝나면 공개돼요." : "수식어와 예상 승률을 보여 줘요.");
+  }
 
   function toggleStats(on: boolean) {
     setStatsOn(on);
@@ -139,6 +157,9 @@ export default function RaceGame() {
   async function startRace() {
     if (busy) return;
     const field = racers;
+    // Commentary must not give away hidden traits.
+    const masked = statsOn && hideStats;
+    const who = (r: Racer) => (masked ? `${ANIMAL_NAMES[r.animal]} ${r.name}` : `${traitTag(r.trait)} ${ANIMAL_NAMES[r.animal]} ${r.name}`);
     setBusy(true);
     setRanks([]);
     setResults([]);
@@ -187,8 +208,7 @@ export default function RaceGame() {
           if (active && !shown.has(e)) {
             shown.add(e);
             if (el) el.textContent = EVENT_INFO[e.kind].emoji;
-            const r = field[e.racer];
-            say(`${traitTag(r.trait)} ${ANIMAL_NAMES[r.animal]} ${r.name}, ${EVENT_TEXT[e.kind]}`);
+            say(`${who(field[e.racer])}, ${EVENT_TEXT[e.kind]}`);
             quietUntil = elapsed + 1100;
           } else if (!active && shown.has(e) && el && el.textContent === EVENT_INFO[e.kind].emoji && step >= e.to) {
             el.textContent = "";
@@ -235,7 +255,7 @@ export default function RaceGame() {
         if (!winnerAnnounced && finished.size > 0) {
           winnerAnnounced = true;
           const w = field[order[0]];
-          say(`🏁 ${traitTag(w.trait)} ${w.name} 1등으로 골인!`);
+          say(`🏁 ${masked ? w.name : `${traitTag(w.trait)} ${w.name}`} 1등으로 골인!`);
         }
         if (step >= lastFinish) resolve();
         else rafRef.current = requestAnimationFrame(frame);
@@ -253,8 +273,10 @@ export default function RaceGame() {
     const upset = statsOn && chance !== undefined && chance < 0.8 / field.length;
     say(
       upset
-        ? `🎉 대역전! 예상 승률 ${Math.round(chance * 100)}%였던 ${w.name} 우승!`
-        : `🏆 ${w.name} 우승! 전체 순위를 확인해 주세요.`,
+        ? `🎉 대역전! 예상 승률 ${Math.round(chance * 100)}%였던 ${traitTag(w.trait)} ${w.name} 우승!`
+        : masked
+          ? `🏆 ${w.name} 우승! 비밀 수식어를 공개합니다 — 결승 순위를 확인해 주세요.`
+          : `🏆 ${w.name} 우승! 전체 순위를 확인해 주세요.`,
     );
     setBusy(false);
     requestAnimationFrame(() => celebrate(firstResultRef.current));
@@ -308,12 +330,17 @@ export default function RaceGame() {
                       <span className="min-w-0 flex-1 font-bold break-words">{r.name}</span>
                       {oddsReady && (
                         <span className="text-xs font-extrabold whitespace-nowrap text-primary">
-                          {Math.round(odds[r.name] * 100)}%
+                          {secret ? "?%" : `${Math.round(odds[r.name] * 100)}%`}
                         </span>
                       )}
                       <RemoveButton name={r.name} disabled={!canRemove} onClick={() => remove(r.name)} />
                     </div>
-                    {statsOn && traitMap[r.name] && (
+                    {secret && traitMap[r.name] && (
+                      <p className="px-1 text-[11px] leading-snug text-muted-foreground">
+                        <b className="text-foreground">❓ 비밀 수식어</b> · 골인 후에 공개돼요
+                      </p>
+                    )}
+                    {!secret && statsOn && traitMap[r.name] && (
                       <p className="px-1 text-[11px] leading-snug text-muted-foreground">
                         <b className="text-foreground">{traitTag(r.trait)}</b> · {statLine(r.trait)}
                         <br />
@@ -326,10 +353,18 @@ export default function RaceGame() {
             )}
           </RosterBox>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <label className="flex cursor-pointer items-center gap-2 text-[13px] font-bold">
-              <Checkbox checked={statsOn} disabled={busy} onCheckedChange={(v) => toggleStats(v === true)} />
-              능력치 켜기
-            </label>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <label className="flex cursor-pointer items-center gap-2 text-[13px] font-bold">
+                <Checkbox checked={statsOn} disabled={busy} onCheckedChange={(v) => toggleStats(v === true)} />
+                능력치 켜기
+              </label>
+              {statsOn && (
+                <label className="flex cursor-pointer items-center gap-2 text-[13px] font-bold">
+                  <Checkbox checked={hideStats} disabled={busy} onCheckedChange={(v) => toggleHidden(v === true)} />
+                  🙈 골인까지 비밀
+                </label>
+              )}
+            </div>
             {statsOn && (
               <Button variant="outline" size="sm" disabled={busy} onClick={() => resetBoard()}>
                 🎲 수식어 다시 뽑기
@@ -340,7 +375,8 @@ export default function RaceGame() {
             수식어는 판마다 무작위로 뽑혀서, 뽑기 전에는 모두 같은 확률이에요. 오른쪽 %는 1,000번 미리 달려 본 예상
             승률이에요.
             <br />
-            능력치를 끄면 수식어 없이 모두 똑같은 확률로 달려요.
+            능력치를 끄면 수식어 없이 모두 똑같은 확률로 달려요. 「골인까지 비밀」을 켜면 수식어와 승률이 경주가
+            끝난 뒤에 공개돼요.
           </Hint>
         </Panel>
       }
@@ -365,8 +401,16 @@ export default function RaceGame() {
                 >
                   <div className="min-w-0 text-xs font-bold break-words">
                     {r.name}
-                    {r.trait !== PLAIN && (
-                      <span className="block text-[10px] font-semibold text-muted-foreground">{traitTag(r.trait)}</span>
+                    {r.rolled && (
+                      <span
+                        key={secret ? "secret" : "shown"}
+                        className={cn(
+                          "block text-[10px] font-semibold text-muted-foreground",
+                          !secret && hideStats && "text-primary motion-safe:animate-race-pop",
+                        )}
+                      >
+                        {secret ? "❓ 비밀" : traitTag(r.trait)}
+                      </span>
                     )}
                   </div>
                   <div className="relative h-[60px] bg-[repeating-linear-gradient(90deg,transparent_0,transparent_calc(25%-1px),var(--color-border)_calc(25%-1px),var(--color-border)_25%)] after:absolute after:top-0 after:right-0 after:bottom-0 after:w-[7px] after:bg-[repeating-linear-gradient(0deg,var(--color-ink)_0_6px,var(--color-field)_6px_12px)] after:content-['']">
@@ -451,8 +495,13 @@ export default function RaceGame() {
                 rank === 0 ? "bg-warn-soft font-extrabold" : "bg-primary-soft",
               )}
             >
-              {rank < 3 ? MEDALS[rank] : `${rank + 1}위`} {r.trait !== PLAIN && `${traitTag(r.trait)} `}
+              {rank < 3 ? MEDALS[rank] : `${rank + 1}위`} {r.rolled && `${traitTag(r.trait)} `}
               {MASCOTS[r.animal]} {r.name}
+              {r.rolled && odds[r.name] !== undefined && (
+                <span className="mt-0.5 block text-xs font-medium text-muted-foreground">
+                  {statLine(r.trait)} · 예상 승률 {Math.round(odds[r.name] * 100)}%
+                </span>
+              )}
             </li>
           ))}
         </ol>
