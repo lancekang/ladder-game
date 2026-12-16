@@ -4,6 +4,7 @@ import { HolidaySync } from "@/components/holiday-sync";
 import { TeamSync } from "@/components/team-sync";
 import { Toaster } from "@/components/ui/sonner";
 import { DEFAULT_THEME, THEME_INIT_SCRIPT } from "@/lib/theme";
+import { teamRankingEnabled } from "@/lib/supabase-rpc";
 // Pretendard (OFL): the dynamic-subset build only downloads the glyph ranges a page uses.
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
@@ -31,7 +32,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <SiteHeader />
         <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 pt-6 pb-14 md:px-7">{children}</main>
         <footer className="pb-8 text-center text-xs text-subtle">
-          입력한 이름, 결과 및 스코어 랭킹은 이 브라우저 안에서만 저장됩니다.
+          {teamRankingEnabled
+            ? "입력한 이름, 결과 및 스코어 랭킹은 이 브라우저에 저장됩니다. 팀에 참여하면 스코어 게임 기록이 팀 랭킹 서버에도 올라갑니다."
+            : "입력한 이름, 결과 및 스코어 랭킹은 이 브라우저 안에서만 저장됩니다."}
         </footer>
         <HolidaySync />
         <TeamSync />

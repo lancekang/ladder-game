@@ -9,7 +9,7 @@ import { RosterBox } from "@/components/roster-box";
 import { cn } from "@/lib/utils";
 import { celebrate, shake } from "@/lib/celebrate";
 import { shuffled } from "@/lib/random";
-import { rosterStore, useRoster } from "@/lib/roster";
+import { rosterStore, useRoster, useRosterChangedElsewhere } from "@/lib/roster";
 
 const TILE_OPTIONS = [8, 12, 16, 20];
 
@@ -73,6 +73,9 @@ export default function BombGame() {
     setPhase("PLAYING");
     say(startMsg(b));
   }
+
+  // A roster change in another tab would leave the turn order and bomb limit stale.
+  useRosterChangedElsewhere(() => rebuild());
 
   function press(i: number, el: HTMLElement) {
     if (board.ended || board.opened.has(i)) return;

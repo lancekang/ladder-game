@@ -1,13 +1,14 @@
 "use client";
 
-import { DEFAULT_PLAYERS, MAX_NAME_LENGTH, MAX_PLAYERS, MIN_PLAYERS, STORAGE_KEYS } from "./constants";
+import { useEffect, useEffectEvent } from "react";
+import { DEFAULT_PLAYERS, MAX_NAME_LENGTH, MAX_PLAYERS, MIN_PLAYERS, STORAGE_KEYS, upgradeName } from "./constants";
 import { createLocalStore, useStore } from "./local-store";
 
 export type ActionResult = { ok: boolean; msg: string };
 
 function parseRoster(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [...DEFAULT_PLAYERS];
-  const clean = [...new Set(raw.map((s) => String(s).trim().slice(0, MAX_NAME_LENGTH)).filter(Boolean))].slice(
+  const clean = [...new Set(raw.map((s) => upgradeName(String(s).trim().slice(0, MAX_NAME_LENGTH))).filter(Boolean))].slice(
     0,
     MAX_PLAYERS,
   );
@@ -18,6 +19,21 @@ export const rosterStore = createLocalStore<string[]>(STORAGE_KEYS.roster, parse
 
 export function useRoster(): string[] {
   return useStore(rosterStore);
+}
+
+/**
+ * Runs `onChange` when the roster is changed in another tab. Changes made on
+ * this page already go through each game's own handlers (RosterBox onChange).
+ */
+export function useRosterChangedElsewhere(onChange: () => void) {
+  const handle = useEffectEvent(onChange);
+  useEffect(() => {
+    const listener = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEYS.roster || e.key === null) handle();
+    };
+    window.addEventListener("storage", listener);
+    return () => window.removeEventListener("storage", listener);
+  }, []);
 }
 
 export function isDefaultRoster(list: readonly string[]): boolean {
