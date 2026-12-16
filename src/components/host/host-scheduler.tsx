@@ -20,6 +20,7 @@ import {
   toggleHostDay,
   useHostState,
 } from "@/lib/host";
+import OfficeHostPaste from "./office-host-paste";
 
 const NONE = "__none__";
 
@@ -206,6 +207,7 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
           </Button>
         </div>
       </div>
+      {!embedded && <OfficeHostPaste />}
     </section>
   );
 }
