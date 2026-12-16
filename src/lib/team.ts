@@ -2,7 +2,7 @@
 
 import { STORAGE_KEYS } from "./constants";
 import { createLocalStore, createMemoryStore, useStore } from "./local-store";
-import { RpcError, rpc, teamRankingEnabled } from "./supabase-rpc";
+import { FUNCTION_NOT_FOUND, RpcError, rpc, teamRankingEnabled } from "./supabase-rpc";
 import type { ScoreEntry, ScoreGame, ScoreStore } from "./scores";
 
 /* ---------------------------------------------------------------- team membership */
@@ -47,12 +47,25 @@ export function leaveTeam() {
 /* ---------------------------------------------------------------- outbox (local-first upload) */
 
 interface PendingRun {
+  /** UUID, also sent to the server so a retried upload is stored once. */
   id: string;
   code: string;
   player: string;
   game: ScoreGame;
   score: number;
   meta: Record<string, unknown>;
+  /** When the game was played (ISO). Missing on runs queued by older versions. */
+  playedAt?: string;
+}
+
+/** crypto.randomUUID only exists on secure origins (https, localhost). */
+function newId(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
 const outboxStore = createLocalStore<PendingRun[]>(
@@ -67,43 +80,88 @@ export const usePendingCount = () => useStore(outboxStore).length;
 export function enqueueTeamScore(game: ScoreGame, player: string, score: number, meta: Record<string, unknown>) {
   const team = teamStore.get();
   if (!teamRankingEnabled || !team) return;
-  const run: PendingRun = { id: crypto.randomUUID(), code: team.code, player, game, score, meta };
+  const run: PendingRun = {
+    id: newId(),
+    code: team.code,
+    player,
+    game,
+    score,
+    meta,
+    playedAt: new Date().toISOString(),
+  };
   outboxStore.update((q) => [...q, run]);
   void flushTeamScores();
 }
 
+export interface FlushResult {
+  sent: number;
+  dropped: number;
+  /** Another flush (this tab or another one) was already running. */
+  busy?: boolean;
+}
+
 let flushing = false;
+// Set once the server turns out to predate the client_id / played_at migration.
+let legacyServer = false;
+
+async function submit(run: PendingRun) {
+  const base = { p_code: run.code, p_player: run.player, p_game: run.game, p_score: run.score, p_meta: run.meta };
+  if (!legacyServer) {
+    try {
+      return await rpc<number>("submit_score", { ...base, p_client_id: run.id, p_played_at: run.playedAt ?? null });
+    } catch (e) {
+      if (!(e instanceof RpcError && e.code === FUNCTION_NOT_FOUND)) throw e;
+      legacyServer = true;
+    }
+  }
+  return rpc<number>("submit_score", base);
+}
 
 /**
- * Sends queued runs in order. Network / server errors stop the loop and keep
- * the queue for a later retry; runs the server rejects are dropped.
+ * Sends queued runs in order. Network / server errors (rate limit included)
+ * stop the loop and keep the queue for a later retry; runs the server rejects
+ * are dropped, and so are runs for a team code that no longer exists.
+ * Only one tab flushes at a time, so a shared queue is not uploaded twice.
  */
-export async function flushTeamScores(): Promise<{ sent: number; dropped: number }> {
-  let sent = 0;
-  let dropped = 0;
-  if (flushing || !teamRankingEnabled) return { sent, dropped };
+export async function flushTeamScores(): Promise<FlushResult> {
+  if (flushing || !teamRankingEnabled) return { sent: 0, dropped: 0, busy: flushing };
   flushing = true;
   try {
-    for (;;) {
-      const next = outboxStore.get()[0];
-      if (!next) break;
-      try {
-        await rpc<number>("submit_score", {
-          p_code: next.code,
-          p_player: next.player,
-          p_game: next.game,
-          p_score: next.score,
-          p_meta: next.meta,
-        });
-        sent++;
-      } catch (e) {
-        if (e instanceof RpcError && e.kind === "rejected") dropped++;
-        else break;
-      }
-      outboxStore.update((q) => q.filter((r) => r.id !== next.id));
+    if (typeof navigator !== "undefined" && navigator.locks) {
+      const result = await navigator.locks.request("ladder-game-team-flush", { ifAvailable: true }, (lock) =>
+        lock ? flushQueue() : null,
+      );
+      return result ?? { sent: 0, dropped: 0, busy: true };
     }
+    return await flushQueue();
   } finally {
     flushing = false;
+  }
+}
+
+async function flushQueue(): Promise<FlushResult> {
+  let sent = 0;
+  let dropped = 0;
+  for (;;) {
+    const next = outboxStore.get()[0];
+    if (!next) break;
+    try {
+      await submit(next);
+      sent++;
+      outboxStore.update((q) => q.filter((r) => r.id !== next.id));
+    } catch (e) {
+      if (!(e instanceof RpcError)) break;
+      if (e.kind === "rejected") {
+        dropped++;
+        outboxStore.update((q) => q.filter((r) => r.id !== next.id));
+      } else if (e.kind === "gone") {
+        // The team was deleted: nothing queued for it can ever be sent.
+        const gone = outboxStore.get().filter((r) => r.code === next.code).length;
+        dropped += gone;
+        outboxStore.update((q) => q.filter((r) => r.code !== next.code));
+        if (teamStore.get()?.code === next.code) teamStore.set(null);
+      } else break;
+    }
   }
   if (sent) invalidateBoards();
   return { sent, dropped };
@@ -139,6 +197,9 @@ const EMPTY: BoardState = { status: "idle", data: emptyScores(), fetchedAt: 0 };
 const STALE_MS = 30_000;
 
 const boardsStore = createMemoryStore<Record<string, BoardState>>(() => ({}));
+// Bumped by invalidateBoards: a fetch that started before an upload must not
+// count as fresh when it lands afterwards.
+let boardsGeneration = 0;
 const boardKey = (code: string, period: TeamPeriod) => `${code}|${period}`;
 
 function periodRange(period: TeamPeriod): { p_from: string | null; p_to: string | null } {
@@ -175,9 +236,11 @@ export async function loadTeamBoard(code: string, period: TeamPeriod, force = fa
   if (prev.status === "loading") return;
   if (!force && prev.status === "ok" && Date.now() - prev.fetchedAt < STALE_MS) return;
   boardsStore.update((b) => ({ ...b, [key]: { ...prev, status: "loading", error: undefined } }));
+  const generation = boardsGeneration;
   try {
     const rows = await rpc<LeaderboardRow[]>("get_leaderboard", { p_code: code, ...periodRange(period) });
-    boardsStore.update((b) => ({ ...b, [key]: { status: "ok", data: toScores(rows), fetchedAt: Date.now() } }));
+    const fetchedAt = generation === boardsGeneration ? Date.now() : 0;
+    boardsStore.update((b) => ({ ...b, [key]: { status: "ok", data: toScores(rows), fetchedAt } }));
   } catch (e) {
     const error = e instanceof Error ? e.message : "랭킹을 불러오지 못했어요.";
     boardsStore.update((b) => ({ ...b, [key]: { ...prev, status: "error", error } }));
@@ -186,6 +249,7 @@ export async function loadTeamBoard(code: string, period: TeamPeriod, force = fa
 
 /** Marks every cached board stale; mounted boards refetch on their next render pass. */
 function invalidateBoards() {
+  boardsGeneration++;
   boardsStore.update((b) => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, { ...v, fetchedAt: 0 }])));
 }
 

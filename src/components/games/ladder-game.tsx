@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { colorAt, mascotAt } from "@/lib/constants";
 import { celebrate } from "@/lib/celebrate";
 import { prefersReducedMotion, randomInt, shuffled } from "@/lib/random";
-import { rosterStore, useRoster } from "@/lib/roster";
+import { rosterStore, useRoster, useRosterChangedElsewhere } from "@/lib/roster";
 import { type HostDay, currentHostAway, currentHostDays } from "@/lib/host";
 
 /* ---------------- pure ladder logic ---------------- */
@@ -91,8 +91,11 @@ function buildLadder(roster: string[], mode: PrizeMode, customText: string): Bui
     return { ok: false, msg: `이번 달 빠지는 사람을 빼면 ${names.length}명이에요. 2명 이상이어야 사다리를 만들 수 있어요.` };
   }
   const prizes = mode === "custom" ? parseLines(customText) : generatedPrizes(mode, names.length, days);
-  if (names.length < 2 || names.length > 10 || names.length !== prizes.length) {
-    return { ok: false, msg: `결과는 참가자(${names.length}명)와 같은 개수로 입력해 주세요.` };
+  if (names.length < 2 || names.length > 10) {
+    return { ok: false, msg: `사다리는 2~10명이 탈 수 있어요. 지금 ${names.length}명이에요.` };
+  }
+  if (names.length !== prizes.length) {
+    return { ok: false, msg: `결과는 참가자(${names.length}명)와 같은 개수로 입력해 주세요. 지금 ${prizes.length}개예요.` };
   }
   if (prizes.some((s) => s.length > MAX_PRIZE_LENGTH)) {
     return { ok: false, msg: `결과는 각각 ${MAX_PRIZE_LENGTH}자 이내로 입력해 주세요.` };
@@ -140,6 +143,8 @@ export default function LadderGame() {
     if (busyRef.current) return;
     const built = buildLadder(names, m, text);
     if (!built.ok) {
+      // The ladder on screen no longer matches the settings: lock it until a rebuild works.
+      setDirty(true);
       say(built.msg, true);
       return;
     }
@@ -150,6 +155,9 @@ export default function LadderGame() {
     setDirty(false);
     say(READY_MSG);
   }
+
+  // A roster change in another tab: rebuild so the board matches the roster.
+  useRosterChangedElsewhere(() => rebuild());
 
   async function reveal(i: number, group = false) {
     if (!ladder || (busyRef.current && !group) || dirty || revealedRef.current.has(i)) return;

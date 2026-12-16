@@ -53,7 +53,15 @@ export default function RaceGame() {
   const runnerRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const firstResultRef = useRef<HTMLLIElement>(null);
   const rafRef = useRef(0);
-  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
+  // Leaving the page mid-countdown must stop the race before its frame loop starts.
+  const aliveRef = useRef(true);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+      cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
 
   const say = (text: string, error = false) => setStatus({ text, error });
 
@@ -78,6 +86,7 @@ export default function RaceGame() {
       setPhase(String(count));
       say(`${count}… 출발 준비!`);
       await sleep(650);
+      if (!aliveRef.current) return;
     }
     setPhase("GO!");
     say("출발! 결승선까지 응원해 주세요.");
@@ -87,6 +96,7 @@ export default function RaceGame() {
       const started = performance.now();
       const maxFinish = Math.max(...plans.map((p) => p.finish));
       const frame = (now: number) => {
+        if (!aliveRef.current) return resolve();
         const elapsed = now - started;
         const positions = plans.map((p) => racePosition(p, elapsed));
         field.forEach((_, i) => {
@@ -111,6 +121,7 @@ export default function RaceGame() {
       };
       rafRef.current = requestAnimationFrame(frame);
     });
+    if (!aliveRef.current) return;
     runnerRefs.current.forEach((el) => el && (el.style.left = "100%"));
     setResults(order.map((id) => field[id]));
     setPhase("FINISH");

@@ -78,13 +78,17 @@ localStorage 키는 기존 단일 HTML 버전과 같아서(`lucky-playground-*-v
 
 스코어 게임(표적 터치·정밀 타이밍·주사위)의 기록을 팀 코드로 모읍니다. 로그인 없이 팀 코드를 아는 사람이 같은 랭킹에 기록합니다.
 
-1. Supabase 프로젝트를 만들고 SQL Editor에서 [`supabase/migrations/20261209000000_team_ranking.sql`](supabase/migrations/20261209000000_team_ranking.sql)을 실행합니다.
+1. Supabase 프로젝트를 만들고 SQL Editor에서 아래 두 파일을 순서대로 실행합니다. 이미 첫 번째 파일을 실행한 프로젝트라면 두 번째 파일만 실행하면 됩니다.
+   - [`supabase/migrations/20261209000000_team_ranking.sql`](supabase/migrations/20261209000000_team_ranking.sql)
+   - [`supabase/migrations/20261216000000_team_ranking_hardening.sql`](supabase/migrations/20261216000000_team_ranking_hardening.sql): 재전송 중복 방지, 플레이 시각 기록, 이름을 바꿔도 우회되지 않는 제출 제한, 팀 생성 제한
 2. `.env.example`을 `.env.local`로 복사하고 Project Settings → API의 URL과 **anon** 키를 넣습니다. (`service_role` 키는 절대 넣지 마세요.)
 3. `npm run dev`를 다시 시작하면 스코어 게임 랭킹 위에 "팀 참여 · 만들기"가 나타납니다.
 
 동작 방식
-- 테이블(`teams`, `score_runs`)은 anon에게 닫혀 있고, 검증이 들어간 함수 4개(`create_team`, `join_team`, `submit_score`, `get_leaderboard`)로만 접근합니다. 점수 범위, 주사위 눈 합계, 분당 제출 횟수(20회)를 서버에서 검사합니다.
-- 점수는 먼저 이 브라우저에 저장되고, 팀 업로드는 대기열에 넣어 보냅니다. 오프라인이면 다시 연결될 때(또는 1분마다) 재전송합니다.
+- 테이블(`teams`, `score_runs`)은 anon에게 닫혀 있고, 검증이 들어간 함수 4개(`create_team`, `join_team`, `submit_score`, `get_leaderboard`)로만 접근합니다. 점수 범위, 주사위 눈 합계, 분당 제출 횟수(사람·게임별 20회, 팀·게임별 120회), 시간당 팀 생성 수를 서버에서 검사합니다.
+- 점수는 먼저 이 브라우저에 저장되고, 팀 업로드는 대기열에 넣어 보냅니다. 오프라인이거나 제출 제한에 걸리면 다시 연결될 때(또는 1분마다) 재전송합니다. 여러 탭이 열려 있어도 한 탭만 보내고, 같은 기록은 서버에 한 번만 저장됩니다.
+- "팀 이번 달"은 업로드 시각이 아니라 게임한 시각을 기준으로 셉니다. (두 번째 마이그레이션 적용 후)
+- 서버에 두 번째 마이그레이션이 아직 없으면 앱이 이전 방식으로 보내므로 업로드는 그대로 됩니다.
 - 랭킹은 "이 브라우저 / 팀 전체 / 팀 이번 달"로 볼 수 있습니다.
 - 팀에 참여한 뒤 기록한 점수부터 올라갑니다. 기존 브라우저 기록은 업로드되지 않습니다.
 - 환경 변수가 없으면 팀 기능은 화면에 나타나지 않습니다.

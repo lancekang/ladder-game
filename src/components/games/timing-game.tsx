@@ -94,7 +94,8 @@ export default function TimingGame() {
     const tag = (document.activeElement?.tagName ?? "").toUpperCase();
     if (e.code === "Space" && !["INPUT", "TEXTAREA", "BUTTON", "SELECT"].includes(tag)) {
       e.preventDefault();
-      action();
+      // Holding Space must not start and then instantly stop the timer.
+      if (!e.repeat) action();
     }
   });
   useEffect(() => {

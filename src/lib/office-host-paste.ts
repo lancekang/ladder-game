@@ -37,25 +37,36 @@ export function pasteIntoOfficeHost() {
   //   🏢 2026년 12월 오피스 호스트
   //   - 12/11(목): 홍길동
   //   - 12/14(월): 미배정      ← skipped
+  // A copied line whose weekday does not match the date (wrong year) is reported, not registered.
+  const DOW = "일월화수목금토";
+  const ymd = (y: number, m: number, d: number) => `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  const label = (date: string) => {
+    const [y, m, d] = date.split("-").map(Number);
+    return `${m}/${d}(${DOW[new Date(y, m - 1, d).getDay()]})`;
+  };
   const parse = (text: string) => {
     const head = text.match(/(\d{4})\s*년\s*(\d{1,2})\s*월/);
     const year = head ? Number(head[1]) : new Date().getFullYear();
     const out: { date: string; name: string }[] = [];
+    const bad: string[] = [];
     for (const line of text.split(/\r?\n/)) {
-      const m = line.match(/^\s*[-•*]?\s*(\d{1,2})\/(\d{1,2})\s*(?:\([^)]*\))?\s*[:：]\s*(.+?)\s*$/);
+      const m = line.match(/^\s*[-•*]?\s*(\d{1,2})\/(\d{1,2})\s*(?:\(\s*([일월화수목금토])?[^)]*\))?\s*[:：]\s*(.+?)\s*$/);
       if (!m) continue;
       const month = Number(m[1]);
       const day = Number(m[2]);
-      const name = m[3];
+      const name = m[4];
       if (!name || name === "미배정") continue;
       const d = new Date(year, month - 1, day);
-      if (d.getMonth() !== month - 1 || d.getDate() !== day) continue;
-      const date = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      if (d.getMonth() !== month - 1 || d.getDate() !== day || (m[3] && DOW[d.getDay()] !== m[3])) {
+        bad.push(line.trim());
+        continue;
+      }
+      const date = ymd(year, month, day);
       const at = out.findIndex((e) => e.date === date);
       if (at >= 0) out[at] = { date, name };
       else out.push({ date, name });
     }
-    return out;
+    return { year, entries: out, bad };
   };
 
   // React-controlled inputs ignore plain `.value =`; go through the native setter.
@@ -75,25 +86,42 @@ export function pasteIntoOfficeHost() {
     return check();
   };
   // Picking a date makes the page load that date's saved host into the name box.
+  // Wait until the box has stayed the same for a while (or give up after ~6s).
   const waitStable = async () => {
-    await sleep(250);
+    await sleep(400);
     let last = nameInput.value;
-    for (let i = 0; i < 20; i++) {
-      await sleep(250);
-      if (nameInput.value === last) return;
-      last = nameInput.value;
+    let quiet = 0;
+    for (let i = 0; i < 30 && quiet < 3; i++) {
+      await sleep(200);
+      if (nameInput.value === last) quiet++;
+      else {
+        last = nameInput.value;
+        quiet = 0;
+      }
     }
   };
 
-  // Rows of the page's "저장된 스케줄" list: <span>M/D (요일)</span><span>이름</span>.
-  const savedNames = () => {
+  // The page's "저장된 스케줄" list shows rows as <span>M/D (요일)</span><span>이름</span>,
+  // without a year, and keeps past years too. The weekday tells the years apart:
+  // pick the year near today in which that date falls on that weekday.
+  const savedByDate = () => {
     const map: Record<string, string> = {};
     const heading = Array.from(document.querySelectorAll("h2")).find((h) => (h.textContent || "").includes("저장된 스케줄"));
-    heading?.parentElement?.querySelectorAll("div > div").forEach((row) => {
-      const spans = row.querySelectorAll("span");
-      const m = (spans[0]?.textContent || "").match(/(\d{1,2})\/(\d{1,2})/);
-      const name = (spans[1]?.textContent || "").trim();
-      if (m && name) map[`${Number(m[1])}/${Number(m[2])}`] = name;
+    const now = new Date();
+    heading?.parentElement?.querySelectorAll("span").forEach((span) => {
+      const m = (span.textContent || "").trim().match(/^(\d{1,2})\/(\d{1,2})\s*\(\s*([일월화수목금토])\s*\)$/);
+      const name = (span.nextElementSibling?.textContent || "").trim();
+      if (!m || !name) return;
+      const month = Number(m[1]);
+      const day = Number(m[2]);
+      let best: { y: number; gap: number } | null = null;
+      for (let y = now.getFullYear() + 1; y >= now.getFullYear() - 6; y--) {
+        const d = new Date(y, month - 1, day);
+        if (d.getMonth() !== month - 1 || DOW[d.getDay()] !== m[3]) continue;
+        const gap = Math.abs(d.getTime() - now.getTime());
+        if (!best || gap < best.gap) best = { y, gap };
+      }
+      if (best) map[ymd(best.y, month, day)] ??= name;
     });
     return map;
   };
@@ -138,20 +166,23 @@ export function pasteIntoOfficeHost() {
   let entries: { date: string; name: string }[] = [];
   let busy = false;
   const render = () => {
-    entries = parse(area.value);
-    const saved = savedNames();
+    const parsed = parse(area.value);
+    entries = parsed.entries;
+    const saved = savedByDate();
     list.textContent = "";
     if (!area.value.trim()) {
       list.textContent = "";
-    } else if (entries.length === 0) {
+    } else if (entries.length === 0 && parsed.bad.length === 0) {
       list.append(el("div", "color:#b91c1c", "날짜: 이름 형식의 줄을 찾지 못했어요. (미배정 날짜는 건너뛰어요)"));
     } else {
-      list.append(el("div", "font-weight:700;margin-bottom:4px", `${entries.length}건 등록 예정`));
+      list.append(el("div", "font-weight:700;margin-bottom:4px", `${parsed.year}년 · ${entries.length}건 등록 예정`));
       for (const e of entries) {
-        const [, mm, dd] = e.date.split("-");
-        const before = saved[`${Number(mm)}/${Number(dd)}`];
-        const note = before && before !== e.name ? ` (지금: ${before} → 바뀜)` : before === e.name ? " (이미 같음)" : "";
-        list.append(el("div", "", `• ${e.date}  ${e.name}${note}`));
+        const before = saved[e.date];
+        const note = before && before !== e.name ? ` (지금: ${before} → 바뀜)` : before === e.name ? " (이미 같음)" : " (새로 등록)";
+        list.append(el("div", "", `• ${e.date} ${label(e.date)}  ${e.name}${note}`));
+      }
+      for (const line of parsed.bad) {
+        list.append(el("div", "color:#b91c1c", `✕ 날짜와 요일이 맞지 않아 건너뛰어요: ${line}`));
       }
     }
     run.disabled = busy || entries.length === 0;
@@ -171,22 +202,23 @@ export function pasteIntoOfficeHost() {
     for (const e of entries) {
       lines.push(`⏳ ${e.date} ${e.name} …`);
       show();
-      let result = "";
       try {
         setValue(dateInput, e.date);
         await waitFor(() => dateInput.value === e.date, 2000);
         await waitStable();
         setValue(nameInput, e.name);
         await waitFor(() => nameInput.value === e.name, 2000);
+        await sleep(150);
         if (dateInput.value !== e.date || nameInput.value !== e.name) throw new Error("입력칸에 값을 넣지 못했어요");
         const msgEl = () => saveBtn.nextElementSibling as HTMLElement | null;
         saveBtn.click();
-        // 저장 중… → button enabled again, and a result message appears under it.
-        await waitFor(() => saveBtn.disabled || (saveBtn.textContent || "").includes("중"), 1500);
-        await waitFor(() => !saveBtn.disabled && !(saveBtn.textContent || "").includes("중"), 20000);
-        await waitFor(() => Boolean(msgEl()?.textContent), 2000);
-        result = msgEl()?.textContent?.trim() || "";
-        if (!result.includes("저장되었습니다")) throw new Error(result || "저장 결과를 확인하지 못했어요");
+        // Success means the page's own saved list now shows this name on this date.
+        // (Its message line is not enough: it can still hold the previous date's result.)
+        const saved = await waitFor(() => savedByDate()[e.date] === e.name, 20000);
+        if (!saved) {
+          const msg = msgEl()?.textContent?.trim();
+          throw new Error(msg && !msg.includes("저장되었습니다") ? msg : "저장된 목록에서 확인하지 못했어요");
+        }
         ok++;
         lines[lines.length - 1] = `✅ ${e.date} ${e.name}`;
       } catch (err) {
@@ -209,7 +241,7 @@ export function pasteIntoOfficeHost() {
     navigator.clipboard
       .readText()
       .then((t) => {
-        if (!area.value && parse(t).length > 0) {
+        if (!area.value && parse(t).entries.length > 0) {
           area.value = t;
           render();
         }

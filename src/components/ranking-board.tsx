@@ -68,6 +68,8 @@ export function RankingBoard({ game, title, tabs, onReset }: RankingBoardProps) 
   const rows = buildRankRows(data, view.scope, view.mode).slice(0, 20);
   const active = resolveActivePlayer(scores, roster);
 
+  useEffect(() => () => clearTimeout(armTimer.current), []);
+
   const handleReset = () => {
     clearTimeout(armTimer.current);
     if (!armed) {
