@@ -32,7 +32,7 @@ const tabClass = (active: boolean) =>
 export function SiteHeader() {
   const pathname = usePathname();
   return (
-    <header className="border-b border-border bg-background/80 backdrop-blur">
+    <header className="border-b border-border bg-background/80">
       <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-3 md:px-7 md:py-4">
         <Link href="/" className="text-[22px] font-black tracking-tight">
           🎲 한 칸의 운

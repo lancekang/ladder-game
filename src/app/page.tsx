@@ -41,7 +41,7 @@ export default function HomePage() {
                 <li key={c.slug} className={cat === "tool" ? "office-item" : "min-w-0"}>
                   <Link
                     href={c.href}
-                    className="ink-box flex h-full flex-col items-center text-center gap-2 rounded-[22px] bg-card p-3 md:p-5 active:scale-[0.98] transition-transform hover:-translate-y-1"
+                    className="ink-box flex h-full flex-col items-center text-center gap-2 rounded-[22px] bg-card p-3 md:p-5 active:scale-[0.98] transition-transform"
                   >
                     <span className="game-orb" aria-hidden>
                       {c.emoji}

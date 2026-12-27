@@ -15,7 +15,7 @@ export default function HostSummary() {
   return (
     <Link
       href="/host"
-      className="ink-box flex h-full flex-col gap-3 rounded-[22px] bg-primary-soft p-5 transition-transform hover:-translate-y-1"
+      className="ink-box flex h-full flex-col gap-3 rounded-[22px] bg-primary-soft p-5 transition-transform"
     >
       <span className="text-xs font-extrabold tracking-[1px] text-subtle">
         {year}년 {month}월 호스트 현황
