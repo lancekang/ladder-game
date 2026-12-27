@@ -92,7 +92,7 @@ export function RankingBoard({ game, title, tabs, onReset }: RankingBoardProps) 
     : "아직 기록이 없어요. 첫 번째 도전을 시작해 보세요!";
 
   return (
-    <div className="mt-[22px] border-t-[1.5px] border-dashed border-well-line pt-[18px]">
+    <div className="ranking-area mt-[22px] border-t-[1.5px] border-dashed border-well-line pt-[18px]">
       <TeamBar />
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">

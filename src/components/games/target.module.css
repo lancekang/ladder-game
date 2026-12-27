@@ -1,0 +1,279 @@
+.orb {
+  position: absolute;
+  inset: 18% 10% 2%;
+  border-radius: 50%;
+  box-sizing: border-box;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: transparent;
+  background-image:
+    radial-gradient(circle at 76% 82%, rgba(255, 162, 88, 0.34) 0%, rgba(255, 108, 42, 0.09) 26%, transparent 50%),
+    radial-gradient(circle at 30% 22%, rgba(176, 186, 200, 0.46) 0%, rgba(96, 102, 112, 0.2) 22%, transparent 48%),
+    radial-gradient(circle at 50% 50%, transparent 60%, rgba(255, 148, 76, 0.24) 72%, rgba(8, 8, 10, 0.9) 100%),
+    radial-gradient(circle at 33% 26%, #5c626b 0%, #2e3238 30%, #14161a 66%, #060709 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 198, 142, 0.18),
+    inset -8px -12px 24px rgba(255, 134, 58, 0.28),
+    inset 10px 14px 26px rgba(215, 224, 238, 0.16),
+    inset 0 -20px 32px rgba(0, 0, 0, 0.86),
+    inset 0 6px 14px rgba(255, 238, 214, 0.12);
+}
+
+.orb::before,
+.orb::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.orb::before {
+  top: 6%;
+  left: 11%;
+  width: 54%;
+  height: 33%;
+  border-radius: 50% / 60% 60% 40% 40%;
+  border-top: 2px solid rgba(255, 250, 240, 0.48);
+  background: radial-gradient(
+    ellipse at 50% 24%,
+    rgba(255, 252, 244, 0.86) 0%,
+    rgba(255, 242, 224, 0.3) 44%,
+    transparent 74%
+  );
+  transform: rotate(-28deg);
+  filter: blur(0.6px);
+}
+
+.orb::after {
+  inset: 3.5%;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-bottom-color: rgba(255, 178, 108, 0.56);
+  border-right-color: rgba(255, 138, 70, 0.28);
+  transform: rotate(-10deg);
+  filter: blur(1px);
+}
+
+.clock.orb {
+  background-image:
+    radial-gradient(circle at 76% 82%, rgba(255, 196, 118, 0.44) 0%, rgba(255, 92, 54, 0.16) 28%, transparent 52%),
+    radial-gradient(
+      circle at 30% 22%,
+      rgba(255, 224, 212, 0.48) 0%,
+      rgba(255, 112, 88, 0.24) 24%,
+      transparent 50%
+    ),
+    radial-gradient(circle at 50% 50%, transparent 60%, rgba(255, 168, 96, 0.28) 72%, rgba(30, 2, 4, 0.9) 100%),
+    radial-gradient(circle at 33% 26%, #e03a2a 0%, #9e1414 34%, #520508 70%, #220103 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 196, 152, 0.28),
+    inset -8px -12px 24px rgba(255, 144, 72, 0.4),
+    inset 10px 14px 26px rgba(255, 216, 198, 0.22),
+    inset 0 -20px 32px rgba(22, 0, 2, 0.86),
+    inset 0 6px 14px rgba(255, 232, 214, 0.18);
+}
+
+.clock.orb::before {
+  border-top-color: rgba(255, 252, 246, 0.62);
+  background: radial-gradient(
+    ellipse at 50% 24%,
+    rgba(255, 252, 246, 0.92) 0%,
+    rgba(255, 226, 214, 0.34) 44%,
+    transparent 74%
+  );
+}
+
+.clock.orb::after {
+  border-bottom-color: rgba(255, 212, 148, 0.68);
+  border-right-color: rgba(255, 162, 92, 0.34);
+}
+
+.target {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.preview {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  margin: 12px auto;
+  width: min(100%, 310px);
+}
+.token {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.preview .token {
+  width: min(17%, 56px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.token::before {
+  content: "";
+  position: absolute;
+  inset: 74% 4% -6%;
+  background: radial-gradient(ellipse, #130b3266, transparent 70%);
+}
+.model {
+  position: absolute;
+  inset: -3% 4% 11%;
+  filter: drop-shadow(0 2px 1px #21154440);
+}
+.target .model {
+  animation: pop 175ms ease-out both;
+}
+.gem {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-9deg);
+}
+.token[data-kind="gold"] .gem {
+  transform: rotate(10deg);
+  filter: drop-shadow(0 0 4px #ffc012a3);
+}
+.token small {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 10px;
+  background: #922137;
+  color: white;
+  font: 900 11px/15px system-ui;
+  padding: 0 5px;
+  box-shadow: 0 2px 0 #39091d;
+  white-space: nowrap;
+}
+.token[data-kind="star"] small {
+  background: #124a96;
+  box-shadow: 0 2px 0 #12234e;
+}
+.token[data-kind="gold"] small {
+  background: #ffcf3f;
+  color: #482309;
+  box-shadow: 0 2px 0 #954307;
+}
+.fuse {
+  position: absolute;
+  left: 50%;
+  top: 4%;
+  width: 28%;
+  height: 27%;
+  border-radius: 80% 45% 0 0;
+  border: 4px solid #613729;
+  border-bottom: 0;
+  border-right: 0;
+}
+.fuse::after {
+  content: "";
+  position: absolute;
+  right: -4px;
+  top: -8px;
+  width: 10px;
+  height: 10px;
+  background: #fffcca;
+  border-radius: 50%;
+  border: 2px solid #ff7b00;
+  box-shadow: 0 0 6px 2px #ff9200;
+}
+.bundle {
+  position: absolute;
+  inset: 19% 15% 4%;
+  display: flex;
+  transform: rotate(17deg);
+}
+.bundle i {
+  flex: 1;
+  border-radius: 45% / 10%;
+  border: 1px solid #851929;
+  border-top: 3px solid #ffa17d;
+  background: linear-gradient(90deg, #920f25, #ff493d 24%, #ff9882 38%, #f52d23 57%, #a50c1b 88%);
+  box-shadow: inset 0 -4px 2px #53062599;
+}
+.bundle::after {
+  content: "";
+  position: absolute;
+  inset: 35% -3% 36%;
+  border-radius: 20%;
+  background: linear-gradient(90deg, #322432, #7f7e83, #373138, #171521);
+  box-shadow: 0 2px 0 #5f1724;
+}
+.dial {
+  position: absolute;
+  inset: 16%;
+  background: #fff6d5;
+  border-radius: 50%;
+  border: 2px solid #57091b;
+  box-shadow: inset 1px 2px 3px #6e213766;
+}
+.dial::before {
+  content: "";
+  position: absolute;
+  left: 46%;
+  bottom: 43%;
+  height: 45%;
+  width: 33%;
+  border-left: 3px solid #271624;
+  border-bottom: 3px solid #271624;
+  transform: skewY(22deg);
+}
+.burst::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: 5px;
+  width: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow:
+    0 -17px,
+    15px -9px,
+    15px 9px,
+    0 17px,
+    -15px 9px,
+    -15px -9px;
+  animation: sparks 290ms ease-out both;
+}
+@keyframes pop {
+  from {
+    transform: perspective(150px) rotateX(55deg) rotateY(-30deg) scale(0.55);
+  }
+  65% {
+    transform: perspective(150px) rotateX(-12deg) rotateY(10deg) scale(1.08);
+  }
+  to {
+    transform: perspective(150px) rotateX(0) rotateY(0) scale(1);
+  }
+}
+@keyframes sparks {
+  from {
+    transform: scale(0.6);
+  }
+  to {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .target .model {
+    animation: none;
+  }
+  .burst::before {
+    display: none;
+  }
+  .burst {
+    translate: -50% -50%;
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+.burst::after{content:"";position:absolute;left:50%;top:50%;translate:-50% -50%;width:44px;height:44px;border:2px solid currentColor;border-radius:50%;animation:ripple .26s ease-out both}
+@keyframes ripple{from{transform:scale(.4)}to{transform:scale(1.35);opacity:0}}
+}

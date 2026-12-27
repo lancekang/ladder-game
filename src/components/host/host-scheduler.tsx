@@ -5,11 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { useRoster } from "@/lib/roster";
+import { useMasterRoster } from "@/lib/roster";
 import {
   DOW_KO,
   HOST_WINDOW,
-  clearHostMonth,
+  clearHostMonth,hostMapStore,monthKey,
   dateStr,
   hostScheduleText,
   resetHostDays,
@@ -29,7 +29,7 @@ const NONE = "__none__";
  * collapsible dock on game pages.
  */
 export default function HostScheduler({ embedded = false }: { embedded?: boolean }) {
-  const roster = useRoster();
+  const roster = useMasterRoster();
   const { year, month, days, holidays, settings, assign, away, customized, holidayStatus } = useHostState();
   // Feedback appears next to the user's attention (toast), not at the bottom of the card.
   const say = (text: string, error = false) => (error ? toast.error(text) : toast.success(text));
@@ -198,8 +198,14 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
             variant="danger"
             className="h-10 px-4"
             onClick={() => {
-              const r = clearHostMonth();
-              say(r.msg);
+              if (!window.confirm(`${year}년 ${month}월의 호스트 배정을 모두 비울까요?`)) return;
+              const key=monthKey(year,month);
+              const before=hostMapStore.get()[key];
+              const r=clearHostMonth();
+              toast.success(r.msg,{action:before?{label:"실행 취소",onClick:()=>{
+                if(hostMapStore.get()[key])return toast.error("새 배정이 있어 덮어쓰지 않았어요.");
+                hostMapStore.update(all=>({...all,[key]:before}));
+              }}:undefined});
             }}
           >
             배정 비우기

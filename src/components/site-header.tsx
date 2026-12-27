@@ -19,7 +19,7 @@ const isActive = (pathname: string, c: ContentItem) => pathname === c.href || pa
 
 const tabClass = (active: boolean) =>
   cn(
-    "inline-flex min-h-10 items-center gap-1.5 rounded-xl border-2 border-ink px-3 py-1.5 text-sm font-bold transition-transform hover:-translate-y-0.5",
+    "inline-flex max-sm:w-full max-sm:justify-center max-sm:gap-1 max-sm:px-1 max-sm:text-xs min-h-11 items-center gap-1.5 rounded-xl border-2 border-ink px-2 md:px-3 py-1.5 text-sm font-bold transition-transform hover:-translate-y-0.5",
     active
       ? "bg-primary text-primary-foreground shadow-[0_3px_0_var(--color-ink-shadow)]"
       : "bg-card text-foreground data-[state=open]:bg-primary-soft",
@@ -37,9 +37,9 @@ export function SiteHeader() {
         <Link href="/" className="text-[22px] font-black tracking-tight">
           🎲 한 칸의 운
         </Link>
-        <div className="flex flex-wrap items-center gap-2">
-          <nav aria-label="콘텐츠">
-            <ul className="flex flex-wrap gap-2">
+        <div className="contents sm:flex sm:max-w-full sm:items-center sm:gap-2">
+          <nav className="order-last w-full min-w-0 py-1 sm:order-none sm:w-auto" aria-label="콘텐츠">
+            <ul className="grid grid-cols-[1fr_1.1fr_.86fr] gap-1 sm:flex sm:gap-2">
               {ORDER.map((cat) => {
                 const items = CONTENT.filter((c) => c.category === cat);
                 if (!items.length) return null;
@@ -62,7 +62,10 @@ export function SiteHeader() {
                   <li key={cat}>
                     <DropdownMenu>
                       <DropdownMenuTrigger className={tabClass(Boolean(current))}>
-                        {current ? `${current.emoji} ${current.title}` : CATEGORY_LABELS[cat].title}
+                        <span className="sm:hidden">{CATEGORY_LABELS[cat].title}</span>
+                        <span className="hidden sm:inline">
+                          {current ? `${current.emoji} ${current.title}` : CATEGORY_LABELS[cat].title}
+                        </span>
                         <ChevronDownIcon className="size-4" aria-hidden />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="start" className="min-w-52">

@@ -22,7 +22,7 @@ function Swatch({ colors }: { colors: readonly string[] }) {
   );
 }
 
-/** Header control for switching between the three color themes. */
+/** Header control for switching between the color themes. */
 export function ThemeMenu() {
   const theme = useTheme();
   const current = THEMES.find((t) => t.id === theme) ?? THEMES[0];

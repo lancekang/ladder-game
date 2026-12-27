@@ -1,4 +1,5 @@
 "use client";
+import {useReport, cue} from "@/lib/play";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -113,6 +114,7 @@ const DEFAULT_CUSTOM = "꽝\n꽝\n꽝\n꽝\n당첨";
 const READY_MSG = "이름을 눌러 사다리를 타 보세요.";
 
 export default function LadderGame() {
+ const report=useReport("ladder");
   const rosterCount = useRoster().length;
   const [mode, setMode] = useState<PrizeMode>("winner");
   const [customText, setCustomText] = useState(DEFAULT_CUSTOM);
@@ -155,6 +157,7 @@ export default function LadderGame() {
     if (!ladder || (busyRef.current && !group) || dirty || revealedRef.current.has(i)) return;
     if (!group) lock(true);
     revealedRef.current.add(i);
+    if (!group) cue("tap");
     const route = trace(i, ladder.rows);
     const animate = !prefersReducedMotion();
     say(`${ladder.names[i]} 님의 사다리를 따라가는 중…`);
@@ -166,6 +169,7 @@ export default function LadderGame() {
     const prize = ladder.prizes[route.end];
     say(`🎉 ${ladder.names[i]} → ${prize}`);
     const outcome = outcomeRefs.current[route.end];
+    if(revealedRef.current.size===ladder.names.length)outcome?.scrollIntoView({block:"nearest",inline:"center"});
     if (outcome && animate) {
       outcome.animate([{ transform: "rotateY(90deg) scale(.8)" }, { transform: "rotateY(0) scale(1)" }], {
         duration: 450,
@@ -173,6 +177,7 @@ export default function LadderGame() {
       });
       celebrate(outcome);
     }
+    if(revealedRef.current.size===ladder.names.length)report(ladder.names.map((name,k)=>name+" → "+ladder.prizes[trace(k,ladder.rows).end]).join(" · "));
     if (!group) lock(false);
   }
 
@@ -284,7 +289,7 @@ export default function LadderGame() {
                     <span
                       aria-hidden
                       className={cn(
-                        "mx-auto mb-2 flex size-10 items-center justify-center rounded-xl border-2 border-(--player) bg-field text-2xl md:size-12 md:rounded-2xl md:text-[28px] shadow-[0_4px_0_var(--player)] transition-transform group-hover:scale-110 group-hover:rotate-0",
+                        "glass-piece mx-auto mb-2 flex size-10 items-center justify-center rounded-xl border-2 border-(--player) bg-field text-2xl md:size-12 md:rounded-2xl md:text-[28px] shadow-[0_4px_0_var(--player)] transition-transform group-hover:scale-110 group-hover:rotate-0",
                         i % 2 ? "rotate-[4deg]" : "-rotate-[4deg]",
                         revealedSet.has(i) && "bg-success-soft",
                       )}
@@ -301,7 +306,7 @@ export default function LadderGame() {
                 preserveAspectRatio="none"
                 role="img"
                 aria-label="참가자와 결과를 연결하는 사다리"
-                className="block h-[300px] w-full overflow-visible md:h-[330px]"
+                className="ladder-rails block h-[300px] w-full overflow-visible md:h-[330px]"
               >
                 {ladder.names.map((_, i) => (
                   <line key={`v${i}`} x1={x(i)} y1={0} x2={x(i)} y2={BOTTOM_Y} stroke="var(--color-well-line)" strokeWidth={3} strokeLinecap="round" />
@@ -341,6 +346,7 @@ export default function LadderGame() {
                           ? "border-2 border-(--player) bg-field text-[13px] font-bold text-foreground shadow-[0_3px_0_var(--player)]"
                           : "border-[1.5px] border-dashed border-primary-line bg-primary-soft text-2xl text-primary-ink shadow-[0_3px_0_var(--color-primary-line)]",
                       )}
+                      data-arrived={opened}
                       style={opened ? ({ "--player": colorAt(owner) } as React.CSSProperties) : undefined}
                     >
                       {opened ? prize : "✦"}
@@ -398,6 +404,7 @@ function AnimatedRoute({
       finish();
       return;
     }
+    const viewport=path.closest<HTMLElement>(".dot-grid");
     const len = path.getTotalLength();
     path.style.strokeDasharray = String(len);
     path.style.strokeDashoffset = String(len);
@@ -409,6 +416,11 @@ function AnimatedRoute({
       path.style.strokeDashoffset = String(len * (1 - progress));
       marker?.setAttribute("cx", String(p.x));
       marker?.setAttribute("cy", String(p.y));
+      if(viewport && marker && viewport.scrollWidth>viewport.clientWidth){
+        const bounds=viewport.getBoundingClientRect();
+        const offset=marker.getBoundingClientRect().left-bounds.left;
+        if(offset<32 || offset>bounds.width-32)viewport.scrollLeft+=offset-bounds.width/2;
+      }
       if (progress < 1) raf = requestAnimationFrame(frame);
       else {
         marker?.setAttribute("visibility", "hidden");

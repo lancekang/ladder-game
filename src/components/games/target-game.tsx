@@ -1,8 +1,18 @@
 "use client";
+import {useReport, useMatch, cue} from "@/lib/play";
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { GameLayout, Hint, HudGrid, Panel, PhaseBadge, Stage, StageHeader, StatusLine } from "@/components/game-layout";
+import {
+  GameLayout,
+  Hint,
+  HudGrid,
+  Panel,
+  PhaseBadge,
+  Stage,
+  StageHeader,
+  StatusLine,
+} from "@/components/game-layout";
 import { PlayerPicker, useActivePlayer } from "@/components/player-picker";
 import { RankingBoard } from "@/components/ranking-board";
 import { cn } from "@/lib/utils";
@@ -10,17 +20,107 @@ import { celebrate, shake } from "@/lib/celebrate";
 import { prefersReducedMotion, randomInt } from "@/lib/random";
 import { getActivePlayer, recordScore } from "@/lib/scores";
 
+import styles from "./target.module.css";
+
 const DURATION_MS = 25000;
-type Kind = "star" | "gold" | "bomb";
+type Kind = keyof typeof KIND;
 const KIND = {
-  star: { icon: "⭐", sub: "+100", life: 1550, base: 100, cls: "bg-warn-soft size-[60px] text-[26px]" },
-  gold: { icon: "🌟", sub: "+250", life: 1100, base: 250, cls: "bg-warn size-[54px] text-2xl" },
-  bomb: { icon: "💣", sub: "-150", life: 1350, base: -150, cls: "bg-danger-soft size-[60px] text-[26px]" },
+  star: { sub: "+100", life: 1150, base: 100, size: 60 },
+  gold: { sub: "+250", life: 900, base: 250, size: 54 },
+  bomb: { sub: "-150", life: 1050, base: -150, size: 60 },
+  heavy: { sub: "-400", life: 1200, base: -400, size: 60 },
+  clock: { sub: "-2초", life: 950, base: 0, size: 56 },
 } as const;
+
+const points = ["30,4", "38,20", "56,23", "43,36", "46,53", "30,45", "14,53", "17,36", "4,23", "22,20"];
+const facets = [
+  "#fff9cf",
+  "#ffcf39",
+  "#ffed76",
+  "#f99814",
+  "#ffd32b",
+  "#fbbb16",
+  "#ffe763",
+  "#fff7aa",
+  "#ffd84b",
+  "#ffef92",
+];
+const ice = [
+  "#f2ffff",
+  "#72dfff",
+  "#b0f7ff",
+  "#3689e6",
+  "#63c8ff",
+  "#469eed",
+  "#a5f5ff",
+  "#ecffff",
+  "#79d5ff",
+  "#c0faff",
+];
+
+function Token({ kind }: { kind: Kind }) {
+  const gold = kind === "gold";
+  const star = kind === "star" || gold;
+  const shades = gold ? facets : ice;
+  const edge = gold ? "#a64c08" : "#204b98";
+  return (
+    <span className={styles.token} data-kind={kind}>
+      <span aria-hidden="true" className={styles.model}>
+        {star ? (
+          <svg viewBox="0 0 60 64" className={styles.gem}>
+            <polygon
+              points={points.join(" ")}
+              transform="translate(0 4)"
+              stroke={edge}
+              strokeWidth="6"
+              strokeLinejoin="round"
+              fill={edge}
+            />
+            <polygon
+              points={points.join(" ")}
+              stroke={gold ? "#e78a09" : "#388ed4"}
+              strokeWidth="5"
+              strokeLinejoin="round"
+              fill={edge}
+            />
+            {points.map((p, i) => (
+              <polygon
+                key={p}
+                points={p + " " + points[(i + 1) % 10] + " 30,30"}
+                fill={shades[i]}
+                stroke={shades[i]}
+                strokeWidth=".6"
+              />
+            ))}
+            <path d="M25 20L30 8L31 26L10 24Z" fill="white" opacity=".65" />
+            <path d="M44 5l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="white" />
+          </svg>
+        ) : (
+          <>
+            <span className={styles.fuse} />
+            {kind === "heavy" ? (
+              <span className={styles.bundle}>
+                <i />
+                <i />
+                <i />
+              </span>
+            ) : (
+              <span className={cn(styles.orb, kind === "clock" && styles.clock)}>
+                {kind === "clock" && <span className={styles.dial} />}
+              </span>
+            )}
+          </>
+        )}
+      </span>
+      <small>{KIND[kind].sub}</small>
+    </span>
+  );
+}
 
 interface Target {
   id: number;
   kind: Kind;
+  armor?:number;
   x: number;
   y: number;
 }
@@ -37,7 +137,10 @@ const now = () => performance.now();
 const multiplier = (combo: number) => Math.min(3, 1 + Math.floor(combo / 5) * 0.5);
 
 export default function TargetGame() {
-  const activePlayer = useActivePlayer();
+ const report=useReport("target");
+ const match=useMatch();
+  const individual=useActivePlayer();
+ const activePlayer=match?.player??individual;
   const [running, setRunning] = useState(false);
   const [phase, setPhase] = useState("READY");
   const [hud, setHud] = useState({ score: 0, combo: 0 });
@@ -56,10 +159,11 @@ export default function TargetGame() {
     combo: 0,
     maxCombo: 0,
     hits: 0,
-    bombs: 0,
+    boss:false,fever:0,bombs: 0,
     endAt: 0,
     raf: 0,
     spawnTimer: 0 as ReturnType<typeof setTimeout> | 0,
+    positions: new Map<number, Target>(),
     expire: new Map<number, ReturnType<typeof setTimeout>>(),
     nextId: 1,
   });
@@ -72,6 +176,7 @@ export default function TargetGame() {
     clearTimeout(s.spawnTimer);
     s.expire.forEach((t) => clearTimeout(t));
     s.expire.clear();
+    s.positions.clear();
   }
 
   // Stop silently when leaving the page mid-game.
@@ -89,33 +194,58 @@ export default function TargetGame() {
   }
 
   function removeTarget(id: number) {
+    g.current.positions.delete(id);
     g.current.expire.delete(id);
     setTargets((ts) => ts.filter((t) => t.id !== id));
   }
 
-  function spawnOne() {
+  function spawnOne(progress: number, first = false) {
     const s = g.current;
     const arena = arenaRef.current;
     if (!s.running || !arena) return;
     const w = arena.clientWidth || 320;
     const h = arena.clientHeight || 300;
-    const pad = 38;
-    const x = pad + randomInt(Math.max(10, Math.floor(w - pad * 2)));
-    const y = pad + randomInt(Math.max(10, Math.floor(h - pad * 2)));
+    // Keep touch areas separate, even when several targets spawn in one frame.
+    const occupied = [...s.positions.values()];
+    let x = 0,
+      y = 0;
+    for (let attempt = 0; attempt < 32; attempt++) {
+      x = 34 + randomInt(Math.max(1, w - 68));
+      y = 34 + randomInt(Math.max(1, h - 68));
+      if (occupied.every((t) => Math.hypot(t.x - x, t.y - y) >= 67)) break;
+      if (attempt === 31) return;
+    }
+    const danger = 24 + Math.floor(progress * 16);
     const roll = randomInt(100);
-    const kind: Kind = roll < 16 ? "bomb" : roll < 34 ? "gold" : "star";
+    const boss=progress>=.55&&!s.boss;
+    if(boss)s.boss=true;
+    const kind: Kind = boss?"gold":first
+      ? "star"
+      : roll >= danger
+        ? roll < danger + 16
+          ? "gold"
+          : "star"
+        : roll < danger * 0.5
+          ? "bomb"
+          : roll < danger * 0.8
+            ? "heavy"
+            : "clock";
     const id = s.nextId++;
+    const item={id,kind,x,y,armor:boss?3:undefined};s.positions.set(id,item);
     s.expire.set(
       id,
-      setTimeout(() => {
-        removeTarget(id);
-        if (kind !== "bomb" && s.running) {
-          s.combo = 0;
-          syncHud();
-        }
-      }, KIND[kind].life),
+      setTimeout(
+        () => {
+          removeTarget(id);
+          if (KIND[kind].base > 0 && s.running) {
+            s.combo = 0;
+            syncHud();
+          }
+        },
+        boss?2300:KIND[kind].life * (1 - 0.35 * progress),
+      ),
     );
-    setTargets((ts) => [...ts, { id, kind, x, y }]);
+    setTargets((ts)=>[...ts,item]);
   }
 
   function scheduleNext() {
@@ -123,28 +253,42 @@ export default function TargetGame() {
     if (!s.running) return;
     const remain = Math.max(0, s.endAt - now());
     const progress = 1 - remain / DURATION_MS;
-    const maxActive = progress > 0.55 ? 3 : 2;
-    if (s.expire.size < maxActive) spawnOne();
-    const delay = Math.max(260, Math.round(620 - progress * 280) + randomInt(160));
+    if (!remain) return;
+    const maxActive = progress >= 0.72 ? 6 : progress >= 0.36 ? 5 : 4;
+    if (s.expire.size < maxActive) spawnOne(progress);
+    const delay = Math.round(420 - progress * 235) + randomInt(70);
     s.spawnTimer = setTimeout(scheduleNext, delay);
   }
 
   function hit(t: Target) {
     const s = g.current;
     if (!s.running || !s.expire.has(t.id)) return; // already hit or expired
+    if (now() >= s.endAt) return finish();
+    const current=s.positions.get(t.id);
+    if(current?.armor && current.armor>1){
+      const next={...current,armor:current.armor-1};
+      s.positions.set(t.id,next);
+      setTargets(old=>old.map(x=>x.id===t.id?next:x));
+      return;
+    }
     clearTimeout(s.expire.get(t.id));
     removeTarget(t.id);
-    if (t.kind === "bomb") {
+    if (KIND[t.kind].base <= 0) {
       s.combo = 0;
       s.bombs += 1;
-      s.score = Math.max(0, s.score - 150);
-      addFloat(t.x, t.y, "💥 -150", "bad");
+      if (t.kind === "clock") s.endAt -= 2000;
+      else s.score = Math.max(0, s.score + KIND[t.kind].base);
+      addFloat(t.x, t.y, "💥 " + KIND[t.kind].sub, "bad");
+      cue("bell");
       shake(arenaRef.current);
     } else {
       s.combo += 1;
       s.hits += 1;
       s.maxCombo = Math.max(s.maxCombo, s.combo);
-      const pts = Math.round(KIND[t.kind].base * multiplier(s.combo));
+      const enteredFever = s.combo % 10 === 0;
+      if (enteredFever) s.fever = now() + 3000;
+      cue(enteredFever || t.armor ? "bell" : "tap");
+      const pts = Math.round((t.armor?600:KIND[t.kind].base)*multiplier(s.combo)*(s.fever>now()?2:1));
       s.score += pts;
       addFloat(t.x, t.y, (t.kind === "gold" ? "🌟 +" : "+") + pts, t.kind === "gold" ? "gold" : "good");
     }
@@ -159,12 +303,16 @@ export default function TargetGame() {
     setRunning(false);
     setTimeLeft(0);
     setPhase("FINISH");
+    report(s.player+" · "+s.score+"점 · 최대 "+s.maxCombo+"콤보",[{name:s.player,value:s.score}]);
+    if(match)return;
     const saved = recordScore("target", s.player, s.score, { combo: s.maxCombo });
     setResult(
       `${s.player} 님 결과: ${s.score.toLocaleString()}점 · 명중 ${s.hits}회 · 최대 ${s.maxCombo}콤보 · 폭탄 ${s.bombs}회 (누적 ${saved.entry.total.toLocaleString()}점)`,
     );
     setStatus({
-      text: (saved.isNewBest ? "🎉 개인 최고 기록 갱신! " : "🏁 챌린지 완료! ") + `${s.player} 님 +${s.score.toLocaleString()}점 적립`,
+      text:
+        (saved.isNewBest ? "🎉 개인 최고 기록 갱신! " : "🏁 챌린지 완료! ") +
+        `${s.player} 님 +${s.score.toLocaleString()}점 적립`,
       error: false,
     });
     if (saved.isNewBest && s.score > 0) celebrate(scoreRef.current);
@@ -172,7 +320,7 @@ export default function TargetGame() {
 
   function start() {
     clearTimers();
-    const player = getActivePlayer();
+    const player = match?.player??getActivePlayer();
     // Mutate in place: pending timers close over this same object.
     Object.assign(g.current, {
       running: true,
@@ -181,6 +329,8 @@ export default function TargetGame() {
       combo: 0,
       maxCombo: 0,
       hits: 0,
+      boss: false,
+      fever: 0,
       bombs: 0,
       endAt: now() + DURATION_MS,
     });
@@ -199,12 +349,13 @@ export default function TargetGame() {
         arena.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
       }
     }
-    spawnOne();
+    spawnOne(0, true);
     scheduleNext();
     const tick = () => {
       const s = g.current;
       if (!s.running) return;
       const remain = Math.max(0, s.endAt - now());
+      setPhase(s.fever>now()?"🔥 피버 ×2":remain <= 7000 ? "최고 속도" : remain <= 16000 ? "가속" : "GO!");
       setTimeLeft(remain);
       if (remain <= 0) finish();
       else s.raf = requestAnimationFrame(tick);
@@ -219,7 +370,12 @@ export default function TargetGame() {
           <PlayerPicker game="target" disabled={running} />
           <Hint>
             참가자 목록에서 바로 선택할 수 있어요.
-            <br />⭐ 별(+100), 🌟 황금별(+250), 💣 폭탄(-150)!
+            <br />
+            하늘색 별 +100 · 황금별 +250
+            <br />
+            💣 -150 · 🧨 -400 · ⏰ -2초
+            <br />
+            별을 놓치거나 폭탄을 누르면 콤보가 끊겨요.
           </Hint>
         </Panel>
       }
@@ -243,20 +399,20 @@ export default function TargetGame() {
             <button
               key={t.id}
               type="button"
-              aria-label={t.kind === "bomb" ? "폭탄 피하기" : "별 터치하기"}
+              aria-label={
+                t.armor?"보스 "+t.armor+"회":{ star: "별", gold: "황금별", bomb: "폭탄", heavy: "다이너마이트", clock: "시간 폭탄" }[t.kind] +
+                " " +
+                KIND[t.kind].sub
+              }
               onPointerDown={(e) => {
                 e.preventDefault();
                 hit(t);
               }}
-              onClick={() => hit(t)}
-              className={cn(
-                "absolute z-[2] flex -translate-x-1/2 -translate-y-1/2 touch-manipulation flex-col items-center justify-center rounded-full border-2 border-ink p-0 leading-none shadow-[0_4px_0_var(--color-ink-shadow)]",
-                KIND[t.kind].cls,
-              )}
-              style={{ left: t.x, top: t.y }}
+              onClick={(e) => {if(!e.detail)hit(t)}}
+              className={styles.target}
+              style={{ left: t.x, top: t.y, width: KIND[t.kind].size, height: KIND[t.kind].size }}
             >
-              {KIND[t.kind].icon}
-              <small className="mt-px text-[9px] font-black text-ink">{KIND[t.kind].sub}</small>
+              {t.armor?<span className="grid size-full place-items-center rounded-full border-2 border-amber-900 bg-amber-300 text-xs font-black text-black">👑 보스<br/>{t.armor}회</span>:<Token kind={t.kind} />}
             </button>
           ))}
           {floats.map((f) => (
@@ -269,7 +425,12 @@ export default function TargetGame() {
                   <>
                     <strong>{activePlayer}</strong> 님 차례예요. 준비되면 시작을 눌러 주세요.
                     <br />
-                    PC 클릭과 휴대폰 터치 모두 지원합니다.
+                    <span className={styles.preview}>
+                      {(Object.keys(KIND) as Kind[]).map((kind) => (
+                        <Token key={kind} kind={kind} />
+                      ))}
+                    </span>
+                    별만 터치하세요. 갈수록 빨라져요!
                   </>
                 )}
               </p>
@@ -281,16 +442,16 @@ export default function TargetGame() {
         </div>
 
         <StatusLine text={status.text} error={status.error} />
-        <RankingBoard
+        {!match && <RankingBoard
           game="target"
-          title="🏆 브라우저 랭킹"
+          title="🏆 랭킹"
           tabs={[
             { scope: "target", mode: "total", label: "표적 누적" },
             { scope: "target", mode: "best", label: "표적 최고" },
-            { scope: "all", mode: "total", label: "종합 누적" },
+            { scope: "all", mode: "total", label: "표적 + 타이밍 누적" },
           ]}
           onReset={(msg) => setStatus({ text: msg, error: false })}
-        />
+        />}
       </Stage>
     </GameLayout>
   );
@@ -327,8 +488,9 @@ function FloatText({ float, onDone }: { float: Float; onDone: (id: number) => vo
     <span
       ref={ref}
       className={cn(
-        "pointer-events-none absolute z-[4] -translate-x-1/2 -translate-y-1/2 text-[15px] font-black [text-shadow:0_2px_0_var(--stage)]",
+        "pointer-events-none absolute z-[4] whitespace-nowrap text-[15px] font-black [text-shadow:0_2px_0_var(--stage)]",
         TONE[float.tone],
+        styles.burst,
       )}
       style={{ left: float.x, top: float.y }}
     >

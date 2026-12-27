@@ -1,4 +1,5 @@
 "use client";
+import {useReport, useMatch, cue} from "@/lib/play";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -6,6 +7,7 @@ import { FieldLabel, GameLayout, Hint, HudGrid, Panel, PhaseBadge, Stage, StageH
 import { PlayerPicker } from "@/components/player-picker";
 import { RankingBoard } from "@/components/ranking-board";
 import { cn } from "@/lib/utils";
+import { randomInt } from "@/lib/random";
 import { celebrate } from "@/lib/celebrate";
 import { useRoster } from "@/lib/roster";
 import { getActivePlayer, recordScore, resolveActivePlayer, useScores } from "@/lib/scores";
@@ -19,10 +21,13 @@ export function timingScore(diffMs: number) {
 }
 
 export default function TimingGame() {
+ const report=useReport("timing");
+ const match=useMatch();
   const roster = useRoster();
   const scores = useScores();
   const myTotal = scores.timing[resolveActivePlayer(scores, roster)]?.total ?? 0;
 
+  const [hard,setHard]=useState(false);
   const [targetMs, setTargetMs] = useState(5000);
   const [running, setRunning] = useState(false);
   const [phase, setPhase] = useState("READY");
@@ -44,13 +49,14 @@ export default function TimingGame() {
   function action() {
     const s = st.current;
     if (!s.running) {
-      const player = getActivePlayer();
+      const player = match?.player??getActivePlayer();
+      cue("tap");
       Object.assign(s, { running: true, player, startedAt: performance.now() });
       setRunning(true);
       setPhase("RUNNING");
       setStatus({ text: `${player} 님 진행 중… 감으로 목표 시간에 멈추세요!`, error: false });
       setSub("잠시 후 숫자가 가려집니다…");
-      const blindAt = targetMs * 0.4;
+      const blindAt = hard?0:targetMs * 0.4;
       const autoStopAt = targetMs * 2 + 3000;
       let blinded = false;
       const tick = (now: number) => {
@@ -78,6 +84,8 @@ export default function TimingGame() {
     stop();
     const diffMs = Math.abs(elapsedMs - targetMs);
     const score = timingScore(diffMs);
+    report(s.player+" · "+score+"점 · 오차 "+diffMs+"ms",[{name:s.player,value:score}]);
+    if(match)return;
     const saved = recordScore("timing", s.player, score, { diffMs, targetMs });
     const sign = elapsedMs >= targetMs ? "+" : "-";
     const badge = score === 1000 ? "🎯 신의 손!" : score >= 900 ? "🔥 초정밀!" : score >= 700 ? "👍 나이스!" : "😅 조금 아쉽네요!";
@@ -112,6 +120,10 @@ export default function TimingGame() {
           summary={`도전자: ${resolveActivePlayer(scores, roster)} · 목표 ${sec(targetMs)}초`}
         >
           <PlayerPicker game="timing" disabled={running} />
+          <div className="play-actions mb-3">
+            <button disabled={running} onClick={()=>{const ms=2000+randomInt(701)*10;setTargetMs(ms);setLastScore(null);setClock({ text: "0.00초", blind: false });setSub("목표 "+sec(ms)+"초!")}}>🎲 랜덤 목표</button>
+            <button disabled={running} aria-pressed={hard} onClick={()=>setHard(!hard)}>처음부터 가리기</button>
+          </div>
           <FieldLabel>목표 시간 선택</FieldLabel>
           <div className="mt-2 flex flex-wrap gap-2">
             {TARGETS.map((ms) => (
@@ -133,7 +145,7 @@ export default function TimingGame() {
             ))}
           </div>
           <Hint>
-            시작 후 목표 시간의 40%가 지나면 숫자가 가려집니다.
+            {hard?"시작과 동시에 시간이 가려져요.":"시작 후 목표 시간의 40%가 지나면 숫자가 가려집니다."}
             <br />
             오차가 작을수록 최대 1,000점을 획득합니다!
           </Hint>
@@ -146,14 +158,15 @@ export default function TimingGame() {
           items={[
             { label: "목표 시간", value: sec(targetMs) + "s" },
             { label: "이번 점수", value: lastScore === null ? "-" : lastScore.toLocaleString() + "점" },
-            { label: "내 누적 점수", value: myTotal.toLocaleString() },
+            { label: match?"도전자":"내 누적 점수", value: match?.player??myTotal.toLocaleString() },
           ]}
         />
         <div className="mt-4 rounded-[18px] border-2 border-ink bg-well px-[18px] py-[26px] text-center">
           <div
             ref={clockRef}
             className={cn(
-              "mt-2.5 mb-2 text-[clamp(42px,8vw,64px)] font-black tracking-[-2px] tabular-nums",
+              "timer-screen mt-2.5 mb-2 text-[clamp(42px,8vw,64px)] font-black tracking-[-2px] tabular-nums",
+              lastScore !== null && !running && "score-arrival",
               clock.blind ? "text-primary" : "text-foreground",
             )}
           >
@@ -172,16 +185,16 @@ export default function TimingGame() {
           </button>
         </div>
         <StatusLine text={status.text} error={status.error} />
-        <RankingBoard
+        {!match && <RankingBoard
           game="timing"
-          title="🏆 브라우저 랭킹"
+          title="🏆 랭킹"
           tabs={[
             { scope: "timing", mode: "total", label: "타이밍 누적" },
             { scope: "timing", mode: "best", label: "타이밍 최고" },
-            { scope: "all", mode: "total", label: "종합 누적" },
+            { scope: "all", mode: "total", label: "표적 + 타이밍 누적" },
           ]}
           onReset={(msg) => setStatus({ text: msg, error: false })}
-        />
+        />}
       </Stage>
     </GameLayout>
   );

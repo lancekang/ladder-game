@@ -17,7 +17,7 @@ export interface ContentItem {
 }
 
 export const CATEGORY_LABELS: Record<ContentCategory, { title: string; description: string }> = {
-  party: { title: "파티 게임", description: "한 판으로 바로 결과가 나는 즉석 내기 게임" },
+  party: { title: "파티 게임", description: "한 기기로 함께 즐기는 한 판" },
   score: { title: "스코어 게임", description: "점수를 쌓아 랭킹을 겨루는 게임" },
   tool: { title: "오피스 도구", description: "게임 결과를 실제 일정에 반영하는 도구" },
 };
@@ -36,7 +36,7 @@ export const CONTENT: readonly ContentItem[] = [
     href: "/games/race",
     emoji: "🏁",
     title: "동물 경주",
-    summary: "10종 동물 중 하나를 골라 실시간 순위 경주를 응원해요.",
+    summary: "동물을 고르면 단·중·장거리 중 하나를 추첨해 타원 트랙을 달려요.",
     category: "party",
   },
   {
@@ -45,6 +45,22 @@ export const CONTENT: readonly ContentItem[] = [
     emoji: "💣",
     title: "복불복 폭탄",
     summary: "돌아가며 칸을 눌러 숨은 폭탄을 피하는 즉석 게임.",
+    category: "party",
+  },
+  {
+    slug: "croc",
+    href: "/games/croc",
+    emoji: "🐊",
+    title: "악어의 한입",
+    summary: "길게 눌러 점수를 모으고, 악어가 입을 닫기 전에 손을 떼세요!",
+    category: "party",
+  },
+  {
+    slug: "reaction",
+    href: "/games/reaction",
+    emoji: "🚦",
+    title: "반응속도 대결",
+    summary: "초록불이 켜지면 탭! 한 명씩 도전하고 반응 시간을 비교해요.",
     category: "party",
   },
   {

@@ -1,4 +1,5 @@
 "use client";
+import {useReport,cue} from "@/lib/play";
 
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ interface Settings {
   tiles: number;
   bombs: number;
   useTurns: boolean;
+  mode:"normal"|"survival"|"chain";
 }
 interface Board {
   tiles: number;
@@ -55,8 +57,9 @@ const remainingBombs = (b: Board) => [...b.bombs].filter((i) => !b.opened.has(i)
 const whoseTurn = (b: Board) => (b.players.length ? b.players[b.turn % b.players.length] : null);
 
 export default function BombGame() {
+ const report=useReport("bomb");
   const roster = useRoster();
-  const [settings, setSettings] = useState<Settings>({ tiles: 12, bombs: 1, useTurns: true });
+  const [settings, setSettings] = useState<Settings>({ tiles: 12, bombs: 1, useTurns: true, mode:"normal" });
   const [board, setBoard] = useState(() => newBoard(settings));
   const [phase, setPhase] = useState("PLAYING");
   const [status, setStatus] = useState(() => ({ text: startMsg(board), error: false }));
@@ -67,6 +70,7 @@ export default function BombGame() {
   function rebuild(next: Partial<Settings> = {}) {
     const s = { ...settings, ...next };
     s.bombs = Math.min(s.bombs, maxBombs(rosterStore.get().length, s.tiles));
+    if(s.mode==="survival"){s.useTurns=true;s.tiles=Math.max(12,s.tiles);s.bombs=rosterStore.get().length-1;}
     setSettings(s);
     const b = newBoard(s);
     setBoard(b);
@@ -82,6 +86,19 @@ export default function BombGame() {
     if (board.bombs.has(i)) {
       opened.set(i, "boom");
       next.losers = [...board.losers, { who, tile: i }];
+      if(settings.mode==="survival"){
+        const cursor=board.turn%board.players.length;
+        next.players=board.players.filter(n=>n!==who);
+        next.turn=cursor-1;
+      }
+      if(settings.mode==="chain"){
+        for(let j=i+1;j<board.tiles&&board.bombs.has(j)&&!opened.has(j);j++){
+          opened.set(j,"boom");next.losers.push({who,tile:j});
+        }
+        for(let j=i-1;j>=0&&board.bombs.has(j)&&!opened.has(j);j--){
+          opened.set(j,"boom");next.losers.push({who,tile:j});
+        }
+      }
       const rem = remainingBombs(next);
       if (rem === 0) {
         next.ended = true;
@@ -107,6 +124,12 @@ export default function BombGame() {
         say(`🍀 ${who} 세이프! → ${nextWho ? nextWho + " 님 차례!" : "다음 칸을 골라 주세요!"}`);
       }
     }
+    if(next.ended&&settings.mode==="survival"){const text=(next.players.length>1?"공동 생존 · ":"생존 · ")+next.players.join(" · ");say(text);report(text)}
+    else if(next.ended){
+      const uniqueLosers=[...new Set(next.losers.map(l=>l.who))];
+      report(uniqueLosers.length?"폭탄 당첨 · "+uniqueLosers.join(", "):"전원 무사 통과");
+    }
+    else cue(board.bombs.has(i)?"bell":"tap");
     setBoard(next);
   }
 
@@ -128,9 +151,11 @@ export default function BombGame() {
             </Button>
           }
         >
+          <div className="play-actions mb-3">{(["normal","survival","chain"] as const).map((mode,i)=><button key={mode} aria-pressed={settings.mode===mode} onClick={()=>rebuild({mode,bombs:mode==="chain"?Math.min(3,roster.length-1):1})}>{["일반","생존","연쇄"][i]}</button>)}</div>
+          {settings.mode!=="normal"&&<Hint>{settings.mode==="survival"?"폭탄에 걸리면 탈락! 마지막까지 살아남으세요.":"인접한 번호에도 폭탄이 있으면 연이어 터져요."}</Hint>}
           <RosterBox onMessage={say} onChange={() => rebuild()} />
           <label className="mt-1.5 inline-flex min-h-10 cursor-pointer items-center gap-2 py-2 text-[13px] font-bold text-ink">
-            <Checkbox checked={settings.useTurns} onCheckedChange={(v) => rebuild({ useTurns: v === true })} />
+            <Checkbox disabled={settings.mode==="survival"} checked={settings.useTurns} onCheckedChange={(v) => rebuild({ useTurns: v === true })} />
             참가자 차례 순서대로 진행
           </label>
           <div className="mt-3 grid grid-cols-2 gap-2.5">
@@ -141,13 +166,13 @@ export default function BombGame() {
               unit="칸"
               onChange={(tiles) => rebuild({ tiles })}
             />
-            <SettingSelect
+            {settings.mode!=="survival"&&<SettingSelect
               label="폭탄 개수"
               value={settings.bombs}
               options={range(maxBombs(roster.length, settings.tiles))}
               unit="개"
               onChange={(bombs) => rebuild({ bombs })}
-            />
+            />}
           </div>
           <Hint>사다리·경주처럼 기록 저장 없이 즉석에서 벌칙/커피 내기하기 좋습니다.</Hint>
         </Panel>
@@ -174,7 +199,8 @@ export default function BombGame() {
                 disabled={disabled}
                 onClick={(e) => press(i, e.currentTarget)}
                 className={cn(
-                  "flex aspect-square min-h-16 touch-manipulation flex-col items-center justify-center gap-1 rounded-2xl border-2 px-1 py-2 text-2xl transition-transform",
+                  state==="safe" && "tile-safe",state==="boom" && "tile-boom",
+                  "gift-tile flex aspect-square min-h-16 touch-manipulation flex-col items-center justify-center gap-1 rounded-2xl border-2 px-1 py-2 text-2xl transition-transform",
                   state === "safe" && "cursor-default border-success-line bg-success-soft shadow-[0_2px_0_var(--color-success-line)]",
                   state === "boom" && "cursor-default border-destructive bg-danger-soft shadow-[0_2px_0_var(--destructive)]",
                   hiddenBomb && "cursor-default border-danger-line bg-danger-soft opacity-85",

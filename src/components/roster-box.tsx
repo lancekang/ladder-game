@@ -11,6 +11,7 @@ import {
   removeRosterMember,
   restoreDefaultRoster,
   rosterStore,
+  useMasterRoster,
   useRoster,
 } from "@/lib/roster";
 
@@ -28,6 +29,7 @@ interface RosterBoxProps {
 /** Shared participant list with add / remove / restore controls. */
 export function RosterBox({ disabled = false, onMessage, onChange, children }: RosterBoxProps) {
   const roster = useRoster();
+  const master = useMasterRoster();
   const [adding, setAdding] = useState(false);
   const canRemove = roster.length > MIN_PLAYERS && !disabled;
 
@@ -45,7 +47,7 @@ export function RosterBox({ disabled = false, onMessage, onChange, children }: R
           <Button variant="soft" className="h-9 px-3" disabled={disabled} onClick={() => setAdding((v) => !v)} aria-expanded={adding}>
             {adding ? "닫기" : "+ 추가"}
           </Button>
-          {!isDefaultRoster(roster) && (
+          {!isDefaultRoster(master) && (
             <Button
               variant="outline"
               disabled={disabled}
@@ -151,7 +153,8 @@ export function RemoveButton({ name, disabled, onClick }: { name: string; disabl
   return (
     <button
       type="button"
-      aria-label={`${name} 빼기`}
+      aria-label={`${name} 오늘만 제외`}
+      title="오늘의 참가자에서만 제외합니다"
       disabled={disabled}
       onClick={onClick}
       className="relative flex size-6 items-center justify-center rounded-full border border-danger-line bg-danger-soft text-sm leading-none text-danger after:absolute after:-inset-2.5 after:content-[''] hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-45"

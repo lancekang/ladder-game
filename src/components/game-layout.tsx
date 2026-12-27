@@ -2,15 +2,21 @@
 
 import { useId, useState } from "react";
 import { ChevronDownIcon } from "lucide-react";
+import {usePathname} from "next/navigation";
+import {useMatch} from "@/lib/play";
+import {GameTools} from "./play-tools";
 import { cn } from "@/lib/utils";
 
 /** Two-column game screen: setup panel on the left, play area on the right. */
 export function GameLayout({ panel, children }: { panel: React.ReactNode; children: React.ReactNode }) {
+  const game=usePathname().split("/").filter(Boolean).at(-1)??"";
+  const match=useMatch();
+  if(match)return <div className="cup-stage">{children}</div>;
   return (
-    <div className="grid gap-4 md:grid-cols-[280px_minmax(0,1fr)] md:gap-[22px]">
+    <GameTools game={game}><div className="play-grid grid gap-4 md:grid-cols-[280px_minmax(0,1fr)] md:gap-[22px]">
       {panel}
       {children}
-    </div>
+    </div></GameTools>
   );
 }
 
@@ -22,7 +28,7 @@ export function Panel({
   step,
   title,
   summary,
-  defaultOpen = true,
+  defaultOpen = false,
   action,
   children,
 }: {

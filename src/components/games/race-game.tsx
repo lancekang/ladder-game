@@ -1,125 +1,525 @@
 "use client";
+import {useMatch,useReport,marksFor,describe,cue} from "@/lib/play";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { GameLayout, Hint, Panel, PhaseBadge, Stage, StageHeader, StatusLine } from "@/components/game-layout";
 import { RemoveButton, RosterBox } from "@/components/roster-box";
 import { cn } from "@/lib/utils";
-import { ANIMAL_NAMES, MASCOTS } from "@/lib/constants";
+import { ANIMAL_NAMES, MASCOTS, COLORS } from "@/lib/constants";
 import { celebrate } from "@/lib/celebrate";
-import { prefersReducedMotion, randomInt, shuffled } from "@/lib/random";
+import { prefersReducedMotion, randomInt } from "@/lib/random";
 import { useRoster } from "@/lib/roster";
 
-interface Plan {
-  finish: number;
-  points: number[];
-}
-
-/** Random finishing order; each racer gets 8 uneven segments so the lead changes mid-race. */
-function racePlan(n: number) {
-  const order = shuffled(Array.from({ length: n }, (_, i) => i));
-  const plans: Plan[] = Array(n);
-  order.forEach((id, rank) => {
-    const weights = Array.from({ length: 8 }, () => 25 + randomInt(100));
-    const sum = weights.reduce((a, b) => a + b, 0);
-    let total = 0;
-    plans[id] = { finish: 6500 + rank * 220, points: [0, ...weights.map((w) => (total += w) / sum)] };
-  });
-  return { order, plans };
-}
-
-function racePosition(plan: Plan, t: number) {
-  const u = Math.min(1, Math.max(0, t / plan.finish)) * 8;
-  const index = Math.min(7, Math.floor(u));
-  return plan.points[index] + (plan.points[index + 1] - plan.points[index]) * (u - index);
-}
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+import { BASE_STEPS, EVENT_INFO, positionAt, rollTraits, simulateRace } from "@/lib/race-sim";
+import styles from "./race.module.css";
+// Columns are sprint, middle distance and endurance. Each row has zero net advantage.
+const traits = [
+  [-3, -1, 4],
+  [4, 0, -4],
+  [1, 3, -4],
+  [3, -2, -1],
+  [-4, 1, 3],
+  [0, 4, -4],
+  [-2, -1, 3],
+  [-4, 2, 2],
+  [-2, 3, -1],
+  [4, -3, -1],
+];
+const courses = [
+  { name: "단거리", laps: 1, ms: 10500 },
+  { name: "중거리", laps: 2, ms: 17500 },
+  { name: "장거리", laps: 4, ms: 28500 },
+];
+type Racer = { name: string; animal: number };
+const bonus = (value: number) => (value > 0 ? "+" : "") + value + "%";
 const MEDALS = ["🥇", "🥈", "🥉"];
 
+const skills = [
+  { name: "🚀 출발 가속", start: 0 },
+  { name: "⚡ 중반 돌파", start: 0.375 },
+  { name: "🔥 막판 질주", start: 0.75 },
+];
+const windowSize = 0.25;
+const boostPerPoint = 4;
+
+const events = {
+  storm: "폭풍 질주",
+  gas: "방귀 추진",
+  butterfly: "한눈팔기",
+  ice: "빙결",
+  rival: "승부욕",
+  tired: "방전",
+  shield: "보호막",
+  block: "방어 성공",
+  boost: "부스터",
+  trip: "꽈당",
+  nap: "꾸벅",
+  slip: "미끄러짐",
+  flinch: "움찔",
+};
+
+function racePlan(field: Racer[], course: number) {
+  const rng = () => randomInt(1000000) / 1000000;
+  const personalities = rollTraits(field.length, rng);
+  const weather=randomInt(3);
+  const entries = field.map(({ animal }, i) => ({
+    weather,personality: personalities[i],
+    strength: traits[animal][course],
+    condition: (randomInt(1801) - 900) / 100,
+    skill: skills[randomInt(skills.length)],
+    power: 1 + randomInt(5),
+  }));
+  const simulation = simulateRace(personalities, rng, (i, progress) => {
+    const { skill, power, strength, condition } = entries[i];
+    const active = progress >= skill.start && progress < skill.start + windowSize;
+    const terrain=weather===1?(progress<.4?.96:1):weather===2?(progress>.65?1.07:1):1;
+    return terrain*(1 + (strength + condition) / 100) * (active ? 1 + (power * boostPerPoint) / 100 : 1);
+  });
+  const stepMs = courses[course].ms / BASE_STEPS;
+  return entries.map((entry, i) => ({
+    ...entry,
+    simulation,
+    stepMs,
+    finish: simulation.finish[i] * stepMs,
+    events: simulation.events.filter((e) => e.racer === i),
+  }));
+}
+type Plans = ReturnType<typeof racePlan>;
+
+// Equal lap progress on concentric lanes. Start at the middle of the near straight.
+function locationOnTrack(laps: number, lane: number) {
+  const r = 146 + lane * 56;
+  const arc = Math.PI * 202;
+  const d = (((laps % 1) + 1) % 1) * (800 + 2 * arc);
+  if (d < 200) return [500 + d, 300 + r];
+  if (d < 200 + arc) {
+    const a = (d - 200) / 202;
+    return [700 + r * Math.sin(a), 300 + r * Math.cos(a)];
+  }
+  if (d < 600 + arc) return [700 - (d - 200 - arc), 300 - r];
+  if (d < 600 + 2 * arc) {
+    const a = (d - 600 - arc) / 202;
+    return [300 - r * Math.sin(a), 300 - r * Math.cos(a)];
+  }
+  return [300 + d - 600 - 2 * arc, 300 + r];
+}
+
+type Heat = { field: Racer[]; plans: Plans; course: number; reduced: boolean };
+function AwardLights() {
+  return (
+    <svg className={styles.lights} aria-hidden="true" viewBox="0 0 500 300">
+      <path fill="#fff5d324" d="M45 0h17l216 245H130zM455 0h-17L222 245h148z" />
+      {Array.from({ length: 52 }, (_, i) => {
+        const x = ((i * 137) % 480) + 10,
+          y = ((i * 79) % 260) + 10;
+        const color = ["#ffe790", "#6eedff", "#fc95c5", "#fff", "#bdabff"][i % 5];
+        return (
+          <g key={i} transform={`translate(${x} ${y}) rotate(${i * 47})`} fill={color}>
+            {i % 4 === 0 ? (
+              <path d="M0 -8Q1 -1 6 0Q1 1 0 8Q-1 1 -6 0Q-1 -1 0 -8" />
+            ) : (
+              <rect x="-1.5" y="-4" width="3" height="8" rx="1" />
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function Circuit({
+  racers,
+  heat,
+  onFinish,
+  preview,
+  controls,
+}: {
+  controls: React.ReactNode;
+  preview: boolean;
+  racers: Racer[];
+  heat: Heat | null;
+  onFinish: () => void;
+}) {
+  const [elapsed, setElapsed] = useState(-2400);
+  const course = heat && courses[heat.course];
+  const times = heat?.plans.map((p) => p.finish).sort((a, b) => a - b) ?? [];
+  const gap = times[1] - times[0];
+  const close = gap <= 350;
+  const slowStart = times[0] - 550;
+  const slowSpan = heat && !heat.reduced && close ? 550 + gap : 0;
+  const end = heat ? Math.max(...heat.plans.map((p) => p.finish)) : 0;
+  const finishEvent = useEffectEvent(onFinish);
+  useEffect(() => {
+    if (!heat || preview) return;
+    const start = performance.now() + 2400;
+    let last = -Infinity;
+    let frame = 0;
+    function update(t: number) {
+      const real = t - start;
+      // Stretch only playback. Recorded times and positions stay on the simulation clock.
+      const time = real - (Math.min(slowSpan * 3, Math.max(0, real - slowStart)) * 2) / 3;
+      if (time >= end) {
+        setElapsed(end);
+        finishEvent();
+        return;
+      }
+      if (time - last >= (heat?.reduced ? 200 : 30)) {
+        setElapsed(time);
+        last = time;
+      }
+      frame = requestAnimationFrame(update);
+    }
+    frame = requestAnimationFrame(update);
+    return () => cancelAnimationFrame(frame);
+  }, [heat, end, preview, slowStart, slowSpan]);
+
+  const started = elapsed >= 0;
+  const done = started && elapsed >= end;
+  const rows = racers
+    .map((r, i) => {
+      const plan = heat?.plans[i];
+      const step = plan ? Math.max(0, elapsed) / plan.stepMs : 0;
+      const progress = plan ? (elapsed >= plan.finish ? 1 : positionAt(plan.simulation, i, step)) : 0;
+      const event = plan?.events.find((e) => step >= e.from - 1 && step < e.to - 1);
+      const skillActive = plan && progress >= plan.skill.start && progress < plan.skill.start + windowSize;
+      const action = started && progress < 1 ? (event?.kind ?? (skillActive ? "skill" : undefined)) : undefined;
+      const passStep = Math.max(0, step - 420 / (plan?.stepMs ?? 1));
+      const passed =
+        plan &&
+        started &&
+        progress < 1 &&
+        step > 3 &&
+        racers.some(
+          (_, j) =>
+            i !== j &&
+            positionAt(plan.simulation, j, passStep) > positionAt(plan.simulation, i, passStep) &&
+            positionAt(plan.simulation, j, step) < progress,
+        );
+      const cue =
+        action && plan
+          ? action === "skill"
+            ? plan.skill.name
+            : EVENT_INFO[action].emoji + " " + events[action]
+          : "";
+      return {
+        ...r,
+        i,
+        progress,
+        action,
+        passed,
+        cue,
+        plan,
+        time: plan?.finish ?? 0,
+      };
+    })
+    .sort((a, b) => b.progress - a.progress || (started ? a.time - b.time : 0));
+  const lead = rows[0];
+  const laps = course?.laps ?? 1;
+  // Space the miniature markers in each lane without changing the race clock or ranking.
+  const behind = [Infinity, Infinity, Infinity];
+  const markers = rows.map(({ i, progress }) => {
+    if (progress === 1) return null;
+    const lane = i % 3;
+    const travel = heat?.reduced ? 0 : progress;
+    const gap = (lane === 0 ? 98 : 78) / 2070;
+    const offset = (Math.floor(i / 3) * 98 + 35) * (1 - Math.min(travel * 8, 1));
+    const position = Math.min(travel * laps - offset / 2070, behind[lane] - gap);
+    behind[lane] = position;
+    return locationOnTrack(position, lane);
+  });
+  const count = Math.ceil(-elapsed / 800);
+  const distance = 400 * laps;
+  const finalLap = started && lead.progress >= 1 - 1 / laps;
+  const slow = slowSpan > 0 && elapsed >= slowStart && elapsed < times[1];
+  const featured = rows.find((r) => r.action && r.action !== "skill");
+  const commentary = !started
+    ? ""
+    : lead.progress === 1
+      ? close
+        ? "📸 " + Math.round(gap) + "ms 차이!"
+        : "🏁 " + lead.name + " 우승!"
+      : slow
+        ? "📸 초접전!"
+        : elapsed < 700
+          ? "출발!"
+          : lead.passed
+            ? lead.name + " 선두!"
+            : featured
+              ? featured.name + " " + featured.cue
+              : "👑 " + lead.name + " 선두";
+  const caption = !course
+    ? "거리 추첨"
+    : done
+      ? "FINISH"
+      : !started
+        ? course.name
+        : lead.progress === 1
+          ? "결승선"
+          : finalLap
+            ? "🔔 FINAL LAP"
+            : Math.floor(lead.progress * laps) + 1 + " / " + laps + " 바퀴";
+  const display = !course
+    ? "1 · 2 · 4 바퀴"
+    : done
+      ? "🏆 " + lead.name
+      : !started
+        ? distance + "m" + (preview ? "" : " · " + count)
+        : Math.floor(lead.progress * distance) + " m";
+  return (
+    <>
+      <div className={styles.stadium}>
+        <svg viewBox="0 0 1000 600" aria-hidden="true" className={styles.track}>
+          <defs>
+            <linearGradient id="clay" x2="0" y2="1">
+              <stop stopColor="#b34238" />
+              <stop offset=".55" stopColor="#ef845b" />
+              <stop offset="1" stopColor="#d65c3f" />
+            </linearGradient>
+            <pattern id="finish" patternUnits="userSpaceOnUse" width="24" height="24">
+              <rect width="24" height="24" fill="white" />
+              <path d="M0 0h12v12H0zM12 12h12v12H12z" fill="#28243c" />
+            </pattern>
+          </defs>
+          <rect x="98" y="110" width="804" height="404" rx="202" stroke="#752f26" strokeWidth="174" fill="none" />
+          <rect
+            x="98"
+            y="98"
+            width="804"
+            height="404"
+            rx="202"
+            stroke="url(#clay)"
+            strokeWidth="168"
+            fill="none"
+          />
+          {[118, 174, 230, 286].map((r) => (
+            <rect
+              key={r}
+              x={300 - r}
+              y={300 - r}
+              width={400 + r * 2}
+              height={r * 2}
+              rx={r}
+              stroke="#fff5d9"
+              strokeWidth="4"
+              fill="none"
+            />
+          ))}
+          <path d="M488 418h24v168h-24z" fill="url(#finish)" />
+          {[0, 1, 2].map((i) => (
+            <path key={i} d={`M${580 + i * 42} 81 l-14 15 14 15`} stroke="#fff6" strokeWidth="8" fill="none" />
+          ))}
+        </svg>
+        {!controls && finalLap && lead.progress > 0.93 && (
+          <div aria-hidden className={styles.tape} data-broken={lead.progress === 1}>
+            <i />
+            <i />
+          </div>
+        )}
+        {!controls && (
+          <div className={styles.infield}>
+            {!started && (
+              <span className={styles.signals} aria-hidden>
+                {[3, 2, 1].map((n) => (
+                  <i key={n} data-lit={count <= n} />
+                ))}
+              </span>
+            )}
+            <span>{caption}</span>
+            <strong className={styles.message}>{commentary || display}</strong>
+          </div>
+        )}
+        {controls && (
+          <div className={cn(styles.dim, done && styles.ceremony)}>
+            {done && <AwardLights />}
+            {done ? (
+              <ol aria-label="시상대" aria-live="polite" className={styles.podium}>
+                {rows.slice(0, 3).map(({ name, animal }, index) => (
+                  <li key={name} aria-label={`${index + 1}위 ${name}`}>
+                    <span aria-hidden="true">
+                      {MASCOTS[animal]}
+                      {index === 0 && <i>👑</i>}
+                    </span>
+                    <b title={name}>{name}</b>
+                    <div className={styles.plinth} aria-hidden="true">
+                      <svg viewBox="0 0 90 34">
+                        {[false, true].map((mirror) => (
+                          <g key={String(mirror)} transform={mirror ? "translate(90) scale(-1 1)" : undefined}>
+                            <path d="M34 31 Q15 24 19 5" stroke="currentColor" fill="none" strokeWidth="1.6" />
+                            {[0, 1, 2, 3].map((n) => (
+                              <path
+                                key={n}
+                                transform={`translate(${[19, 20, 23, 28][n]} ${8 + n * 6}) rotate(${-15 * n})`}
+                                d="M0 2Q-7 0 -6 -6Q0 -4 0 2 M0 2Q6 0 6 -6Q0 -4 0 2"
+                              />
+                            ))}
+                          </g>
+                        ))}
+                      </svg>
+                      {index + 1}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <strong aria-live="polite">
+                {course ? course.name + " · " + distance + "m · " + laps + "바퀴" : "어떤 코스를 달릴까요?"}
+              </strong>
+            )}
+            {controls}
+          </div>
+        )}
+        {rows.map(({ i, name, animal, action, cue, passed }, index) => {
+          const marker = markers[index];
+          if (!marker) return null;
+          const [x, y] = marker;
+          const [px, py] = locationOnTrack(rows[index].progress * laps - 0.008, i % 3);
+          const [tx, ty] = locationOnTrack(rows[index].progress * laps, i % 3);
+          return (
+            <span
+              key={name}
+              className={styles.runner}
+              data-action={action}
+              data-surge={passed || (started && elapsed < 600)}
+              aria-label={name + " · " + ANIMAL_NAMES[animal]}
+              style={{
+                left: x / 10 + "%",
+                top: y / 6 + "%",
+                zIndex: Math.round(y),
+                backgroundColor: COLORS[i],
+                transform: "translate(-50%,-62%) scale(" + (0.82 + y / 1800) + ")",
+              }}
+            >
+              <span className={started ? styles.stride : undefined}>{MASCOTS[animal]}</span>
+              {started && index === 0 && (
+                <i className={styles.crown} aria-label="선두">
+                  👑
+                </i>
+              )}
+              {passed && !heat?.reduced && (
+                <small
+                  aria-hidden
+                  className={styles.trail}
+                  style={{ transform: "rotate(" + Math.atan2(ty - py, tx - px) + "rad)" }}
+                />
+              )}
+              <b>{i + 1}</b>
+              {cue && <em aria-hidden="true">{cue.split(" ")[0]}</em>}
+            </span>
+          );
+        })}
+      </div>
+      <div className="mt-6 flex flex-wrap justify-between gap-2 text-sm font-bold">
+        <h3>{done ? "🏆 결승 순위" : started ? "실시간 순위" : "출전 명단"}</h3>
+        <span>
+          {done && close
+            ? "📸 " + Math.round(gap) + "ms 차이"
+            : course
+              ? course.name +
+                " · " +
+                (started && !done ? Math.floor(lead.progress * distance) + "/" : "") +
+                distance +
+                "m"
+              : "단거리 / 중거리 / 장거리"}
+        </span>
+      </div>
+      <ol className={styles.list}>
+        {rows.map(({ name, i, animal, progress, time, plan, cue }, rank) => (
+          <li key={name} className={cn(styles.entry, started && styles.ranked, started && !rank && styles.first)}>
+            {started && <span className={styles.rank}>{MEDALS[rank] ?? rank + 1 + "위"}</span>}
+            <span className={styles.bib} style={{ borderColor: COLORS[i] }}>
+              {i + 1}
+            </span>
+            <span className={styles.name}>
+              <span>{MASCOTS[animal]}</span>
+              {name}
+            </span>
+            {started && (
+              <span className={styles.record}>
+                {!done && <small className={styles.cue}>{cue}</small>}
+                {progress === 1 ? (time / 1000).toFixed(2) + "초" : Math.floor(progress * distance) + "m"}
+              </span>
+            )}
+            {started && !done && (
+              <span className={styles.meter} style={{ width: progress * 100 + "%", background: COLORS[i] }} />
+            )}
+            {done && heat && plan && (
+              <span className={styles.stats}>
+                <span className={styles.trait}>
+                  {plan.personality.emoji} {plan.personality.label} · {plan.personality.note}
+                </span>
+                <span>
+                  거리 적성 <b>{bonus(traits[animal][heat.course])}</b>
+                </span>
+                <span>
+                  컨디션 <b>{bonus(plan.condition)}</b>
+                </span>
+                <span>
+                  {plan.skill.name}{" "}
+                  <b>
+                    {plan.power}P · +{plan.power * boostPerPoint}%
+                  </b>
+                </span>
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
 export default function RaceGame() {
-  const roster = useRoster();
+ const report=useReport("race");
+ const match=useMatch();
+  const today=useRoster();
+ const roster=match?.players??today;
   const [animalMap, setAnimalMap] = useState<Record<string, number>>({});
   const racers = roster.map((name, i) => ({ name, animal: animalMap[name] ?? i % ANIMAL_NAMES.length }));
 
-  const [busy, setBusy] = useState(false);
-  const [phase, setPhase] = useState("READY");
-  const [status, setStatus] = useState({ text: "동물을 고르고 출발해 주세요.", error: false });
-  const [ranks, setRanks] = useState<(number | undefined)[]>([]);
-  const [results, setResults] = useState<{ name: string; animal: number }[]>([]);
-  const [trackKey, setTrackKey] = useState(0);
-
-  const runnerRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  const firstResultRef = useRef<HTMLLIElement>(null);
-  const rafRef = useRef(0);
-  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
-
+  const [round, setRound] = useState(0);
+  const [heat, setHeat] = useState<Heat | null>(null);
+  const [done, setDone] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const busy = !!heat && !done && !preview;
+  const [status, setStatus] = useState({ text: "", error: false });
+  const board = useRef<HTMLDivElement>(null);
   const say = (text: string, error = false) => setStatus({ text, error });
-
   const resetBoard = () => {
-    setRanks([]);
-    setResults([]);
-    setTrackKey((k) => k + 1);
-    setPhase("READY");
-    say("준비 완료! 동물을 고르고 경주 시작을 눌러 주세요.");
+    setHeat(null);
+    setPreview(false);
+    setDone(false);
+    say("출전 명단이 바뀌었어요. 다시 추첨해 주세요.");
   };
-
-  async function startRace() {
-    if (busy) return;
-    const field = racers;
-    setBusy(true);
-    setRanks([]);
-    setResults([]);
-    setTrackKey((k) => k + 1);
-    const { order, plans } = racePlan(field.length);
-    const reduced = prefersReducedMotion();
-    for (let count = 3; count > 0; count--) {
-      setPhase(String(count));
-      say(`${count}… 출발 준비!`);
-      await sleep(650);
+  const [replay, setReplay] = useState(false);
+  function finish() {
+    setDone(true);
+    celebrate(board.current);
+    if (heat && !replay) {
+      const marks = marksFor(
+        heat.field.map((r) => r.name),
+        heat.plans.map((p) => p.finish / 1000),
+        true,
+      );
+      report(courses[heat.course].name + " · " + describe(marks, "초"), marks);
+    } else if (heat && replay) {
+      cue("win");
     }
-    setPhase("GO!");
-    say("출발! 결승선까지 응원해 주세요.");
-    let lastLeader = -1;
-    const finished = new Set<number>();
-    await new Promise<void>((resolve) => {
-      const started = performance.now();
-      const maxFinish = Math.max(...plans.map((p) => p.finish));
-      const frame = (now: number) => {
-        const elapsed = now - started;
-        const positions = plans.map((p) => racePosition(p, elapsed));
-        field.forEach((_, i) => {
-          const el = runnerRefs.current[i];
-          if (el) el.style.left = (reduced ? 0 : positions[i] * 100) + "%";
-          if (elapsed >= plans[i].finish && !finished.has(i)) {
-            finished.add(i);
-            setRanks((r) => {
-              const next = [...r];
-              next[i] = order.indexOf(i) + 1;
-              return next;
-            });
-          }
-        });
-        const leader = positions.indexOf(Math.max(...positions));
-        if (leader !== lastLeader) {
-          lastLeader = leader;
-          say(`${field[leader].name} 선두! 끝까지 지켜봐 주세요.`);
-        }
-        if (elapsed >= maxFinish) resolve();
-        else rafRef.current = requestAnimationFrame(frame);
-      };
-      rafRef.current = requestAnimationFrame(frame);
-    });
-    runnerRefs.current.forEach((el) => el && (el.style.left = "100%"));
-    setResults(order.map((id) => field[id]));
-    setPhase("FINISH");
-    say(`🏆 ${field[order[0]].name} 우승! 전체 순위를 확인해 주세요.`);
-    setBusy(false);
-    requestAnimationFrame(() => celebrate(firstResultRef.current));
   }
-
-
+  function drawRace() {
+    if (busy) return;
+    const course =
+      preview && heat
+        ? (heat.course + 1 + randomInt(courses.length - 1)) % courses.length
+        : randomInt(courses.length);
+    setDone(false);
+    setReplay(false);setPreview(true);
+    setRound((n) => n + 1);
+    setHeat({ field: racers, course, plans: racePlan(racers, course), reduced: prefersReducedMotion() });
+    say("");
+    if (!preview) board.current?.scrollIntoView({ block: "nearest" });
+  }
   return (
     <GameLayout
       panel={
@@ -127,11 +527,6 @@ export default function RaceGame() {
           step="01 / 출전 준비"
           title="우리 팀의 동물은?"
           summary={racers.map((r) => MASCOTS[r.animal] + " " + r.name).join("  ")}
-          action={
-            <Button variant="cta" className="h-12 w-full text-base" disabled={busy} onClick={startRace}>
-              {results.length ? "↻ 한 번 더 경주!" : "🏁 경주 시작!"}
-            </Button>
-          }
         >
           <RosterBox disabled={busy} onMessage={say} onChange={resetBoard}>
             {({ remove, canRemove }) => (
@@ -144,7 +539,10 @@ export default function RaceGame() {
                     <Select
                       value={String(r.animal)}
                       disabled={busy}
-                      onValueChange={(v) => setAnimalMap((m) => ({ ...m, [r.name]: Number(v) }))}
+                      onValueChange={(v) => {
+                        setAnimalMap((m) => ({ ...m, [r.name]: Number(v) }));
+                        resetBoard();
+                      }}
                     >
                       <SelectTrigger className="h-9! w-[118px] bg-field" aria-label={`${r.name} 동물 선택`}>
                         <SelectValue />
@@ -152,7 +550,9 @@ export default function RaceGame() {
                       <SelectContent>
                         {ANIMAL_NAMES.map((a, j) => (
                           <SelectItem key={a} value={String(j)}>
-                            {MASCOTS[j]} {a}
+                            <span>
+                              {MASCOTS[j]} {a}
+                            </span>
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -167,56 +567,43 @@ export default function RaceGame() {
           <Hint>
             동물을 고르거나 − 버튼으로 참가자를 빼고 바로 시작하세요.
             <br />
-            모든 동물의 우승 확률은 같아요.
+            단거리 400m · 중거리 800m · 장거리 1,600m. 다시 뽑으면 거리와 참가자별 컨디션, 특수 능력을 모두 새로
+            추첨해요.
           </Hint>
         </Panel>
       }
     >
       <Stage>
-        <StageHeader step="02 / 끝까지 응원해요" title="두근두근 동물 운동회" aside={<PhaseBadge>{phase}</PhaseBadge>} />
-        <StatusLine text={status.text} error={status.error} />
-
-        <div key={trackKey} className="mt-4 overflow-hidden rounded-[14px] border border-border bg-well py-2">
-          {racers.map((r, i) => (
-            <div
-              key={r.name}
-              className="grid min-h-[65px] grid-cols-[54px_1fr] items-center gap-5 border-b border-dashed border-border px-2.5 last:border-0 sm:grid-cols-[80px_1fr] sm:gap-2.5 sm:px-3.5"
-            >
-              <div className="text-xs font-bold break-words">{r.name}</div>
-              <div
-                className="relative mr-[22px] h-[60px] bg-[repeating-linear-gradient(90deg,transparent_0,transparent_calc(25%-1px),var(--color-border)_calc(25%-1px),var(--color-border)_25%)] after:absolute after:top-0 after:right-0 after:bottom-0 after:w-[7px] after:bg-[repeating-linear-gradient(0deg,var(--color-ink)_0_6px,var(--color-field)_6px_12px)] after:content-['']"
-              >
-                <span
-                  ref={(el) => {
-                    runnerRefs.current[i] = el;
-                  }}
-                  aria-label={`${r.name}의 ${ANIMAL_NAMES[r.animal]}`}
-                  className="absolute top-[9px] left-0 z-[1] -translate-x-1/2 text-[26px] drop-shadow-[0_3px_0_#0002] sm:text-[30px]"
-                >
-                  {MASCOTS[r.animal]}
-                </span>
-                <span className="absolute top-5 -right-[23px] text-xs font-extrabold">{ranks[i] ? `${ranks[i]}위` : ""}</span>
-              </div>
-            </div>
-          ))}
+        <div ref={board}>
+          <StageHeader
+            step="02 / 동물 운동회"
+            title={heat?["☀️ 맑음","🌧️ 비 · 초반 감속","🌬️ 순풍 · 후반 가속"][heat.plans[0].weather]:"타원 트랙 레이스"}
+            aside={<PhaseBadge>{done ? "FINISH" : heat ? courses[heat.course].name : "READY"}</PhaseBadge>}
+          />
+          {status.text && <StatusLine text={status.text} error={status.error} />}
+          <Circuit
+            controls={
+              !busy && (
+                <div className={styles.controls}>
+                  <Button variant={preview ? "soft" : "cta"} onClick={drawRace}>
+                    {preview ? "다시 뽑기" : done ? "↻ 새 경주 추첨" : "🎲 거리와 특수 능력 추첨"}
+                  </Button>
+                  {done && !match && <Button variant="soft" onClick={()=>{setReplay(true);setRound(n=>n+1);setDone(false);}}>▶ 리플레이</Button>}
+                  {preview && (
+                    <Button variant="cta" onClick={() => {cue("count");setPreview(false)}}>
+                      🏁 경주 시작!
+                    </Button>
+                  )}
+                </div>
+              )
+            }
+            preview={preview}
+            key={heat ? round : "ready"}
+            racers={heat?.field ?? racers}
+            heat={heat}
+            onFinish={finish}
+          />
         </div>
-
-        <h3 className="mt-[22px] mb-3 text-[15px] font-bold">🏆 결승 순위</h3>
-        <ol className="grid gap-2" aria-live="polite">
-          {results.map((r, rank) => (
-            <li
-              key={r.name}
-              ref={rank === 0 ? firstResultRef : undefined}
-              className={cn(
-                "rounded-[11px] px-[15px] py-3 text-sm break-words",
-                rank === 0 ? "bg-warn-soft font-extrabold" : "bg-primary-soft",
-              )}
-            >
-              {rank < 3 ? MEDALS[rank] : `${rank + 1}위`} {MASCOTS[r.animal]} {r.name}
-            </li>
-          ))}
-        </ol>
-
       </Stage>
     </GameLayout>
   );

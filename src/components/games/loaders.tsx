@@ -25,3 +25,8 @@ export const HostDock = dynamic(() => import("../host/host-dock"), {
   ssr: false,
   loading: () => <div className="ink-box mb-5 h-[68px] animate-pulse rounded-[22px] bg-primary-soft" />,
 });
+export const PassGame = dynamic(() => import("./pass-game"), { ssr: false, loading });
+export const RecommendedGame = dynamic(() => import("./recommended-game"), {
+  ssr: false,
+  loading: () => <span className="h-[48px] w-28 shrink-0 sm:w-44 rounded-full bg-primary/20" />,
+});
