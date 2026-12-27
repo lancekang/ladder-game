@@ -56,8 +56,10 @@ export function TeamBar() {
 
   const sendNow = async () => {
     const r = await flushTeamScores();
-    if (r.sent) toast.success(`기록 ${r.sent}건을 팀 랭킹에 올렸어요.`);
-    else toast.error("아직 서버에 연결되지 않아요. 연결되면 자동으로 다시 보낼게요.");
+    if (r.busy) toast.info("이미 기록을 보내는 중이에요. 잠시 후 다시 확인해 주세요.");
+    else if (r.sent) toast.success(`기록 ${r.sent}건을 팀 랭킹에 올렸어요.`);
+    else if (r.dropped) toast.error(`서버가 받지 않는 기록 ${r.dropped}건은 보내지 않고 정리했어요.`);
+    else toast.error("아직 서버에 보내지 못했어요. 자동으로 다시 보낼게요.");
   };
 
   if (team) {

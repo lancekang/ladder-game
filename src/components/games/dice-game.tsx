@@ -75,6 +75,8 @@ export default function DiceGame() {
     error: false,
   });
 
+  // Who rolled the first die of the current round: the second die only completes their round.
+  const roundOwner = useRef<string | null>(null);
   const timers = useRef<{ timeout?: ReturnType<typeof setTimeout> }>({});
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
   useEffect(
@@ -92,7 +94,9 @@ export default function DiceGame() {
     });
 
   function resetRound() {
-    setRisk(false);setStep(0);
+    roundOwner.current = null;
+    setRisk(false);
+    setStep(0);
     setValues([null, null]);
     setDice(freshDice());
     setPhase("READY");
@@ -101,9 +105,12 @@ export default function DiceGame() {
 
   function roll() {
     if (rolling) return;
-    const current = step >= 2 ? 0 : step;
-    if (step >= 2) resetRound();
-    const player = match?.player??getActivePlayer();
+    const player = match?.player ?? getActivePlayer();
+    // A half-finished round belongs to whoever rolled its first die; anyone else starts fresh.
+    const resume = step === 1 && roundOwner.current === player;
+    if (step !== 0 && !resume) resetRound();
+    const current = resume ? 1 : 0;
+    if (current === 0) roundOwner.current = player;
     const which = (current + 1) as 1 | 2;
     const idx = (which - 1) as 0 | 1;
     const result = 1 + randomInt(6);
@@ -162,7 +169,7 @@ export default function DiceGame() {
     const tag = (document.activeElement?.tagName ?? "").toUpperCase();
     if (e.code === "Space" && !["INPUT", "TEXTAREA", "BUTTON", "SELECT"].includes(tag)) {
       e.preventDefault();
-      roll();
+      if (!e.repeat) roll();
     }
   });
   useEffect(() => {
@@ -180,7 +187,7 @@ export default function DiceGame() {
       panel={
         <Panel step="01 / 플레이어 선택" title="주사위 2번 합계 승부!" summary={`도전자: ${activePlayer}`}>
           {/* Picking a player starts a fresh round for them. */}
-          <PlayerPicker game="dice" disabled={rolling} onSelect={resetRound} />
+          <PlayerPicker game="dice" disabled={rolling} onSelect={resetRound} onRosterChange={resetRound} />
           <Hint>
             주사위를 <strong>2번 굴려 합친 숫자(2~12)</strong>가 클수록 높은 순위가 됩니다.
             <br />
@@ -228,7 +235,7 @@ export default function DiceGame() {
             >
               {rollLabel}
             </button>
-            {!match && step===1 && !risk && <button className="rounded-xl bg-field px-3 font-bold" disabled={rolling} onClick={()=>{setStep(0);setRisk(true);setDice(freshDice());setValues([null,null]);setSub("첫 눈을 포기했어요. 한 번만 다시 굴려요!");setPhase("RETRY")}}>첫 눈 포기 · 한 번 다시 굴리기</button>}
+            {!match && step===1 && !risk && <button className="rounded-xl bg-field px-3 font-bold" disabled={rolling} onClick={()=>{roundOwner.current=null;setStep(0);setRisk(true);setDice(freshDice());setValues([null,null]);setSub("첫 눈을 포기했어요. 한 번만 다시 굴려요!");setPhase("RETRY")}}>첫 눈 포기 · 한 번 다시 굴리기</button>}
             <button
               type="button"
               disabled={rolling}

@@ -23,11 +23,15 @@ export function createLocalStore<T>(key: string, parse: (raw: unknown) => T, fal
   let fallbackValue: T | undefined;
   let memory: T | undefined;
   let cache: { raw: string; value: T } | undefined;
+  // True while the latest set() could not be written (quota, private mode):
+  // storage then holds an older value, so the in-memory copy wins.
+  let unsaved = false;
   const listeners = new Set<() => void>();
 
   const getFallback = () => (fallbackValue ??= fallback());
 
   function get(): T {
+    if (unsaved && memory !== undefined) return memory;
     let raw: string | null;
     try {
       raw = window.localStorage.getItem(key);
@@ -56,14 +60,19 @@ export function createLocalStore<T>(key: string, parse: (raw: unknown) => T, fal
     cache = { raw, value };
     try {
       window.localStorage.setItem(key, raw);
+      unsaved = false;
     } catch {
       /* storage unavailable: keep the in-memory copy */
+      unsaved = true;
     }
     notify();
   }
 
   function onStorage(e: StorageEvent) {
-    if (e.key === key || e.key === null) notify();
+    if (e.key !== key && e.key !== null) return;
+    // Another tab wrote this key, so storage is current again.
+    unsaved = false;
+    notify();
   }
 
   function subscribe(listener: () => void) {

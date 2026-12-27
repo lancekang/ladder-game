@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { STORAGE_KEYS } from "./constants";
+import { STORAGE_KEYS, upgradeName } from "./constants";
 import { createLocalStore, createMemoryStore, useStore } from "./local-store";
 import type { ActionResult } from "./roster";
 
@@ -40,7 +40,19 @@ const isObj = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof
 
 export const hostMapStore = createLocalStore<HostMap>(
   STORAGE_KEYS.hostMap,
-  (raw) => (isObj(raw) ? (raw as HostMap) : {}),
+  (raw) => {
+    const out: HostMap = {};
+    if (isObj(raw)) {
+      for (const [month, days] of Object.entries(raw)) {
+        if (!isObj(days)) continue;
+        out[month] = {};
+        for (const [day, name] of Object.entries(days)) {
+          if (typeof name === "string") out[month][day] = upgradeName(name);
+        }
+      }
+    }
+    return out;
+  },
   () => ({}),
 );
 
@@ -60,7 +72,7 @@ export const hostPlanStore = createLocalStore<HostPlan>(
     const out: HostPlan = {};
     if (isObj(raw)) {
       for (const [k, v] of Object.entries(raw)) {
-        if (isObj(v)) out[k] = { add: strList(v.add), remove: strList(v.remove), away: strList(v.away) };
+        if (isObj(v)) out[k] = { add: strList(v.add), remove: strList(v.remove), away: strList(v.away).map(upgradeName) };
       }
     }
     return out;

@@ -18,10 +18,13 @@ export function PlayerPicker({
   game,
   disabled = false,
   onSelect,
+  onRosterChange,
 }: {
   game: ScoreGame;
   disabled?: boolean;
   onSelect?: (name: string) => void;
+  /** Called after a player is added or removed here. */
+  onRosterChange?: () => void;
 }) {
   const roster = useRoster();
   const scores = useScores();
@@ -36,8 +39,10 @@ export function PlayerPicker({
   };
   const remove = (name: string) => {
     const r = removeRosterMember(name);
-    if (r.ok) toast.success(r.msg);
-    else toast.error(r.msg);
+    if (r.ok) {
+      toast.success(r.msg);
+      onRosterChange?.();
+    } else toast.error(r.msg);
   };
 
   return (
