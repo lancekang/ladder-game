@@ -1,14 +1,14 @@
 "use client";
-import {useReport, useMatch, cue} from "@/lib/play";
+import {useReport, useMatch, cue, copyText} from "@/lib/play";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { FieldLabel, GameLayout, Hint, HudGrid, Panel, PhaseBadge, Stage, StageHeader, StatusLine } from "@/components/game-layout";
+import { FieldLabel, GameLayout, Hint, HudGrid, Panel, PhaseBadge, Stage, StageHeader, StageOverlay, StatusLine } from "@/components/game-layout";
 import { PlayerPicker } from "@/components/player-picker";
 import { RankingBoard } from "@/components/ranking-board";
 import { cn } from "@/lib/utils";
 import { randomInt } from "@/lib/random";
-import { celebrate } from "@/lib/celebrate";
+import { celebrate, flashScreen, shockwave } from "@/lib/celebrate";
 import { useRoster } from "@/lib/roster";
 import { getActivePlayer, recordScore, resolveActivePlayer, useScores } from "@/lib/scores";
 
@@ -94,7 +94,13 @@ export default function TimingGame() {
     setPhase(score >= 900 ? "PERFECT!" : "FINISH");
     setSub(`오차 ${sign}${sec(diffMs)}초 (${diffMs}ms) · ${badge}`);
     setStatus({ text: `${s.player} 님 +${score.toLocaleString()}점 획득! (누적 ${saved.entry.total.toLocaleString()}점)`, error: false });
-    if (score >= 900) celebrate(clockRef.current);
+    if (score >= 900) {
+      flashScreen("gold");
+      shockwave(clockRef.current, "#ffd43b", 180);
+      celebrate(clockRef.current, score === 1000 ? "fireworks" : "confetti");
+    } else if (score >= 700) {
+      shockwave(clockRef.current, "#63e6ff", 120);
+    }
   }
 
   // Space bar starts / stops unless focus is on a control.
@@ -162,7 +168,24 @@ export default function TimingGame() {
             { label: match?"도전자":"내 누적 점수", value: match?.player??myTotal.toLocaleString() },
           ]}
         />
-        <div className="mt-4 rounded-[18px] border-2 border-ink bg-well px-[18px] py-[26px] text-center">
+        <div className="relative mt-4 rounded-[18px] border-2 border-ink bg-well px-[18px] py-[26px] text-center">
+          {!running && lastScore !== null && !match && (
+            <StageOverlay
+              title={`${lastScore.toLocaleString()}점 · ${phase === "PERFECT!" ? "초정밀!" : "완료!"}`}
+              description={sub}
+            >
+              <Button variant="cta" className="min-h-12 px-6 text-base" onClick={action}>
+                ⏱️ 다시 도전
+              </Button>
+              <Button
+                variant="soft"
+                className="min-h-12 px-4"
+                onClick={() => copyText(`${st.current.player || resolveActivePlayer(scores, roster)} · ${lastScore}점 · ${sub}`)}
+              >
+                결과 복사
+              </Button>
+            </StageOverlay>
+          )}
           <div
             ref={clockRef}
             className={cn(

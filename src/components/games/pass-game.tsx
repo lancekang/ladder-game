@@ -1,9 +1,10 @@
 "use client";
-import {useMatch,useReport,marksFor,describe,cue} from "@/lib/play";
+import {useMatch,useReport,marksFor,describe,cue,copyText} from "@/lib/play";
+import { celebrate, flashScreen, shake, shockwave } from "@/lib/celebrate";
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { GameLayout, Panel, Stage } from "@/components/game-layout";
+import { GameLayout, Panel, Stage, StageOverlay } from "@/components/game-layout";
 import { RosterBox } from "@/components/roster-box";
 import { Button } from "@/components/ui/button";
 import { useRoster } from "@/lib/roster";
@@ -66,7 +67,7 @@ export default function PassGame({ game }: { game: Game }) {
       }
     >
       <div ref={stage} className="min-w-0 scroll-mt-4">
-        <Stage className="space-y-5 text-center [overflow-wrap:anywhere]">
+        <Stage className="relative space-y-5 text-center [overflow-wrap:anywhere]">
           {playing ? (
             <>
               <Play key={round} players={players} restart={start} />
@@ -80,21 +81,28 @@ export default function PassGame({ game }: { game: Game }) {
               </button>
             </>
           ) : (
-            <>
-              <h2 className="text-xl font-black">한 기기로 돌아가며 플레이</h2>
-              <p className="mx-auto max-w-md text-sm leading-6">{rules[game]}</p>
-              <div className="rounded-2xl bg-well p-4 text-sm font-bold">
-                {selected.join(" · ") || "참가자를 선택하세요"}
-              </div>
-              <Button
-                className="h-14 w-full text-base"
-                variant="cta"
-                disabled={selected.length < 2}
-                onClick={start}
+            <div className="relative min-h-[260px] rounded-2xl border border-border bg-well p-6">
+              <StageOverlay
+                title="한 기기로 돌아가며 플레이"
+                description={
+                  <>
+                    {rules[game]}
+                    <span className="mt-2 block font-bold text-foreground">
+                      {selected.join(" · ") || "참가자를 선택하세요"}
+                    </span>
+                  </>
+                }
               >
-                {selected.length < 2 ? "설정에서 2명 이상 선택하세요" : selected.length + "명 · 순서 섞고 시작"}
-              </Button>
-            </>
+                <Button
+                  className="h-14 px-8 text-base"
+                  variant="cta"
+                  disabled={selected.length < 2}
+                  onClick={start}
+                >
+                  {selected.length < 2 ? "설정에서 2명 이상 선택하세요" : selected.length + "명 · 순서 섞고 시작"}
+                </Button>
+              </StageOverlay>
+            </div>
           )}
         </Stage>
       </div>
@@ -102,14 +110,18 @@ export default function PassGame({ game }: { game: Game }) {
   );
 }
 
-function Finish({ text, restart }: { text: string; restart: () => void }) {
+function Finish({ text, summary, restart }: { text: string; summary?: string; restart: () => void }) {
   return (
-    <div role="status" className="space-y-4 rounded-2xl bg-primary-soft p-4">
-      <h2 className="text-xl font-black">{text}</h2>
-      <Button variant="cta" className="h-12 w-full" onClick={restart}>
-        한 판 더
+    <StageOverlay title={text} description={summary}>
+      <Button variant="cta" className="min-h-12 px-6 text-base" onClick={restart}>
+        ↻ 한 판 더
       </Button>
-    </div>
+      {summary && (
+        <Button variant="soft" className="min-h-12 px-4" onClick={() => copyText(summary)}>
+          결과 복사
+        </Button>
+      )}
+    </StageOverlay>
   );
 }
 
@@ -125,6 +137,7 @@ function Reaction({ players, restart }: Round) {
   const [penalty, add] = useState(0);
   const timer = useRef<number>(0);
   const signal = useRef(0);
+  const padRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     function cancel() {
       if (document.hidden) {
@@ -147,6 +160,7 @@ function Reaction({ players, restart }: Round) {
         () => {
           flash(false);signal.current = performance.now();
           cue("bell");
+          shockwave(padRef.current, "#4ade80", 170);
           change("go");
         },
         1500 + randomInt(3001),
@@ -155,56 +169,66 @@ function Reaction({ players, restart }: Round) {
       clearTimeout(timer.current);
       clearTimeout(flashTimer.current);flash(false);add(penalty + 500);
       cue("bell");
+      flashScreen("boom");
+      shake(padRef.current, 1.1);
       change("ready");
     } else {
       cue("tap");
+      celebrate(padRef.current, "spark");
       const values=[...samples,Math.round(performance.now()-signal.current)+penalty];
       if(triple&&values.length<3){sample(values);add(0);change("ready");return}
       sample([]);
       const next=[...times,Math.round(values.reduce((a,b)=>a+b,0)/values.length)];
       save(next);
-      if(next.length===players.length){const marks=marksFor(players,next,true);report(describe(marks,"ms"),marks)}
+      if(next.length===players.length){
+        celebrate(padRef.current, "fireworks");
+        const marks=marksFor(players,next,true);report(describe(marks,"ms"),marks)
+      }
       add(0);
       change("ready");
     }
   }
   const best = Math.min(...times);
+  const done = times.length === players.length;
+  const summary = done ? describe(marksFor(players, times, true), "ms") : "";
   return (
     <>
-      {times.length === players.length ? (
-        <Finish
-          text={"🏆 " + players.filter((_, i) => times[i] === best).join(" · ") + " 승리!"}
-          restart={restart}
-        />
-      ) : (
-        <>
-          {!match&&!times.length&&!samples.length&&!penalty&&<button disabled={phase!=="ready"} className="rounded-xl bg-well p-3 text-sm" aria-pressed={triple} onClick={()=>mode(!triple)}>{triple?"✓ ":""}3회 평균 · 노란 가짜 신호 주의</button>}
-          {triple&&<p>{samples.length+1}/3 · {samples.map(v=>v+"ms").join(" · ")}</p>}
-          <h2 className="text-xl font-black">
-            {players[times.length]} 님 차례 · {times.length + 1}/{players.length}
-          </h2>
-          <button
-            className={
-              "signal-pad h-[34vh] min-h-44 w-full touch-manipulation rounded-3xl border-2 border-ink text-3xl font-black " +
-              (phase === "go"
-                ? "bg-green-400 text-black"
-                : phase === "wait"
-                  ? fake?"bg-yellow-400 text-black":"bg-red-800 text-white"
-                  : "bg-primary text-primary-foreground")
-            }
-            aria-live="polite"
-            onPointerDown={(e) => {
-              if (e.isPrimary && e.button === 0) tap();
-            }}
-            onClick={(e) => {
-              if (!e.detail) tap();
-            }}
-          >
-            {phase === "ready" ? "준비되면 탭" : phase === "wait" ? fake?"아직이에요!":"기다려요…" : "지금!"}
-          </button>
-          {penalty > 0 && <p role="status">너무 빨랐어요! 누적 페널티 +{penalty}ms</p>}
-        </>
-      )}
+      <div className="relative space-y-4">
+        {done && !match && (
+          <Finish
+            text={"🏆 " + players.filter((_, i) => times[i] === best).join(" · ") + " 승리!"}
+            summary={summary}
+            restart={restart}
+          />
+        )}
+        {!match&&!times.length&&!samples.length&&!penalty&&!done&&<button disabled={phase!=="ready"} className="rounded-xl bg-well p-3 text-sm" aria-pressed={triple} onClick={()=>mode(!triple)}>{triple?"✓ ":""}3회 평균 · 노란 가짜 신호 주의</button>}
+        {triple&&!done&&<p>{samples.length+1}/3 · {samples.map(v=>v+"ms").join(" · ")}</p>}
+        <h2 className="text-xl font-black">
+          {done ? "모든 도전 완료!" : `${players[times.length]} 님 차례 · ${times.length + 1}/${players.length}`}
+        </h2>
+        <button
+          ref={padRef}
+          disabled={done}
+          className={
+            "signal-pad h-[34vh] min-h-44 w-full touch-manipulation rounded-3xl border-2 border-ink text-3xl font-black " +
+            (phase === "go"
+              ? "bg-green-400 text-black"
+              : phase === "wait"
+                ? fake?"bg-yellow-400 text-black":"bg-red-800 text-white"
+                : "bg-primary text-primary-foreground")
+          }
+          aria-live="polite"
+          onPointerDown={(e) => {
+            if (!done && e.isPrimary && e.button === 0) tap();
+          }}
+          onClick={(e) => {
+            if (!done && !e.detail) tap();
+          }}
+        >
+          {done ? "결과 확인" : phase === "ready" ? "준비되면 탭" : phase === "wait" ? fake?"아직이에요!":"기다려요…" : "지금!"}
+        </button>
+        {penalty > 0 && !done && <p role="status">너무 빨랐어요! 누적 페널티 +{penalty}ms</p>}
+      </div>
       <ol>
         {times.map((ms, i) => (
           <li className="score-arrival flex justify-between border-b border-border p-2" key={i}>
@@ -221,14 +245,22 @@ function Reaction({ players, restart }: Round) {
 }
 
 function Croc({ players, restart }: Round) {
-  const report=useReport("croc");
+  const report = useReport("croc");
+  const match = useMatch();
   const [scores, save] = useState<number[]>([]);
   const [feint,blink]=useState(0);
   const [elapsed, tick] = useState(0);
   const [result, show] = useState<number | null>(null);
   const run = useRef<{ start: number; limit: number } | null>(null);
   const frame = useRef(0);
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  const jawRef = useRef<HTMLDivElement>(null);
+  useEffect(
+    () => () => {
+      run.current = null;
+      cancelAnimationFrame(frame.current);
+    },
+    [],
+  );
 
   function finish() {
     const active = run.current;
@@ -239,10 +271,21 @@ function Croc({ players, restart }: Round) {
     const score = ms >= active.limit ? 0 : Math.max(1, Math.floor(ms / 10));
     tick(Math.min(ms, active.limit));
     show(score);
-    if (score === 0) cue("bell");
-    else cue("tap");
+    if (score === 0) {
+      cue("bell");
+      flashScreen("boom");
+      shake(jawRef.current, 1.7);
+      celebrate(jawRef.current, "boom");
+    } else {
+      cue("tap");
+      celebrate(jawRef.current, "spark");
+    }
     const next=[...scores,score];save(next);
-    if(next.length===players.length){const marks=marksFor(players,next);report(describe(marks,"점"),marks)}
+    if(next.length===players.length){
+      const bestScore=Math.max(...next);
+      if(bestScore>0)celebrate(jawRef.current,"fireworks");
+      const marks=marksFor(players,next);report(describe(marks,"점"),marks)
+    }
   }
 
   function animate() {
@@ -273,7 +316,18 @@ function Croc({ players, restart }: Round) {
       <h2 className="text-xl font-black">
         {player} 님 · {result === null ? "도전 차례" : bitten ? "물렸어요! 0점" : result + unit}
       </h2>
-      <div data-jaw={bitten?"bite":elapsed>1200 && result===null?"danger":"idle"} className="croc-frame overflow-hidden rounded-3xl bg-emerald-900 p-4 text-white">
+      <div ref={jawRef} data-jaw={bitten?"bite":elapsed>1200 && result===null?"danger":"idle"} className="croc-frame relative overflow-hidden rounded-3xl bg-emerald-900 p-4 text-white">
+        {done && !match && (
+          <Finish
+            text={
+              best === 0
+                ? "모두 물렸어요! 재도전!"
+                : "🏆 " + players.filter((_, i) => scores[i] === best).join(" · ") + " 승리!"
+            }
+            summary={describe(marksFor(players, scores), "점")}
+            restart={restart}
+          />
+        )}
         <div className="text-4xl">{bitten ? "😈" : elapsed>=feint&&elapsed<feint+190&&result===null&&elapsed>0?"😬":elapsed>2200?"😡":elapsed > 1200 ? "👀" : "🐊"}</div>
         <div className="mx-auto max-w-sm overflow-hidden rounded-3xl border-8 border-emerald-500 bg-rose-950">
           <div className="flex justify-around text-3xl">
@@ -306,16 +360,7 @@ function Croc({ players, restart }: Round) {
               : "오래 버틸수록 높은 점수"}
         </p>
       </div>
-      {done ? (
-        <Finish
-          text={
-            best === 0
-              ? "모두 물렸어요! 재도전!"
-              : "🏆 " + players.filter((_, i) => scores[i] === best).join(" · ") + " 승리!"
-          }
-          restart={restart}
-        />
-      ) : result !== null ? (
+      {done ? null : result !== null ? (
         <Button
           className="h-16 w-full"
           variant="cta"

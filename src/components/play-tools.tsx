@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useStore } from "@/lib/local-store";
 import { useRoster, useMasterRoster, addRosterMember, deleteMember, setPresent } from "@/lib/roster";
@@ -170,14 +170,10 @@ const getFullscreenSupportServer = () => false;
 
 export function GameTools({ game, children }: { game: string; children: React.ReactNode }) {
   const favs = useStore(favorites);
-  const recent = useStore(historyStore);
-  const [initial, setInitial] = useState(() => recent[0]);
   const [focus, setFocus] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const canFullscreen = useSyncExternalStore(subscribeNoop, getFullscreenSupport, getFullscreenSupportServer);
-  const [roundKey, setRoundKey] = useState(0);
   const marked = favs.includes(game);
-  const last = recent[0];
 
   useEffect(() => {
     const sync = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -196,13 +192,6 @@ export function GameTools({ game, children }: { game: string; children: React.Re
     } catch {
       toast.error("이 브라우저에서는 전체 화면을 지원하지 않아요.");
     }
-  }
-
-  function replayGame() {
-    cue("tap");
-    setInitial(historyStore.get()[0]);
-    setRoundKey((k) => k + 1);
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   return (
@@ -238,22 +227,7 @@ export function GameTools({ game, children }: { game: string; children: React.Re
         )}
         <SoundButton />
       </div>
-      <Fragment key={roundKey}>{children}</Fragment>
-      {last && last !== initial && last.game === game && (
-        <section className="ink-box mt-4 rounded-2xl p-4" aria-live="polite">
-          <b>🏆 이번 경기 결과</b>
-          <p className="my-2 text-sm">{last.summary}</p>
-          <div className="play-actions">
-            <button type="button" onClick={() => copyText(last.summary)}>
-              결과 복사
-            </button>
-            <button type="button" onClick={replayGame}>
-              한 판 더
-            </button>
-            <Link href="/">다른 게임</Link>
-          </div>
-        </section>
-      )}
+      {children}
     </div>
   );
 }

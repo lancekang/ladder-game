@@ -29,6 +29,7 @@ export function cue(kind:keyof typeof clips){
  gain.gain.setValueAtTime(.27,engine.currentTime+length*.7);
  gain.gain.linearRampToValueAtTime(0,engine.currentTime+length);
  source.buffer=data;source.connect(gain).connect(engine.destination);
+ source.onended=()=>{source.disconnect();gain.disconnect();};
  source.start(0,offset,length);
  }).catch(()=>{buffer=undefined;sound.set(false);toast.error("효과음을 불러오지 못했어요.")})
  }catch{sound.set(false);toast.error("이 기기에서 효과음을 사용할 수 없어요.")}

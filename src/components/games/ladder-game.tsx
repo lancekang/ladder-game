@@ -1,13 +1,13 @@
 "use client";
-import {useReport, cue} from "@/lib/play";
+import {useReport, cue, copyText} from "@/lib/play";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { GameLayout, FieldLabel, Hint, Panel, Stage, StageHeader, StatusLine } from "@/components/game-layout";
+import { GameLayout, FieldLabel, Hint, Panel, Stage, StageHeader, StageOverlay, StatusLine } from "@/components/game-layout";
 import { RosterBox } from "@/components/roster-box";
 import { cn } from "@/lib/utils";
 import { colorAt, mascotAt } from "@/lib/constants";
-import { celebrate } from "@/lib/celebrate";
+import { celebrate, flashScreen, shockwave } from "@/lib/celebrate";
 import { prefersReducedMotion, randomInt, shuffled } from "@/lib/random";
 import { rosterStore, useRoster, useRosterChangedElsewhere } from "@/lib/roster";
 import { type HostDay, currentHostAway, currentHostDays } from "@/lib/host";
@@ -131,9 +131,20 @@ export default function LadderGame() {
 
   // Refs mirror state that the async "reveal all" loop must read without stale closures.
   const busyRef = useRef(false);
+  const mountedRef = useRef(true);
   const revealedRef = useRef(new Set<number>());
   const resolvers = useRef(new Map<number, () => void>());
   const outcomeRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const map = resolvers.current;
+    return () => {
+      mountedRef.current = false;
+      map.forEach((resolve) => resolve());
+      map.clear();
+    };
+  }, []);
 
   const say = (text: string, error = false) => setStatus({ text, error });
   const lock = (v: boolean) => {
@@ -150,6 +161,7 @@ export default function LadderGame() {
       say(built.msg, true);
       return;
     }
+    outcomeRefs.current = [];
     setLadder(built.ladder);
     setReveals([]);
     setRoutes([]);
@@ -173,17 +185,25 @@ export default function LadderGame() {
       resolvers.current.set(i, resolve);
       setRoutes((r) => [...r, { i, points: route.points.map(([c, y]) => `${x(c)},${y}`).join(" "), animate }]);
     });
+    if (!mountedRef.current) return;
     setReveals((r) => [...r, { i, end: route.end }]);
     const prize = ladder.prizes[route.end];
     say(`🎉 ${ladder.names[i]} → ${prize}`);
     const outcome = outcomeRefs.current[route.end];
-    if(revealedRef.current.size===ladder.names.length)outcome?.scrollIntoView({block:"nearest",inline:"center"});
+    const allDone = revealedRef.current.size === ladder.names.length;
+    if (allDone) outcome?.scrollIntoView({ block: "nearest", inline: "center" });
     if (outcome && animate) {
       outcome.animate([{ transform: "rotateY(90deg) scale(.8)" }, { transform: "rotateY(0) scale(1)" }], {
         duration: 450,
         easing: "ease-out",
       });
-      celebrate(outcome);
+      shockwave(outcome, colorAt(i), 120);
+      if (allDone) {
+        flashScreen("gold");
+        celebrate(outcome, "fireworks");
+      } else {
+        celebrate(outcome, "confetti");
+      }
     }
     if(revealedRef.current.size===ladder.names.length)report(ladder.names.map((name,k)=>name+" → "+ladder.prizes[trace(k,ladder.rows).end]).join(" · "));
     if (!group) lock(false);
@@ -192,7 +212,11 @@ export default function LadderGame() {
   async function revealAll() {
     if (!ladder || busyRef.current || dirty) return;
     lock(true);
-    for (let i = 0; i < ladder.names.length; i++) await reveal(i, true);
+    for (let i = 0; i < ladder.names.length; i++) {
+      if (!mountedRef.current) return;
+      await reveal(i, true);
+    }
+    if (!mountedRef.current) return;
     lock(false);
     say("모든 결과가 공개되었어요. 새 사다리로 다시 도전해 보세요!");
   }
@@ -207,6 +231,11 @@ export default function LadderGame() {
   const n = ladder?.names.length ?? 0;
   const ownerOf = new Map(reveals.map((r) => [r.end, r.i]));
   const revealedSet = new Set(reveals.map((r) => r.i));
+  const allRevealed = Boolean(ladder && n > 0 && reveals.length === n && !busy && !dirty);
+  const summaryText =
+    ladder && allRevealed
+      ? ladder.names.map((name, k) => `${name} → ${ladder.prizes[trace(k, ladder.rows).end]}`).join(" · ")
+      : "";
 
   return (
     <GameLayout
@@ -215,11 +244,6 @@ export default function LadderGame() {
           step="01 / 준비하기"
           title="오늘의 플레이어"
           summary={`참가자 ${mode === "host" ? ladder?.names.length ?? rosterCount : rosterCount}명 · ${PRIZE_MODES.find((p) => p.mode === mode)?.label.slice(2)}`}
-          action={
-            <Button variant="cta" className="h-12 w-full text-base" disabled={busy} onClick={() => rebuild()}>
-              새 사다리 만들기 ↗
-            </Button>
-          }
         >
           <RosterBox disabled={busy} onMessage={say} onChange={(names) => rebuild(names)} />
 
@@ -272,14 +296,39 @@ export default function LadderGame() {
           step="02 / 운을 확인하기"
           title="내 말을 눌러 출발!"
           aside={
-            <Button variant="soft" disabled={busy || dirty || !ladder} onClick={revealAll}>
-              모두 출발시키기 ↗
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" className="min-h-10 bg-field" disabled={busy} onClick={() => rebuild()}>
+                ↻ 새 사다리
+              </Button>
+              <Button variant="soft" className="min-h-10" disabled={busy || dirty || !ladder} onClick={revealAll}>
+                모두 출발시키기 ↗
+              </Button>
+            </div>
           }
         />
 
         {ladder && (
-          <div className="dot-grid mt-[22px] overflow-x-auto rounded-2xl border border-border bg-well">
+          <div className="dot-grid relative mt-[22px] overflow-x-auto rounded-2xl border border-border bg-well">
+            {dirty && (
+              <StageOverlay
+                title="결과 입력이 바뀌었어요"
+                description="새 사다리를 만들어 바뀐 결과를 적용해 주세요."
+              >
+                <Button variant="cta" className="min-h-11 px-5" disabled={busy} onClick={() => rebuild()}>
+                  ↻ 새 사다리 만들기
+                </Button>
+              </StageOverlay>
+            )}
+            {allRevealed && (
+              <StageOverlay title="🎉 모든 결과 공개!" description={summaryText}>
+                <Button variant="cta" className="min-h-11 px-5" onClick={() => rebuild()}>
+                  ↻ 새 사다리 만들기
+                </Button>
+                <Button variant="soft" className="min-h-11 px-4" onClick={() => copyText(summaryText)}>
+                  결과 복사
+                </Button>
+              </StageOverlay>
+            )}
             <div
               className="min-w-[calc(var(--n)*58px)] px-1 py-[18px] md:min-w-[max(460px,calc(var(--n)*85px))] md:px-2"
               style={{ "--n": n } as React.CSSProperties}

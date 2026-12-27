@@ -140,6 +140,34 @@ export function HudGrid({ items }: { items: { label: string; value: React.ReactN
   );
 }
 
+/** Centered dim overlay placed directly over a game board so start / replay stay in the player's gaze. */
+export function StageOverlay({
+  title,
+  description,
+  children,
+  className,
+}: {
+  title?: React.ReactNode;
+  description?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={cn(
+        "absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 rounded-[inherit] bg-stage/85 p-4 text-center backdrop-blur-[2px]",
+        className,
+      )}
+    >
+      {title && <h3 className="text-lg font-black text-foreground sm:text-2xl">{title}</h3>}
+      {description && <p className="max-w-md text-xs leading-relaxed font-semibold text-subtle sm:text-sm">{description}</p>}
+      <div className="flex flex-wrap items-center justify-center gap-2">{children}</div>
+    </div>
+  );
+}
+
 /** Loading placeholder shown while a client-only game bundle mounts. */
 export function GameSkeleton() {
   return (

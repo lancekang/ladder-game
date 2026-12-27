@@ -564,9 +564,80 @@ button.signal-pad.touch-manipulation {
 .play-details p {font-size:13px;margin-block:10px}
 .play-details form {margin:10px 0}
 body:has(.focus-play)>:is(header,footer),body:has(.focus-play) main>:not(:has(.focus-play),.focus-play),
-.focus-play .play-grid>section:first-child:not(:has(button.bg-accent)),.focus-play .ranking-area{display:none}
+.focus-play .play-grid>section:first-child,.focus-play .ranking-area{display:none}
 .focus-play .play-grid {grid-template-columns:minmax(0,1fr)}
-.focus-play .play-grid>section:first-child:has(button.bg-accent)>:not(:last-child){display:none}
 .focus-play{margin:auto;max-width:1000px}
 .cup-stage{min-width:0}
 .cup-stage .ranking-area{display:none}
+
+/* Lightweight FX layer (no mask-composite / backdrop-filter clashes) */
+.fx-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.fever-ring {
+  border-color: #ff4fd8 !important;
+  box-shadow:
+    0 0 0 2px rgba(255, 79, 216, 0.6),
+    0 0 22px rgba(255, 224, 102, 0.45) !important;
+}
+
+.ceremony-glow {
+  border-color: #f5b942 !important;
+  box-shadow:
+    0 0 0 2px rgba(245, 185, 66, 0.55),
+    0 10px 32px rgba(245, 185, 66, 0.25) !important;
+}
+
+/* Smooth card lift on hover (transform only, no clipping) */
+.game-list > li > a {
+  transition: transform 0.22s ease-out;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .game-list > li > a:hover {
+    transform: translateY(-4px);
+  }
+  .game-list > li > a:hover .game-orb {
+    transform: scale(1.08) rotate(-4deg);
+  }
+}
+.game-orb {
+  transition: transform 0.22s ease-out;
+}
+
+/* Crocodile tension vignette */
+.croc-frame[data-jaw="danger"] {
+  box-shadow:
+    inset 0 0 36px rgba(255, 65, 54, 0.5),
+    0 0 14px rgba(255, 80, 60, 0.25);
+}
+
+/* Animal race weather overlays (static/opacity only so track never jitters) */
+.weather-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 650;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.weather-rain {
+  background-image:
+    repeating-linear-gradient(
+      106deg,
+      transparent 0 28px,
+      rgba(195, 232, 255, 0.24) 28px 29.5px
+    ),
+    linear-gradient(180deg, rgba(16, 40, 68, 0.14), rgba(16, 40, 68, 0.04));
+}
+.weather-wind {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 38px,
+      rgba(255, 255, 255, 0.16) 38px 39.5px
+    ),
+    linear-gradient(90deg, rgba(220, 245, 255, 0.08), transparent 45%, rgba(255, 248, 210, 0.1));
+}

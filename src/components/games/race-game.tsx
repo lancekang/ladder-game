@@ -1,5 +1,5 @@
 "use client";
-import {useMatch,useReport,marksFor,describe,cue} from "@/lib/play";
+import {useMatch,useReport,marksFor,describe,cue,copyText} from "@/lib/play";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { GameLayout, Hint, Panel, PhaseBadge, Stage, StageHeader, StatusLine } f
 import { RemoveButton, RosterBox } from "@/components/roster-box";
 import { cn } from "@/lib/utils";
 import { ANIMAL_NAMES, MASCOTS, COLORS } from "@/lib/constants";
-import { celebrate } from "@/lib/celebrate";
+import { celebrate, flashScreen } from "@/lib/celebrate";
 import { prefersReducedMotion, randomInt } from "@/lib/random";
 import { useRoster } from "@/lib/roster";
 
@@ -270,6 +270,8 @@ function Circuit({
   return (
     <>
       <div className={styles.stadium}>
+        {heat && heat.plans[0].weather === 1 && <div aria-hidden="true" className="weather-overlay weather-rain" />}
+        {heat && heat.plans[0].weather === 2 && <div aria-hidden="true" className="weather-overlay weather-wind" />}
         <svg viewBox="0 0 1000 600" aria-hidden="true" className={styles.track}>
           <defs>
             <linearGradient id="clay" x2="0" y2="1">
@@ -495,7 +497,11 @@ export default function RaceGame() {
   const [replay, setReplay] = useState(false);
   function finish() {
     setDone(true);
-    celebrate(board.current);
+    const times = heat?.plans.map((p) => p.finish).sort((a, b) => a - b) ?? [];
+    if (times.length >= 2 && times[1] - times[0] <= 350) {
+      flashScreen("white");
+    }
+    celebrate(board.current, "fireworks");
     if (heat && !replay) {
       const marks = marksFor(
         heat.field.map((r) => r.name),
@@ -589,6 +595,27 @@ export default function RaceGame() {
                     {preview ? "다시 뽑기" : done ? "↻ 새 경주 추첨" : "🎲 거리와 특수 능력 추첨"}
                   </Button>
                   {done && !match && <Button variant="soft" onClick={()=>{setReplay(true);setRound(n=>n+1);setDone(false);}}>▶ 리플레이</Button>}
+                  {done && !match && heat && (
+                    <Button
+                      variant="soft"
+                      onClick={() =>
+                        copyText(
+                          courses[heat.course].name +
+                            " · " +
+                            describe(
+                              marksFor(
+                                heat.field.map((r) => r.name),
+                                heat.plans.map((p) => p.finish / 1000),
+                                true,
+                              ),
+                              "초",
+                            ),
+                        )
+                      }
+                    >
+                      결과 복사
+                    </Button>
+                  )}
                   {preview && (
                     <Button variant="cta" onClick={() => {cue("count");setPreview(false)}}>
                       🏁 경주 시작!

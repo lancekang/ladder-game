@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Attendance, SoundButton } from "@/components/play-tools";
-import { celebrate } from "@/lib/celebrate";
+import { celebrate, flashScreen } from "@/lib/celebrate";
 import { RaceGame, PassGame, DiceGame, TargetGame, TimingGame } from "@/components/games/loaders";
 import {createLocalStore,useStore} from "@/lib/local-store";
 import {contentBySlug} from "@/lib/content";
@@ -74,6 +74,8 @@ export default function CupPage(){
  const [first,select]=useState(false);
  const [automatic,auto]=useState(0);
  const ceremonyRef=useRef<HTMLDivElement>(null);
+ const ceremonyTimerRef=useRef<number|null>(null);
+ useEffect(()=>()=>{if(ceremonyTimerRef.current!==null)window.clearTimeout(ceremonyTimerRef.current);},[]);
  function save(next:Cup|null){
    cupStore.set(next);
    window.scrollTo(0,0);
@@ -115,13 +117,15 @@ export default function CupPage(){
    save(next);
    logRound({date:Date.now(),game:"cup",marks:standings(next),summary:result(next)});
    cue("win");
-   setTimeout(()=>celebrate(ceremonyRef.current),120);
+   flashScreen("gold");
+   if(ceremonyTimerRef.current!==null)window.clearTimeout(ceremonyTimerRef.current);
+   ceremonyTimerRef.current=window.setTimeout(()=>{ceremonyTimerRef.current=null;celebrate(ceremonyRef.current,"fireworks");},120);
  }
  return <div className="mx-auto max-w-4xl space-y-4">
    <div className="play-actions"><Link href="/">← 홈 · 자동 저장</Link><SoundButton/>
      <button onClick={()=>{if(c.finished||confirm("이번 대회를 중단하고 처음부터 시작할까요?"))save(null)}}>{c.finished?"새 대회":"대회 중단"}</button></div>
    <h1 className="text-xl font-black">🏆 미니 올림픽 · {c.finished?"최종 결과":c.recap?"경기 결과":(index+1)+"/"+c.schedule.length+" "+title(slug)}</h1>
-   {c.recap||c.finished?<div ref={ceremonyRef} className="ink-box space-y-4 rounded-3xl p-5">
+   {c.recap||c.finished?<div ref={ceremonyRef} className={"ink-box space-y-4 rounded-3xl p-5 "+(c.finished?"ceremony-glow":"")}>
      {c.finished?<div className="score-arrival space-y-4 text-center">
        <div>
          <div className="text-4xl">🏆</div>

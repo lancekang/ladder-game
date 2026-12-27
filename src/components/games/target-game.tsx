@@ -1,5 +1,5 @@
 "use client";
-import {useReport, useMatch, cue} from "@/lib/play";
+import {useReport, useMatch, cue, copyText} from "@/lib/play";
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -11,12 +11,13 @@ import {
   PhaseBadge,
   Stage,
   StageHeader,
+  StageOverlay,
   StatusLine,
 } from "@/components/game-layout";
 import { PlayerPicker, useActivePlayer } from "@/components/player-picker";
 import { RankingBoard } from "@/components/ranking-board";
 import { cn } from "@/lib/utils";
-import { celebrate, shake } from "@/lib/celebrate";
+import { burstAt, celebrate, flashScreen, shake, shockwave } from "@/lib/celebrate";
 import { prefersReducedMotion, randomInt } from "@/lib/random";
 import { getActivePlayer, recordScore } from "@/lib/scores";
 
@@ -280,7 +281,10 @@ export default function TargetGame() {
       else s.score = Math.max(0, s.score + KIND[t.kind].base);
       addFloat(t.x, t.y, "💥 " + KIND[t.kind].sub, "bad");
       cue("bell");
-      shake(arenaRef.current);
+      flashScreen("boom");
+      const r = arenaRef.current?.getBoundingClientRect();
+      if (r) burstAt(r.left + t.x, r.top + t.y, "boom");
+      shake(arenaRef.current, t.kind === "heavy" ? 1.8 : 1.2);
     } else {
       s.combo += 1;
       s.hits += 1;
@@ -288,6 +292,20 @@ export default function TargetGame() {
       const enteredFever = s.combo % 10 === 0;
       if (enteredFever) s.fever = now() + 3000;
       cue(enteredFever || t.armor ? "bell" : "tap");
+      const r = arenaRef.current?.getBoundingClientRect();
+      if (r) {
+        if (t.armor) {
+          flashScreen("gold");
+          shockwave(arenaRef.current, "#ffd43b", 190);
+          burstAt(r.left + t.x, r.top + t.y, "fireworks");
+        } else if (enteredFever) {
+          flashScreen("gold");
+          shockwave(arenaRef.current, "#ff4fd8", 170);
+          burstAt(r.left + t.x, r.top + t.y, "coins");
+        } else {
+          burstAt(r.left + t.x, r.top + t.y, "spark");
+        }
+      }
       const pts = Math.round((t.armor?600:KIND[t.kind].base)*multiplier(s.combo)*(s.fever>now()?2:1));
       s.score += pts;
       addFloat(t.x, t.y, (t.kind === "gold" ? "🌟 +" : "+") + pts, t.kind === "gold" ? "gold" : "good");
@@ -315,7 +333,7 @@ export default function TargetGame() {
         `${s.player} 님 +${s.score.toLocaleString()}점 적립`,
       error: false,
     });
-    if (saved.isNewBest && s.score > 0) celebrate(scoreRef.current);
+    if (saved.isNewBest && s.score > 0) celebrate(scoreRef.current, "fireworks");
   }
 
   function start() {
@@ -393,7 +411,10 @@ export default function TargetGame() {
         <div
           ref={arenaRef}
           aria-label="표적 터치 경기장"
-          className="dot-grid relative h-[310px] touch-manipulation overflow-hidden rounded-[18px] border-2 border-ink bg-well select-none sm:h-[360px]"
+          className={cn(
+            "dot-grid relative h-[310px] touch-manipulation overflow-hidden rounded-[18px] border-2 border-ink bg-well select-none sm:h-[360px]",
+            phase.includes("피버") && "fever-ring",
+          )}
         >
           {targets.map((t) => (
             <button
@@ -419,12 +440,11 @@ export default function TargetGame() {
             <FloatText key={f.id} float={f} onDone={(id) => setFloats((fs) => fs.filter((x) => x.id !== id))} />
           ))}
           {!running && (
-            <div className="absolute inset-0 z-[3] flex flex-col items-center justify-center gap-2.5 bg-stage/90 p-5 text-center">
-              <p className="text-sm leading-relaxed text-subtle">
-                {result ?? (
+            <StageOverlay
+              title={result ? "🏁 챌린지 완료!" : `${activePlayer} 님 차례`}
+              description={
+                result ?? (
                   <>
-                    <strong>{activePlayer}</strong> 님 차례예요. 준비되면 시작을 눌러 주세요.
-                    <br />
                     <span className={styles.preview}>
                       {(Object.keys(KIND) as Kind[]).map((kind) => (
                         <Token key={kind} kind={kind} />
@@ -432,12 +452,18 @@ export default function TargetGame() {
                     </span>
                     별만 터치하세요. 갈수록 빨라져요!
                   </>
-                )}
-              </p>
+                )
+              }
+            >
               <Button variant="cta" className="h-12 px-6 text-base" onClick={start}>
                 {result ? "↻ 한 번 더 도전!" : "🎯 25초 챌린지 시작!"}
               </Button>
-            </div>
+              {result && !match && (
+                <Button variant="soft" className="h-12 px-4" onClick={() => copyText(result)}>
+                  결과 복사
+                </Button>
+              )}
+            </StageOverlay>
           )}
         </div>
 

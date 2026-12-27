@@ -1,5 +1,5 @@
 "use client";
-import {useReport,useMatch,cue} from "@/lib/play";
+import {useReport, useMatch, cue, copyText} from "@/lib/play";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
@@ -10,12 +10,13 @@ import {
   PhaseBadge,
   Stage,
   StageHeader,
+  StageOverlay,
   StatusLine,
 } from "@/components/game-layout";
 import { PlayerPicker, useActivePlayer } from "@/components/player-picker";
 import { RankingBoard } from "@/components/ranking-board";
 import { cn } from "@/lib/utils";
-import { celebrate } from "@/lib/celebrate";
+import { celebrate, flashScreen, shockwave } from "@/lib/celebrate";
 import { prefersReducedMotion, randomInt } from "@/lib/random";
 import { rosterStore } from "@/lib/roster";
 import { getActivePlayer, recordScore, selectPlayer } from "@/lib/scores";
@@ -145,7 +146,13 @@ export default function DiceGame() {
         text: `🎲 ${player} 님 합계 ${sum}점 기록! (최고 ${saved.entry.best}점 · 누적 ${saved.entry.total}점)`,
         error: false,
       });
-      if (sum >= 10 || isDouble) celebrate(cardRefs.current[1]);
+      if (sum >= 10 || isDouble) {
+        flashScreen("gold");
+        shockwave(cardRefs.current[1], "#ffd43b", 150);
+        celebrate(cardRefs.current[1], "coins");
+      } else {
+        celebrate(cardRefs.current[idx], "spark");
+      }
     };
 
     if (prefersReducedMotion()) {
@@ -207,7 +214,35 @@ export default function DiceGame() {
             { label: "합친 숫자", value: sum === null ? "-" : sum + "점" },
           ]}
         />
-        <div className="mt-4 rounded-[18px] border-2 border-ink bg-well px-[18px] py-6 text-center">
+        <div className="relative mt-4 rounded-[18px] border-2 border-ink bg-well px-[18px] py-6 text-center">
+          {step === 2 && !rolling && !match && sum !== null && (
+            <StageOverlay
+              title={values[0] === values[1] ? `✨ 더블! ${sum}점` : `🎲 합계 ${sum}점!`}
+              description={`${activePlayer} 님 · ${values[0]} + ${values[1]} = ${sum}점`}
+            >
+              <button
+                type="button"
+                onClick={roll}
+                className="min-h-12 rounded-xl border-2 border-ink bg-accent px-5 text-base font-bold text-accent-foreground shadow-[0_4px_0_var(--color-ink-shadow)]"
+              >
+                🎲 한 판 더 굴리기
+              </button>
+              <button
+                type="button"
+                onClick={nextPlayer}
+                className="min-h-12 rounded-xl border-2 border-ink bg-secondary px-4 text-sm font-bold text-foreground shadow-[0_3px_0_var(--color-ink-shadow)]"
+              >
+                ➡️ 다음 플레이어
+              </button>
+              <button
+                type="button"
+                onClick={() => copyText(`${activePlayer} · ${values[0]} + ${values[1]} = ${sum}점`)}
+                className="min-h-12 rounded-xl border border-border bg-field px-4 text-sm font-bold"
+              >
+                결과 복사
+              </button>
+            </StageOverlay>
+          )}
           <div className="mb-4 flex justify-evenly gap-3 pt-8">
             {dice.map((d, i) => (
               <div
