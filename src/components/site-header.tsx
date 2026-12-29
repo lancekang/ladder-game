@@ -19,7 +19,7 @@ const isActive = (pathname: string, c: ContentItem) => pathname === c.href || pa
 
 const tabClass = (active: boolean) =>
   cn(
-    "inline-flex max-sm:w-full max-sm:justify-center max-sm:gap-1 max-sm:px-1 max-sm:text-xs min-h-11 items-center gap-1.5 rounded-xl border-2 border-ink px-2 md:px-3 py-1.5 text-sm font-bold transition-transform hover:-translate-y-0.5",
+    "inline-flex max-sm:w-full max-sm:justify-center max-sm:gap-1 max-sm:px-1 max-sm:text-xs min-h-11 items-center gap-1.5 rounded-lg border-2 border-ink px-2 md:px-3 py-1.5 text-sm font-bold transition-transform hover:-translate-y-0.5",
     active
       ? "bg-primary text-primary-foreground shadow-[0_3px_0_var(--color-ink-shadow)]"
       : "bg-card text-foreground data-[state=open]:bg-primary-soft",
@@ -31,8 +31,10 @@ const tabClass = (active: boolean) =>
  */
 export function SiteHeader() {
   const pathname = usePathname();
+  // On phones a game's own title row carries home, theme and sound, so the board starts higher.
+  const playing = /^\/(games\/|cup(?:\/|$))/.test(pathname);
   return (
-    <header className="border-b border-border bg-background/80">
+    <header className={cn("border-b border-border bg-background/80", playing && "max-md:hidden")}>
       <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-3 md:px-7 md:py-4">
         <Link href="/" className="text-[22px] font-black tracking-tight">
           🎲 한 칸의 운

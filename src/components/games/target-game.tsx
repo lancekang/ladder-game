@@ -1,9 +1,9 @@
 "use client";
-import {useReport, useMatch, cue, copyText} from "@/lib/play";
+import {useReport, useMatch, cue} from "@/lib/play";
 
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
+  ActionBar,
   GameLayout,
   Hint,
   HudGrid,
@@ -13,8 +13,9 @@ import {
   StageHeader,
   StageOverlay,
   StatusLine,
+  showBoard,
 } from "@/components/game-layout";
-import { PlayerPicker, useActivePlayer } from "@/components/player-picker";
+import { PlayerPicker, selectNextPlayer, useActivePlayer } from "@/components/player-picker";
 import { RankingBoard } from "@/components/ranking-board";
 import { cn } from "@/lib/utils";
 import { burstAt, celebrate, flashScreen, shake, shockwave } from "@/lib/celebrate";
@@ -149,7 +150,7 @@ export default function TargetGame() {
   const [targets, setTargets] = useState<Target[]>([]);
   const [floats, setFloats] = useState<Float[]>([]);
   const [result, setResult] = useState<string | null>(null);
-  const [status, setStatus] = useState({ text: "플레이어를 선택하고 도전을 시작해 주세요.", error: false });
+  const [status, setStatus] = useState({ text: "", error: false });
 
   const arenaRef = useRef<HTMLDivElement>(null);
   const scoreRef = useRef<HTMLElement>(null);
@@ -322,18 +323,33 @@ export default function TargetGame() {
     setTimeLeft(0);
     setPhase("FINISH");
     report(s.player+" · "+s.score+"점 · 최대 "+s.maxCombo+"콤보",[{name:s.player,value:s.score}]);
-    if(match)return;
-    const saved = recordScore("target", s.player, s.score, { combo: s.maxCombo });
+    const saved = match ? null : recordScore("target", s.player, s.score, { combo: s.maxCombo });
     setResult(
-      `${s.player} 님 결과: ${s.score.toLocaleString()}점 · 명중 ${s.hits}회 · 최대 ${s.maxCombo}콤보 · 폭탄 ${s.bombs}회 (누적 ${saved.entry.total.toLocaleString()}점)`,
+      `${s.player} 님 결과: ${s.score.toLocaleString()}점 · 명중 ${s.hits}회 · 최대 ${s.maxCombo}콤보 · 폭탄 ${s.bombs}회` +
+        (saved ? ` (누적 ${saved.entry.total.toLocaleString()}점)` : ""),
     );
     setStatus({
       text:
-        (saved.isNewBest ? "🎉 개인 최고 기록 갱신! " : "🏁 챌린지 완료! ") +
+        (saved?.isNewBest ? "🎉 개인 최고 기록 갱신! " : "🏁 챌린지 완료! ") +
         `${s.player} 님 +${s.score.toLocaleString()}점 적립`,
       error: false,
     });
-    if (saved.isNewBest && s.score > 0) celebrate(scoreRef.current, "fireworks");
+    if (saved?.isNewBest && s.score > 0) celebrate(scoreRef.current, "fireworks");
+  }
+
+  /** Drops the current attempt (nothing is recorded) and returns to the start. */
+  function reset() {
+    g.current.running = false;
+    clearTimers();
+    Object.assign(g.current, { score: 0, combo: 0 });
+    syncHud();
+    setTargets([]);
+    setFloats([]);
+    setResult(null);
+    setRunning(false);
+    setTimeLeft(DURATION_MS);
+    setPhase("READY");
+    setStatus({ text: "", error: false });
   }
 
   function start() {
@@ -359,14 +375,7 @@ export default function TargetGame() {
     setPhase("GO!");
     syncHud();
     setStatus({ text: `${player} 님 도전 중! 25초 동안 최대한 많이 터치하세요.`, error: false });
-    // On mobile the start button can sit above the fold: bring the arena into view.
-    const arena = arenaRef.current;
-    if (arena) {
-      const r = arena.getBoundingClientRect();
-      if (r.top < 0 || r.bottom > window.innerHeight) {
-        arena.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
-      }
-    }
+    showBoard(arenaRef.current);
     spawnOne(0, true);
     scheduleNext();
     const tick = () => {
@@ -385,7 +394,7 @@ export default function TargetGame() {
     <GameLayout
       panel={
         <Panel step="01 / 플레이어 선택" title="누가 도전하나요?" summary={`도전자: ${activePlayer}`}>
-          <PlayerPicker game="target" disabled={running} />
+          <PlayerPicker game="target" disabled={running} onSelect={reset} onRosterChange={reset} />
           <Hint>
             참가자 목록에서 바로 선택할 수 있어요.
             <br />
@@ -399,7 +408,7 @@ export default function TargetGame() {
       }
     >
       <Stage>
-        <StageHeader step="02 / 25초 반응속도" title="표적 터치 콤보" aside={<PhaseBadge>{phase}</PhaseBadge>} />
+        <StageHeader title="표적 터치 콤보" aside={<PhaseBadge>{phase}</PhaseBadge>} />
         <HudGrid
           items={[
             { label: "이번 점수", value: <span ref={scoreRef}>{hud.score.toLocaleString()}</span> },
@@ -412,7 +421,7 @@ export default function TargetGame() {
           ref={arenaRef}
           aria-label="표적 터치 경기장"
           className={cn(
-            "dot-grid relative h-[310px] touch-manipulation overflow-hidden rounded-[18px] border-2 border-ink bg-well select-none sm:h-[360px]",
+            "dot-grid relative min-h-[310px] flex-1 scroll-mt-4 scroll-mb-3 touch-manipulation overflow-hidden rounded-2xl border-2 border-ink bg-well select-none sm:min-h-[360px]",
             phase.includes("피버") && "fever-ring",
           )}
         >
@@ -454,21 +463,27 @@ export default function TargetGame() {
                   </>
                 )
               }
-            >
-              <Button variant="cta" className="h-12 px-6 text-base" onClick={start}>
-                {result ? "↻ 한 번 더 도전!" : "🎯 25초 챌린지 시작!"}
-              </Button>
-              {result && !match && (
-                <Button variant="soft" className="h-12 px-4" onClick={() => copyText(result)}>
-                  결과 복사
-                </Button>
-              )}
-            </StageOverlay>
+              copy={result && !match ? result : undefined}
+            />
           )}
         </div>
 
-        <StatusLine text={status.text} error={status.error} />
-        {!match && <RankingBoard
+        <ActionBar
+          lockKey={running ? "run" : "idle"}
+          left={{ label: "↺ 처음부터", disabled: !running && !result, onClick: () => { if (!running || confirm("기록을 남기지 않고 이번 도전을 끝낼까요?")) reset(); } }}
+          main={{ label: running ? "🎯 도전 중…" : result ? "↻ 다시 도전" : "🎯 25초 시작", disabled: running, onClick: start }}
+          right={match ? undefined : {
+            label: "다음 차례",
+            disabled: running,
+            onClick: () => {
+              selectNextPlayer();
+              reset();
+            },
+          }}
+        />
+        {!match && !running && status.text && <StatusLine text={status.text} error={status.error} />}
+      </Stage>
+      {!match && <RankingBoard
           game="target"
           title="🏆 랭킹"
           tabs={[
@@ -478,7 +493,6 @@ export default function TargetGame() {
           ]}
           onReset={(msg) => setStatus({ text: msg, error: false })}
         />}
-      </Stage>
     </GameLayout>
   );
 }

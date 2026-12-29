@@ -94,10 +94,9 @@ export function RankingBoard({ game, title, tabs, onReset }: RankingBoardProps) 
     : "아직 기록이 없어요. 첫 번째 도전을 시작해 보세요!";
 
   return (
-    <div className="ranking-area mt-[22px] border-t-[1.5px] border-dashed border-well-line pt-[18px]">
-      <TeamBar />
+    <div className="ranking-area ink-box flex min-w-0 flex-col rounded-2xl p-3 sm:p-4">
 
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+      <div className="mb-3 flex min-h-9 flex-wrap items-center justify-between gap-2.5">
         <h3 className="text-base font-bold">{title}</h3>
         {team && (
           <div role="group" aria-label="랭킹 범위" className="flex rounded-lg border-[1.5px] border-ink bg-field p-0.5">
@@ -129,35 +128,21 @@ export function RankingBoard({ game, title, tabs, onReset }: RankingBoardProps) 
               aria-pressed={pressed}
               onClick={() => setView(t)}
               className={cn(
-                "min-h-9 rounded-lg border-[1.5px] px-3 py-1.5 text-[13px] font-bold",
-                pressed ? "border-ink bg-primary text-primary-foreground" : "border-primary-line bg-primary-soft text-foreground",
+                "min-h-10 flex-1 rounded-lg border border-control px-2 whitespace-nowrap py-1.5 text-xs font-bold",
+                pressed ? "border-ink bg-primary text-primary-foreground" : "border-control bg-primary-soft text-foreground",
               )}
             >
               {t.label}
             </button>
           );
         })}
-        {isTeam ? (
-          <Button
-            variant="outline"
-            className="ml-auto h-9 px-3 text-xs"
-            disabled={board.status === "loading"}
-            onClick={() => team && void loadTeamBoard(team.code, period, true)}
-          >
-            {board.status === "loading" ? "불러오는 중…" : "↻ 새로고침"}
-          </Button>
-        ) : (
-          <Button variant="danger" className="ml-auto h-9 px-3 text-xs" onClick={handleReset} aria-live="polite">
-            {armed ? `${GAME_LABEL[game]} 기록 삭제 확인` : `${GAME_LABEL[game]} 기록 초기화`}
-          </Button>
-        )}
       </div>
 
       <ol className="grid gap-2" aria-live="polite" aria-busy={isTeam && board.status === "loading"}>
         {rows.length === 0 ? (
           <li
             className={cn(
-              "rounded-xl p-[18px] text-center text-[13px]",
+              "rounded-lg p-[18px] text-center text-[13px]",
               isTeam && board.status === "error" ? "bg-danger-soft text-danger" : "bg-well text-subtle",
             )}
           >
@@ -168,7 +153,7 @@ export function RankingBoard({ game, title, tabs, onReset }: RankingBoardProps) 
             <li
               key={row.name}
               className={cn(
-                "flex items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-[13px]",
+                "flex items-center justify-between gap-2.5 rounded-lg border px-3.5 py-2.5 text-[13px]",
                 idx === 0 ? "border-warn-line bg-warn-soft font-extrabold" : "border-border bg-well",
                 row.name === active && "border-2 border-primary",
               )}
@@ -185,6 +170,19 @@ export function RankingBoard({ game, title, tabs, onReset }: RankingBoardProps) 
           ))
         )}
       </ol>
+      <div className="mt-3 flex">
+        {isTeam ? (
+          <Button variant="outline" className="ml-auto min-h-10 px-3 text-xs" disabled={board.status === "loading"}
+            onClick={() => team && void loadTeamBoard(team.code, period, true)}>
+            {board.status === "loading" ? "불러오는 중…" : "↻ 새로고침"}
+          </Button>
+        ) : (
+          <Button variant="danger" className="ml-auto min-h-10 px-3 text-xs" onClick={handleReset} aria-live="polite">
+            {armed ? `${GAME_LABEL[game]} 기록 삭제 확인` : `${GAME_LABEL[game]} 기록 초기화`}
+          </Button>
+        )}
+      </div>
+      <div className="mt-auto pt-4 [&>div]:mb-0"><TeamBar /></div>
     </div>
   );
 }

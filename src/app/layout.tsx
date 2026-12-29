@@ -31,14 +31,14 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="flex min-h-full flex-col">
         <SiteHeader />
         <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 pt-6 pb-14 md:px-7">{children}</main>
-        <footer className="pb-8 text-center text-xs text-subtle">
+        <footer className="px-4 pb-8 text-center text-xs text-subtle">
           {teamRankingEnabled
             ? "입력한 이름, 결과 및 스코어 랭킹은 이 브라우저에 저장됩니다. 팀에 참여하면 스코어 게임 기록이 팀 랭킹 서버에도 올라갑니다."
             : "입력한 이름, 결과 및 스코어 랭킹은 이 브라우저 안에서만 저장됩니다."}
         </footer>
         <HolidaySync />
         <TeamSync />
-        <Toaster position="bottom-center" />
+        <Toaster position="bottom-center" offset={{ bottom: 92 }} mobileOffset={{ bottom: 92 }} />
       </body>
     </html>
   );

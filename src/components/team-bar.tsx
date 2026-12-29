@@ -64,7 +64,7 @@ export function TeamBar() {
 
   if (team) {
     return (
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border-[1.5px] border-primary-line bg-primary-soft px-3 py-2 text-[13px]">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border-[1.5px] border-primary-line bg-primary-soft px-3 py-2 text-[13px]">
         <span className="min-w-0">
           👥 <strong>{team.name}</strong> 팀 · 코드 <code className="font-bold tracking-wide">{team.code}</code>
           {pending > 0 && <span className="ml-2 text-xs font-bold text-warn-ink">전송 대기 {pending}건</span>}
@@ -97,7 +97,7 @@ export function TeamBar() {
   }
 
   return (
-    <div className="mb-4 rounded-xl border-[1.5px] border-dashed border-primary-line bg-primary-soft/60 px-3 py-2 text-[13px]">
+    <div className="mb-4 rounded-lg border-[1.5px] border-dashed border-primary-line bg-primary-soft/60 px-3 py-2 text-[13px]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span>
           👥 <strong>팀 랭킹</strong> <span className="text-subtle">팀 코드로 여러 기기의 기록을 한 랭킹에 모아요.</span>
@@ -126,7 +126,7 @@ export function TeamBar() {
                   setError("");
                 }}
                 className={cn(
-                  "min-h-8 rounded-full border-[1.5px] px-3 text-xs font-bold",
+                  "min-h-8 rounded-lg border-[1.5px] px-3 text-xs font-bold",
                   mode === m ? "border-ink bg-primary text-primary-foreground" : "border-primary-line bg-field text-foreground",
                 )}
               >

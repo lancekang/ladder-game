@@ -1,25 +1,25 @@
 "use client";
-import {useReport, useMatch, cue, copyText} from "@/lib/play";
+import {useReport, useMatch, cue} from "@/lib/play";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
+  ActionBar,
+  CopyResult,
   GameLayout,
   Hint,
-  HudGrid,
   Panel,
   PhaseBadge,
   Stage,
   StageHeader,
-  StageOverlay,
   StatusLine,
+  showBoard,
 } from "@/components/game-layout";
-import { PlayerPicker, useActivePlayer } from "@/components/player-picker";
+import { PlayerPicker, selectNextPlayer, useActivePlayer } from "@/components/player-picker";
 import { RankingBoard } from "@/components/ranking-board";
 import { cn } from "@/lib/utils";
 import { celebrate, flashScreen, shockwave } from "@/lib/celebrate";
 import { prefersReducedMotion, randomInt } from "@/lib/random";
-import { rosterStore } from "@/lib/roster";
-import { getActivePlayer, recordScore, selectPlayer } from "@/lib/scores";
+import { getActivePlayer, recordScore } from "@/lib/scores";
 
 import styles from "./dice.module.css";
 import type { CSSProperties } from "react";
@@ -69,16 +69,18 @@ export default function DiceGame() {
   const [dice, setDice] = useState(freshDice);
   const [risk,setRisk]=useState(false);
   const [rolling, setRolling] = useState(false);
+  const playerLocked = rolling || step === 1 || (risk && step === 0);
   const [phase, setPhase] = useState("READY");
-  const [sub, setSub] = useState("1번째 주사위를 굴려 주세요!");
+  const [sub, setSub] = useState("두 번 굴린 합계로 순위를 겨뤄요.");
   const [status, setStatus] = useState({
-    text: "주사위를 두 번 굴려 합친 숫자로 순위를 겨뤄 보세요!",
+    text: "",
     error: false,
   });
 
   // Who rolled the first die of the current round: the second die only completes their round.
   const roundOwner = useRef<string | null>(null);
   const timers = useRef<{ timeout?: ReturnType<typeof setTimeout> }>({});
+  const boardRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
   useEffect(
     () => () => {
@@ -97,15 +99,16 @@ export default function DiceGame() {
   function resetRound() {
     roundOwner.current = null;
     setRisk(false);
+    setStatus({text:"",error:false});
     setStep(0);
     setValues([null, null]);
     setDice(freshDice());
     setPhase("READY");
-    setSub("1번째 주사위를 굴려 주세요!");
+    setSub("두 번 굴린 합계로 순위를 겨뤄요.");
   }
 
   function roll() {
-    if (rolling) return;
+    if (rolling || match?.next) return;
     const player = match?.player ?? getActivePlayer();
     // A half-finished round belongs to whoever rolled its first die; anyone else starts fresh.
     const resume = step === 1 && roundOwner.current === player;
@@ -117,8 +120,9 @@ export default function DiceGame() {
     const result = 1 + randomInt(6);
     const first = current === 1 ? values[0]! : null;
     cue("roll");setRolling(true);
+    showBoard(boardRef.current);
     setPhase(`${which}차 굴림`);
-    setStatus({ text: `${player} 님의 ${which}번째 주사위가 굴러갑니다…`, error: false });
+    setStatus({ text: "", error: false });
     setDie(idx, { state: "rolling", face: result, label: "굴리는 중…" });
 
     const finishRoll = () => {
@@ -128,8 +132,7 @@ export default function DiceGame() {
         setValues([result, null]);
         setStep(1);
         setPhase("1차 완료");
-        setSub(`1번째: ${result}점! 이제 2번째 주사위를 굴려 합계를 내세요.`);
-        setStatus({ text: `${player} 님 1번째 눈은 ${result}! 두 번째 주사위를 굴려 주세요.`, error: false });
+        setSub("두 번째 주사위를 굴려 합계를 확인하세요.");
         return;
       }
       const d1 = first ?? 0;
@@ -138,12 +141,11 @@ export default function DiceGame() {
       setValues([d1, result]);
       setStep(2);
       setPhase(isDouble ? "DOUBLE!" : "FINISH");
-      setSub((isDouble ? "✨ 더블! " : "") + `${d1} + ${result} = 합계 ${sum}점!`);
+
       report(player+" · "+d1+" + "+result+" = "+sum+"점",[{name:player,value:sum}]);
-      if(match)return;
-      const saved = recordScore("dice", player, sum, { roll: [d1, result] });
+      const saved = match ? null : recordScore("dice", player, sum, { roll: [d1, result] });
       setStatus({
-        text: `🎲 ${player} 님 합계 ${sum}점 기록! (최고 ${saved.entry.best}점 · 누적 ${saved.entry.total}점)`,
+        text: saved ? `개인 최고 ${saved.entry.best}점 · 누적 ${saved.entry.total}점` : "",
         error: false,
       });
       if (sum >= 10 || isDouble) {
@@ -163,18 +165,14 @@ export default function DiceGame() {
   }
 
   function nextPlayer() {
-    if (rolling) return;
-    const roster = rosterStore.get();
-    const cur = getActivePlayer();
-    const next = roster[(roster.indexOf(cur) + 1) % roster.length];
-    selectPlayer(next);
+    if (playerLocked) return;
+    selectNextPlayer();
     resetRound();
-    setStatus({ text: `${next} 님 차례로 바꿨어요. 1번째 주사위를 굴려 주세요!`, error: false });
   }
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     const tag = (document.activeElement?.tagName ?? "").toUpperCase();
-    if (e.code === "Space" && !["INPUT", "TEXTAREA", "BUTTON", "SELECT"].includes(tag)) {
+    if (e.code === "Space" && !e.defaultPrevented && !["INPUT", "TEXTAREA", "BUTTON", "SELECT", "SUMMARY", "A"].includes(tag)) {
       e.preventDefault();
       if (!e.repeat) roll();
     }
@@ -186,15 +184,20 @@ export default function DiceGame() {
   }, []);
 
   const sum = values[0] !== null && values[1] !== null ? values[0] + values[1] : null;
-  const rollLabel =
-    step === 1 ? "🎲 2번째 주사위 굴리기" : step === 2 ? "🎲 다시 1번째 굴리기" : "🎲 1번째 주사위 굴리기";
+  const rollLabel = rolling
+    ? "🎲 굴리는 중…"
+    : step === 1
+      ? "🎲 두 번째 굴리기"
+      : step === 2
+        ? "🎲 한 판 더"
+        : "🎲 첫 굴리기";
 
   return (
     <GameLayout
       panel={
         <Panel step="01 / 플레이어 선택" title="주사위 2번 합계 승부!" summary={`도전자: ${activePlayer}`}>
           {/* Picking a player starts a fresh round for them. */}
-          <PlayerPicker game="dice" disabled={rolling} onSelect={resetRound} onRosterChange={resetRound} />
+          <PlayerPicker game="dice" disabled={playerLocked} onSelect={resetRound} onRosterChange={resetRound} />
           <Hint>
             주사위를 <strong>2번 굴려 합친 숫자(2~12)</strong>가 클수록 높은 순위가 됩니다.
             <br />
@@ -206,83 +209,44 @@ export default function DiceGame() {
       }
     >
       <Stage>
-        <StageHeader step="02 / 두 번의 행운" title="더블 주사위 대결" aside={<PhaseBadge>{phase}</PhaseBadge>} />
-        <HudGrid
-          items={[
-            { label: "1번째 눈", value: values[0] ?? "-" },
-            { label: "2번째 눈", value: values[1] ?? "-" },
-            { label: "합친 숫자", value: sum === null ? "-" : sum + "점" },
-          ]}
-        />
-        <div className="relative mt-4 rounded-[18px] border-2 border-ink bg-well px-[18px] py-6 text-center">
-          {step === 2 && !rolling && !match && sum !== null && (
-            <StageOverlay
-              title={values[0] === values[1] ? `✨ 더블! ${sum}점` : `🎲 합계 ${sum}점!`}
-              description={`${activePlayer} 님 · ${values[0]} + ${values[1]} = ${sum}점`}
-            >
-              <button
-                type="button"
-                onClick={roll}
-                className="min-h-12 rounded-xl border-2 border-ink bg-accent px-5 text-base font-bold text-accent-foreground shadow-[0_4px_0_var(--color-ink-shadow)]"
-              >
-                🎲 한 판 더 굴리기
-              </button>
-              <button
-                type="button"
-                onClick={nextPlayer}
-                className="min-h-12 rounded-xl border-2 border-ink bg-secondary px-4 text-sm font-bold text-foreground shadow-[0_3px_0_var(--color-ink-shadow)]"
-              >
-                ➡️ 다음 플레이어
-              </button>
-              <button
-                type="button"
-                onClick={() => copyText(`${activePlayer} · ${values[0]} + ${values[1]} = ${sum}점`)}
-                className="min-h-12 rounded-xl border border-border bg-field px-4 text-sm font-bold"
-              >
-                결과 복사
-              </button>
-            </StageOverlay>
-          )}
-          <div className="mb-4 flex justify-evenly gap-3 pt-8">
+        <StageHeader title={match ? "주사위 두 눈의 합계" : activePlayer + (sum === null ? " 님 차례" : " 님 결과")} aside={<PhaseBadge>{phase}</PhaseBadge>} />
+        <div ref={boardRef} className="relative mt-4 flex flex-1 flex-col justify-center scroll-mt-4 scroll-mb-3 rounded-2xl border-2 border-ink bg-well px-3 py-3 sm:px-4 sm:py-5 text-center">
+          <div className="mb-2 flex justify-evenly gap-3 pt-4 sm:pt-6">
             {dice.map((d, i) => (
               <div
                 key={i}
                 ref={(el) => {
                   cardRefs.current[i] = el;
                 }}
-                className="flex min-w-0 flex-col items-center gap-4"
+                className={cn("flex min-w-0 flex-col items-center gap-4", step === 1 && d.state === "idle" && "opacity-60")}
               >
                 <Cube die={d} />
-                <span data-arrived={d.state==="done"} className="text-xs font-black text-subtle">{d.label}</span>
+                <span data-arrived={d.state==="done"} className="text-xs font-black text-subtle">{d.state === "idle" ? d.label + " 대기" : d.label}</span>
               </div>
             ))}
           </div>
-          <p className="mb-[18px] min-h-[22px] text-[13px] text-subtle">{sub}</p>
-          <div className="flex flex-wrap justify-center gap-2.5">
-            <button
-              type="button"
-              disabled={rolling}
-              onClick={roll}
-              className={cn(
-                "w-full max-w-[340px] touch-manipulation rounded-xl border-2 border-ink px-6 py-[18px] text-lg font-bold shadow-[0_5px_0_var(--color-ink-shadow)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 disabled:opacity-45",
-                step === 1 ? "bg-hot text-hot-foreground" : "bg-accent text-accent-foreground",
-              )}
-            >
-              {rollLabel}
-            </button>
-            {!match && step===1 && !risk && <button className="rounded-xl bg-field px-3 font-bold" disabled={rolling} onClick={()=>{roundOwner.current=null;setStep(0);setRisk(true);setDice(freshDice());setValues([null,null]);setSub("첫 눈을 포기했어요. 한 번만 다시 굴려요!");setPhase("RETRY")}}>첫 눈 포기 · 한 번 다시 굴리기</button>}
-            <button
-              type="button"
-              disabled={rolling}
-              hidden={!!match} onClick={nextPlayer}
-              className="rounded-xl border-2 border-ink bg-secondary px-[18px] py-4 text-sm font-bold text-foreground shadow-[0_5px_0_var(--color-ink-shadow)] transition-transform hover:-translate-y-0.5 disabled:opacity-45"
-            >
-              ➡️ 다음 플레이어
-            </button>
+          <p className={cn("grid min-h-[72px] place-items-center text-sm text-subtle", sum !== null && "score-arrival rounded-2xl border border-warn-line bg-warn-soft px-2 py-2 text-xl font-black text-warn-ink sm:text-2xl")}>
+            {sum === null ? sub : <span role="status">{values[0] === values[1] ? "✨ 더블!" : "🎲 도전 완료"} <strong className="text-3xl">{sum}점</strong><small className="block text-sm">{values[0]} + {values[1]}</small></span>}
+          </p>
+          {/* Reserve room for the reroll or copy action. */}
+          <div className={match ? "hidden" : "flex h-11 items-center justify-center"}>
+            {sum !== null && !match ? (
+              <CopyResult text={`${activePlayer} · ${values[0]} + ${values[1]} = ${sum}점`} />
+            ) : (
+              !match && step===1 && !risk && !rolling && <button type="button" className="min-h-11 rounded-lg border border-control bg-field px-3 text-sm font-bold" onClick={()=>{roundOwner.current=null;setStep(0);setRisk(true);setDice(freshDice());setValues([null,null]);setSub("첫 눈을 포기했어요. 한 번만 다시 굴려요!");setPhase("RETRY")}}>첫 눈 포기 · 한 번 다시 굴리기</button>
+            )}
           </div>
         </div>
-        <StatusLine text={status.text} error={status.error} />
-        {!match && <RankingBoard
+        <ActionBar
+          lockKey={step === 2 ? "done" : "play"}
+          tone={step === 1 ? "hot" : "accent"}
+          left={{ label: "↺ 초기화", disabled: rolling || (step === 0 && !risk), onClick: () => { if (step !== 1 || confirm("첫 번째 눈을 버리고 다시 시작할까요?")) resetRound(); } }}
+          main={{ label: rollLabel, disabled: rolling, onClick: roll }}
+          right={match ? undefined : { label: "다음 차례", disabled: playerLocked, onClick: nextPlayer }}
+        />
+        {!match && status.text && <StatusLine text={status.text} error={status.error} />}
+      </Stage>
+      {!match && <RankingBoard
           game="dice"
           title="🏆 주사위 랭킹"
           tabs={[
@@ -292,7 +256,6 @@ export default function DiceGame() {
           ]}
           onReset={(msg) => setStatus({ text: msg, error: false })}
         />}
-      </Stage>
     </GameLayout>
   );
 }

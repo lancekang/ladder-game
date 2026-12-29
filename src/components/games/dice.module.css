@@ -64,7 +64,7 @@
   content: "";
   position: absolute;
   inset: 2%;
-  border-radius: var(--radius);
+  border-radius: 12px;
   background: linear-gradient(145deg, #f1e7d4 0%, #ded0b7 55%, #cbb695 100%);
   pointer-events: none;
 }
@@ -88,7 +88,7 @@
   padding: calc(var(--size) * 0.145);
   gap: calc(var(--size) * 0.045);
   border: 1px solid rgba(187, 162, 126, 0.56);
-  border-radius: var(--radius);
+  border-radius: 12px;
   background:
     radial-gradient(
       circle at 26% 22%,
@@ -135,7 +135,7 @@
   content: "";
   position: absolute;
   inset: calc(var(--size) * 0.032);
-  border-radius: calc(var(--radius) * 0.74);
+  border-radius: 9px;
   border: 1px solid rgba(255, 253, 246, 0.42);
   box-shadow:
     inset calc(var(--size) * 0.014) calc(var(--size) * 0.014) calc(var(--size) * 0.028) rgba(255, 255, 250, 0.56),

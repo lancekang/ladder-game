@@ -52,16 +52,16 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
   return (
     <section
       aria-label="이달의 오피스 호스트 배정표"
-      className={embedded ? undefined : "ink-box rounded-[22px] bg-card px-4 py-[18px] md:px-[22px]"}
+      className={embedded ? undefined : "ink-box rounded-2xl bg-card px-4 py-[18px] md:px-[22px]"}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           {!embedded && <h1 className="text-lg font-black">🏢 오피스 호스트 당번표</h1>}
-          <span className="rounded-full border border-primary-line bg-secondary px-2.5 py-1 text-[11px] font-extrabold text-primary-ink">
+          <span className="rounded-sm border border-primary-line bg-secondary px-2.5 py-1 text-[11px] font-extrabold text-primary-ink">
             호스트 {days.length}일{customized ? " · 이번 달 조정됨" : ` · 기본 ${HOST_WINDOW.from}~${HOST_WINDOW.to}일 월~목`}
           </span>
         </div>
-        <div className="flex items-center gap-1 rounded-xl border-[1.5px] border-ink bg-field px-1 py-0.5">
+        <div className="flex items-center gap-1 rounded-lg border-[1.5px] border-ink bg-field px-1 py-0.5">
           <Button size="icon-lg" variant="ghost" className="size-10" aria-label="이전 달" onClick={() => shiftHostMonth(-1)}>
             ◀
           </Button>
@@ -79,7 +79,7 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
           <div className="mb-2 flex items-center justify-between gap-2 text-[11px] text-subtle">
             <span
               className={cn(
-                "rounded-full border px-2 py-0.5 font-bold",
+                "rounded-sm border px-2 py-0.5 font-bold",
                 holidayStatus === "ok" ? "border-success-line bg-success-soft text-success" : "border-primary-line bg-primary-soft",
               )}
             >
@@ -131,10 +131,10 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
                       aria-pressed={isAway}
                       onClick={() => setHostAway(name, !isAway)}
                       className={cn(
-                        "min-h-9 rounded-full border-[1.5px] px-3 text-xs font-bold",
+                        "min-h-9 rounded-lg border-[1.5px] px-3 text-xs font-bold",
                         isAway
-                          ? "border-danger-line bg-danger-soft text-danger line-through"
-                          : "border-primary-line bg-field text-foreground hover:bg-primary-soft",
+                          ? "border-danger bg-danger-soft text-danger line-through"
+                          : "border-control bg-field text-foreground hover:bg-primary-soft",
                       )}
                     >
                       {name}
@@ -146,7 +146,7 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
           </div>
 
           {days.length === 0 ? (
-            <div className="rounded-xl bg-well p-[18px] text-center text-[13px] text-subtle">
+            <div className="rounded-lg bg-well p-[18px] text-center text-[13px] text-subtle">
               이번 달 호스트 날짜가 없어요. 달력에서 날짜를 눌러 넣어 주세요.
             </div>
           ) : (
@@ -158,7 +158,7 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
                   <div
                     key={d.key}
                     className={cn(
-                      "flex flex-col gap-1.5 rounded-[14px] border-[1.5px] px-3 py-2.5",
+                      "flex flex-col gap-1.5 rounded-2xl border-[1.5px] px-3 py-2.5",
                       current ? "border-success-line bg-success-soft" : "border-input bg-field",
                     )}
                   >
@@ -266,10 +266,10 @@ function MonthCalendar({
             aria-label={`${month}월 ${d}일(${DOW_KO[dow]})${holName ? ` ${holName}` : ""}${isHost ? `, 호스트 ${assign[key] || "미배정"}` : ""}`}
             onClick={() => onToggle(d)}
             className={cn(
-              "flex min-h-[38px] flex-col items-center justify-start gap-0.5 overflow-hidden rounded-[10px] border px-0.5 py-1 text-xs transition-colors sm:min-h-[46px]",
+              "flex min-h-[38px] flex-col items-center justify-start gap-0.5 overflow-hidden rounded-lg border px-0.5 py-1 text-xs transition-colors sm:min-h-[46px]",
               isHost
                 ? "border-[1.5px] border-success-line bg-success-soft"
-                : "border-border bg-well hover:border-primary-line hover:bg-primary-soft",
+                : "border-control bg-well hover:bg-primary-soft",
               key === todayKey && "shadow-[inset_0_0_0_2px_var(--color-primary)]",
             )}
           >
@@ -298,7 +298,7 @@ function MonthCalendar({
 function CalTag({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
-      className={cn("max-w-full truncate rounded px-[3px] py-px text-[10px] leading-tight font-extrabold", className)}
+      className={cn("max-w-full truncate rounded-sm px-[3px] py-px text-[10px] leading-tight font-extrabold", className)}
       {...props}
     />
   );

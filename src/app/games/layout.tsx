@@ -1,11 +1,5 @@
-import { HostDock } from "@/components/games/loaders";
+import { GameTools } from "@/components/play-tools";
 
-/** Every game page shares the collapsible host schedule at the top. */
 export default function GamesLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <>
-      <HostDock />
-      {children}
-    </>
-  );
+  return <GameTools>{children}</GameTools>;
 }

@@ -6,7 +6,7 @@
   container-type: inline-size;
   margin: 12px 0 22px;
   box-sizing: border-box;
-  border-radius: 26px;
+  border-radius: 12px;
   border: 1px solid #d9f5c82e;
   isolation: isolate;
   background:
@@ -106,7 +106,7 @@
   background: #1a1930;
   color: white;
   min-width: 1.25em;
-  border-radius: 10px;
+  border-radius: 6px;
   font-size: clamp(8px, 1.7cqw, 12px);
   line-height: 1.25;
   text-align: center;
@@ -168,7 +168,7 @@
   align-items: center;
   gap: 6px;
   padding: 9px 10px;
-  border-radius: 14px;
+  border-radius: 8px;
   background: var(--well);
   font-weight: 700;
   font-size: 14px;

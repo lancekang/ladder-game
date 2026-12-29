@@ -12,6 +12,7 @@
  *   primary   selection, links, tabs            (primary / -soft / -line / -ink, secondary = tint)
  *   accent    the one main action per screen    (accent / -soft / -line)
  *   hot       "in progress" emphasis (stop, 2nd roll)
+ *   control   outline of anything pressable (3:1 or more against the surfaces)
  *   status    danger · success · warn · info
  */
 @theme inline {
@@ -35,13 +36,14 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* Compact fields, softer game boards and larger cards. */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 12px;
+  --radius-3xl: 12px;
+  --radius-4xl: 12px;
 
   /* Project role tokens */
   --color-stage: var(--stage);
@@ -69,13 +71,14 @@
   --color-warn-line: var(--warn-line);
   --color-warn-ink: var(--warn-ink);
   --color-info: var(--info);
+  --color-control: var(--control);
 
 }
 
 :root {
   --font-sans:
     "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
-  --radius: 0.75rem;
+  --radius: 8px;
 }
 
 /* Theme 1 · 라벤더 (default): liquid lilac, violet selection, lime action */
@@ -123,6 +126,7 @@
   --info: #3f63b0;
   --ring: #cf8a30;
   --dot: #d6d0ed;
+  --control: #8578a0;
 }
 
 /* Theme 2 · 소다: cool aqua, teal selection, peach action */
@@ -169,6 +173,7 @@
   --info: #2d5fb0;
   --ring: #e57a1f;
   --dot: #c7dfe0;
+  --control: #5b8792;
 }
 
 /* Theme 3 · 나이트: dark board, light ink lines, glowing lime action */
@@ -215,6 +220,7 @@
   --info: #93b7ff;
   --ring: #f0b35a;
   --dot: #2a2633;
+  --control: #8b7fa8;
 }
 
 @layer base {
@@ -223,6 +229,8 @@
   }
   html {
     @apply font-sans;
+    /* Keep the page from shifting sideways when the scrollbar appears or disappears. */
+    scrollbar-gutter: stable;
   }
   body {
     @apply bg-background text-foreground;
@@ -326,7 +334,7 @@ body>header {
 .ink-box.bg-primary-soft {
   background-color:color-mix(in srgb,var(--secondary) 55%,transparent);
 }
-header .border-ink,.liquid-hero a {border-radius:999px}
+header .border-ink,.liquid-hero a {border-radius:8px}
 header nav {padding-inline:2px}
 .liquid-hero {
  position:relative; isolation:isolate; overflow:hidden;
@@ -349,7 +357,7 @@ header nav {padding-inline:2px}
 .liquid-art i:last-child{width:15%;top:22%;right:68%;border-radius:50%}
 .game-orb {
  width:52px;height:52px;display:grid;place-items:center;
- border-radius:38% 46% 41% 48%;font-size:29px;
+ border-radius:12px;font-size:29px;
  text-shadow:0 3px 3px #20194144;
 }
 @media(max-width:760px){
@@ -360,18 +368,17 @@ header nav {padding-inline:2px}
 [data-variant="cta"],button.border-ink.touch-manipulation,button.border-ink.touch-none,
 .glass-piece,.croc-frame {
  border-width:1px;
- border-color:color-mix(in srgb,var(--ink) 26%,transparent);
+ border-color:var(--control);
  background-image:linear-gradient(175deg,#ffffff38,transparent 44%,#1006280d);
  box-shadow:inset 0 2px 1px #ffffff82,inset 0 -3px 5px #190d3224,0 3px 0 var(--shade),0 7px 14px -4px var(--shade);
 }
-[data-variant="cta"] {border-radius:16px}
 .ink-box .bg-well.border-ink,.ink-box .dot-grid {
  border:1px solid var(--border);
  box-shadow:inset 0 4px 12px var(--shade),0 1px 1px var(--glint);
 }
 .timer-screen {
  background:linear-gradient(165deg,var(--field),var(--well));
- border-radius:18px;
+ border-radius:8px;
  padding:12px 0;
  box-shadow:inset 0 4px 10px var(--shade),0 2px 0 var(--glint);
  text-shadow:0 2px var(--glint),0 4px 6px var(--shade);
@@ -384,7 +391,7 @@ button.signal-pad.touch-manipulation {
  box-shadow:inset 0 4px 6px #ffffff58,inset 0 -8px 16px #0003,0 7px 0 var(--shade);
 }
 .gift-tile {
- border-color:var(--border);
+ border-color:var(--control);
   --t-rim: #0004;
   --t-hi: #fff9;
   --t-gl: #fff4;
@@ -463,6 +470,36 @@ button.signal-pad.touch-manipulation {
   --stage:rgba(11,16,34,.80);
   --secondary:rgba(112,132,255,.22);
   --secondary-foreground:#e6ecff;
+  --card-foreground:#eef4ff;
+  --popover:#0f1630;
+  --popover-foreground:#eef4ff;
+  --muted:#111c36;
+  --muted-foreground:#a9b8d8;
+  --well-line:#2a3b66;
+  --border:#26365c;
+  --input:#3a4f80;
+  --ink:#8fb4e6;
+  --ink-shadow:#02040a;
+  --primary-line:#2f5a80;
+  --control:#6480b4;
+  --accent-soft:#33102f;
+  --accent-line:#c23aa5;
+  --hot:#ffb02e;
+  --hot-foreground:#221300;
+  --destructive:#ff8296;
+  --danger:#ff8fa1;
+  --danger-soft:#38111f;
+  --danger-line:#8a3350;
+  --success:#6cf0b0;
+  --success-soft:#0c2e28;
+  --success-line:#2f8a6c;
+  --warn:#ffd84d;
+  --warn-soft:#2e2810;
+  --warn-line:#7d6a26;
+  --warn-ink:#ffd84d;
+  --info:#8fc0ff;
+  --ring:#ffd84d;
+  --dot:#152040;
 }
 
 :root[data-theme=sakura]{
@@ -482,6 +519,36 @@ button.signal-pad.touch-manipulation {
   --stage:rgba(255,248,252,.82);
   --secondary:rgba(124,58,237,.12);
   --secondary-foreground:#3c2246;
+  --card-foreground:#2b1d2e;
+  --popover:#fffafc;
+  --popover-foreground:#2b1d2e;
+  --muted:#fbeaf1;
+  --muted-foreground:#6b5063;
+  --well-line:#e3bccd;
+  --border:#ecd0dc;
+  --input:#dcb5c6;
+  --ink:#5a3a50;
+  --ink-shadow:#5a3a50;
+  --primary-line:#e3b3c8;
+  --control:#a06c86;
+  --accent-soft:#ece2fd;
+  --accent-line:#7c3aed;
+  --hot:#ff9b6b;
+  --hot-foreground:#33120a;
+  --destructive:#b3261e;
+  --danger:#a8261f;
+  --danger-soft:#ffe7e4;
+  --danger-line:#e8b0a9;
+  --success:#256342;
+  --success-soft:#e4f5ea;
+  --success-line:#3a7d55;
+  --warn:#ffdc6b;
+  --warn-soft:#fff5da;
+  --warn-line:#e2c777;
+  --warn-ink:#7f4e00;
+  --info:#4460b0;
+  --ring:#c2701c;
+  --dot:#efd6e1;
 }
 
 :root[data-theme=midnight]{
@@ -501,6 +568,36 @@ button.signal-pad.touch-manipulation {
   --stage:rgba(10,17,36,.82);
   --secondary:rgba(148,163,220,.18);
   --secondary-foreground:#dbe6fb;
+  --card-foreground:#e6eefc;
+  --popover:#0f1a34;
+  --popover-foreground:#e6eefc;
+  --muted:#13213f;
+  --muted-foreground:#a6b6d2;
+  --well-line:#2a3c62;
+  --border:#243556;
+  --input:#38507e;
+  --ink:#93add6;
+  --ink-shadow:#02050c;
+  --primary-line:#2f4f80;
+  --control:#647ea9;
+  --accent-soft:#30260f;
+  --accent-line:#b98a2c;
+  --hot:#ff9a76;
+  --hot-foreground:#2a1009;
+  --destructive:#ff8f86;
+  --danger:#ff998f;
+  --danger-soft:#351a22;
+  --danger-line:#804048;
+  --success:#7fdcab;
+  --success-soft:#10302a;
+  --success-line:#3f8a6a;
+  --warn:#f5c95a;
+  --warn-soft:#2e2712;
+  --warn-line:#776228;
+  --warn-ink:#f5c95a;
+  --info:#93bdff;
+  --ring:#f5b942;
+  --dot:#14213f;
 }
 
 .game-shell[data-game=ladder] .bg-stage.ink-box{
@@ -561,7 +658,7 @@ button.signal-pad.touch-manipulation {
 
 .play-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
 .play-actions :is(button,a),.play-details summary {
- border-radius:14px;min-height:42px;background:var(--field);border:1px solid var(--border);
+ border-radius:8px;min-height:42px;background:var(--field);border:1px solid var(--control);
  padding:10px 14px;font-size:13px;font-weight:750;cursor:pointer;overflow-wrap:anywhere
 }
 .play-actions .cup-link,.play-actions button[aria-pressed="true"]{background:var(--primary);color:var(--primary-foreground)}
@@ -570,7 +667,6 @@ button.signal-pad.touch-manipulation {
 .play-details form {margin:10px 0}
 body:has(.focus-play)>:is(header,footer),body:has(.focus-play) main>:not(:has(.focus-play),.focus-play),
 .focus-play .play-grid>section:first-child,.focus-play .ranking-area{display:none}
-.focus-play .play-grid {grid-template-columns:minmax(0,1fr)}
 .focus-play{margin:auto;max-width:1000px}
 .cup-stage{min-width:0}
 .cup-stage .ranking-area{display:none}
@@ -645,4 +741,138 @@ body:has(.focus-play)>:is(header,footer),body:has(.focus-play) main>:not(:has(.f
       rgba(255, 255, 255, 0.16) 38px 39.5px
     ),
     linear-gradient(90deg, rgba(220, 245, 255, 0.08), transparent 45%, rgba(255, 248, 210, 0.1));
+}
+
+/* Keep navigation and utilities above the game on one line. */
+main:has(.game-page, .cup-page) { padding-top: 12px; }
+.game-page { position: relative; }
+.game-tools { position: absolute; right: 0; top: 0; }
+#extra-tools {
+  inset: 60px 12px auto auto;
+  margin: 0;
+  width: min(320px, calc(100vw - 24px));
+}
+.focus-play .host-dock { display: none; }
+#extra-tools .play-actions > * { flex: 1 1 44%; text-align: center; }
+html:has(.action-bar) { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+@media (max-width: 639px) {
+  main:has(.game-page, .cup-page) { padding: 8px 12px 24px; }
+  .game-page .bg-stage, .cup-stage .bg-stage { padding: 12px; }
+  .game-page .play-grid { gap: 10px; }
+  .game-tools { gap: 2px; }
+  .game-tools button { background: transparent; border-color: transparent; }
+  .game-page .host-dock { box-shadow: none; }
+}
+
+.action-bar {
+  margin: 0;
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  height: calc(76px + env(safe-area-inset-bottom));
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--glass-edge);
+  background-color: color-mix(in srgb, var(--stage) 64%, transparent);
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--glint) 40%, transparent), transparent 55%);
+  box-shadow:
+    inset 0 1px 1px var(--glint),
+    0 -8px 24px -6px var(--shade);
+  /* Only this thin strip blurs what scrolls behind it; large blurred surfaces repaint too slowly. */
+  backdrop-filter: blur(14px) saturate(140%);
+}
+body:has(.action-bar) {
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+.action-bar button {
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  max-width: 220px;
+  border: 1px solid var(--control);
+  background-image: linear-gradient(175deg, #ffffff38, transparent 44%, #1006280d);
+  box-shadow:
+    inset 0 2px 1px #ffffff52,
+    inset 0 -3px 5px #190d3224,
+    0 3px 0 var(--shade);
+}
+/* Opaque in every theme: content scrolls behind the glass, never behind a label. */
+.action-bar [data-variant="soft"] {
+  background-color: color-mix(in srgb, var(--primary) 16%, var(--popover));
+  color: var(--popover-foreground);
+}
+.action-bar .bar-hot {
+  background-color: var(--hot);
+  color: var(--hot-foreground);
+}
+.action-bar button:hover,
+.action-bar button:active {
+  transform: none;
+  translate: none;
+}
+/* A disabled slot often carries information ("○○ 님, 칸을 고르세요"), so keep it readable. */
+.action-bar button:disabled {
+  opacity: 1;
+  border-color: var(--border);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  box-shadow: none;
+}
+
+/* An instruction fills the same box as a button, so the row keeps its shape. */
+.action-bar .bar-hint {
+  max-width: 220px;
+  padding-inline: 8px;
+  border: 1px dashed var(--control);
+  border-radius: 8px;
+  background: var(--muted);
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+.action-bar .bar-hold {
+  font-weight: 900;
+}
+
+.cup-choice button { flex: 1; padding-inline: 4px; }
+.cup-events { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.cup-events button { text-align: left; padding-inline: 8px; }
+.cup-page .play-actions button { min-height: 44px; }
+@media (min-width:640px) {
+  .cup-events { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+
+.action-bar button:not(.bar-hold) { touch-action: manipulation; }
+.action-bar button { word-break: keep-all; }
+@media (max-width: 480px) {
+  .action-bar { padding-inline: 10px; gap: 6px; }
+  .action-bar button, .action-bar .bar-hint { padding-inline: 4px; }
+}
+
+/*
+ * One column system for every game: setup 280px · board · records 300px, all 16px apart.
+ * Columns stretch to one height, and boards absorb the spare room so nothing ends ragged.
+ */
+.play-grid { gap: 12px; }
+@media (min-width: 768px) {
+  .play-grid { grid-template-columns: 280px minmax(0,1fr); gap: 16px; }
+  .play-grid .ranking-area { grid-column: 1 / -1; }
+  .play-grid .bg-stage, .cup-stage .bg-stage { min-height: clamp(400px, calc(100dvh - 350px), 600px); }
+}
+@media (min-width: 1180px) {
+  .play-grid:has(.ranking-area) { grid-template-columns: 280px minmax(0,1fr) 300px; }
+  .play-grid .ranking-area { grid-column: auto; }
+}
+.focus-play .play-grid { grid-template-columns: minmax(0,1fr); }
+.cup-stage { display: flex; flex-direction: column; gap: 12px; }
+.cup-stage > .bg-stage, .cup-stage > .pass-stage { flex: 1; }
+
+@media (max-width: 639px) {
+  .game-list > li > a { gap: 4px; }
+  .game-list > li > a .game-description { display: none; }
+}
+
+@media (max-width: 639px) {
+  .home-options:has(details[open]) { grid-template-columns: minmax(0,1fr); }
+  .home-options .play-details summary { padding-inline: 7px; font-size: 12px; }
 }

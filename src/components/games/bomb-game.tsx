@@ -1,17 +1,17 @@
 "use client";
-import {useReport, cue, copyText} from "@/lib/play";
+import {useReport, cue} from "@/lib/play";
 
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { GameLayout, Hint, Panel, PhaseBadge, Stage, StageHeader, StageOverlay, StatusLine } from "@/components/game-layout";
+import { ActionBar, GameLayout, Hint, Panel, PhaseBadge, Stage, StageHeader, StageOverlay, StatusLine } from "@/components/game-layout";
 import { RosterBox } from "@/components/roster-box";
 import { cn } from "@/lib/utils";
 import { celebrate, flashScreen, shake, shockwave } from "@/lib/celebrate";
 import { shuffled } from "@/lib/random";
 import { rosterStore, useRoster, useRosterChangedElsewhere } from "@/lib/roster";
 
+const DEFAULTS: Settings = { tiles: 12, bombs: 1, useTurns: true, mode: "normal" };
 const TILE_OPTIONS = [8, 12, 16, 20];
 
 /** Up to one fewer bomb than there are participants (and always one safe tile). */
@@ -59,7 +59,7 @@ const whoseTurn = (b: Board) => (b.players.length ? b.players[b.turn % b.players
 export default function BombGame() {
  const report=useReport("bomb");
   const roster = useRoster();
-  const [settings, setSettings] = useState<Settings>({ tiles: 12, bombs: 1, useTurns: true, mode:"normal" });
+  const [settings, setSettings] = useState<Settings>(DEFAULTS);
   const [board, setBoard] = useState(() => newBoard(settings));
   const [phase, setPhase] = useState("PLAYING");
   const [status, setStatus] = useState(() => ({ text: startMsg(board), error: false }));
@@ -106,7 +106,7 @@ export default function BombGame() {
       if (rem === 0) {
         next.ended = true;
         setPhase("BOOM!");
-        say(`💥 ${who} 님 폭탄 당첨! 모든 폭탄이 터졌어요. 새 판을 눌러 다시 시작하세요.`);
+        say(`💥 ${who} 님 폭탄 당첨! 모든 폭탄이 터졌어요. 새 판 시작을 눌러 다시 시작하세요.`);
       } else {
         next.turn += 1;
         say(`💥 ${who} 님 당첨! 아직 폭탄 ${rem}개가 남아 있어요. 계속 진행하세요!`);
@@ -124,7 +124,7 @@ export default function BombGame() {
         next.revealBombs = true;
         setPhase("CLEAR!");
         celebrate(gridRef.current, "fireworks");
-        say("🎉 남은 칸은 전부 폭탄! 안전한 칸을 모두 피했습니다!");
+        say("🎉 남은 칸은 전부 폭탄! 안전한 칸을 모두 찾았어요!");
       } else {
         const nextWho = whoseTurn(next);
         say(`🍀 ${who} 세이프! → ${nextWho ? nextWho + " 님 차례!" : "다음 칸을 골라 주세요!"}`);
@@ -158,6 +158,7 @@ export default function BombGame() {
           step="01 / 파티 설정"
           title="돌아가며 하나씩!"
           summary={`${settings.useTurns ? `참가자 ${board.players.length}명 차례대로` : "자유 모드"} · ${settings.tiles}칸 · 폭탄 ${settings.bombs}개`}
+          onReset={() => rebuild(DEFAULTS)}
         >
           <div className="play-actions mb-3">{(["normal","survival","chain"] as const).map((mode,i)=><button key={mode} aria-pressed={settings.mode===mode} onClick={()=>rebuild({mode,bombs:mode==="chain"?Math.min(3,roster.length-1):1})}>{["일반","생존","연쇄"][i]}</button>)}</div>
           {settings.mode!=="normal"&&<Hint>{settings.mode==="survival"?"폭탄에 걸리면 탈락! 마지막까지 살아남으세요.":"인접한 번호에도 폭탄이 있으면 연이어 터져요."}</Hint>}
@@ -188,37 +189,23 @@ export default function BombGame() {
     >
       <Stage>
         <StageHeader
-          step="02 / 두근두근 선택"
           title="폭탄을 피해 눌러보세요!"
-          aside={
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="outline" className="min-h-10 bg-field" onClick={() => rebuild()}>
-                ↻ 새 판
-              </Button>
-              <PhaseBadge>{phase}</PhaseBadge>
-            </div>
-          }
+          aside={<PhaseBadge>{phase}</PhaseBadge>}
         />
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-xl bg-primary-soft px-3.5 py-3 text-sm">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-lg bg-primary-soft px-3.5 py-3 text-sm">
           <span>{current ? <>현재 차례: <strong>{current}</strong></> : "자유 모드 (참가자 없음)"}</span>
           <span>
             남은 폭탄 {remBombs}개 / {left}칸 ({left > 0 ? ((remBombs / left) * 100).toFixed(1) : "0.0"}%)
           </span>
         </div>
 
-        <div ref={gridRef} className="relative mt-4 grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+        <div ref={gridRef} className="relative mt-4 grid flex-1 auto-rows-fr grid-cols-4 gap-2.5">
           {board.ended && (
             <StageOverlay
               title={phase === "CLEAR!" ? "🎉 클리어!" : "💥 게임 종료!"}
               description={endSummary}
-            >
-              <Button variant="cta" className="min-h-11 px-5" onClick={() => rebuild()}>
-                💣 새 판 시작
-              </Button>
-              <Button variant="soft" className="min-h-11 px-4" onClick={() => copyText(endSummary)}>
-                결과 복사
-              </Button>
-            </StageOverlay>
+              copy={endSummary}
+            />
           )}
           {Array.from({ length: board.tiles }, (_, i) => {
             const state = board.opened.get(i);
@@ -232,7 +219,7 @@ export default function BombGame() {
                 onClick={(e) => press(i, e.currentTarget)}
                 className={cn(
                   state==="safe" && "tile-safe",state==="boom" && "tile-boom",
-                  "gift-tile flex aspect-square min-h-16 touch-manipulation flex-col items-center justify-center gap-1 rounded-2xl border-2 px-1 py-2 text-2xl transition-transform",
+                  "gift-tile flex min-h-16 sm:min-h-24 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-lg border-2 px-1 py-1 text-2xl transition-transform",
                   state === "safe" && "cursor-default border-success-line bg-success-soft shadow-[0_2px_0_var(--color-success-line)]",
                   state === "boom" && "cursor-default border-destructive bg-danger-soft shadow-[0_2px_0_var(--destructive)]",
                   hiddenBomb && "cursor-default border-danger-line bg-danger-soft opacity-85",
@@ -255,13 +242,22 @@ export default function BombGame() {
           })}
         </div>
 
+        <ActionBar
+          lockKey={board.ended ? "done" : "play"}
+          left={{ label: "↺ 처음부터", disabled: board.ended || board.opened.size === 0, onClick: () => rebuild() }}
+          main={
+            board.ended
+              ? { label: "💣 새 판 시작", onClick: () => rebuild() }
+              : { label: current ? `${current} 님, 칸을 고르세요` : "칸을 고르세요", hint: true }
+          }
+        />
         <StatusLine text={status.text} error={status.error} />
         {board.losers.length > 0 && (
           <div className="mt-3.5 flex flex-wrap gap-2" aria-live="polite">
             {board.losers.map((l) => (
               <span
                 key={l.tile}
-                className="rounded-full border-[1.5px] border-danger-line bg-danger-soft px-3 py-1.5 text-[13px] font-extrabold text-danger"
+                className="rounded-lg border-[1.5px] border-danger-line bg-danger-soft px-3 py-1.5 text-[13px] font-extrabold text-danger"
               >
                 💥 {l.who} 당첨! ({l.tile + 1}번)
               </span>

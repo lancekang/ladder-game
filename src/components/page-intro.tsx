@@ -1,14 +1,23 @@
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { HostDock } from "@/components/games/loaders";
 import { contentBySlug } from "@/lib/content";
 
-/** Title block shown above each content page, driven by the content registry. */
+/** Title row and collapsible host schedule shown above every game, driven by the content registry. */
 export function PageIntro({ slug }: { slug: string }) {
   const item = contentBySlug(slug);
   return (
-    <div className="mb-5">
-      <h1 className="text-[clamp(24px,3vw,34px)] font-black tracking-[-1.5px]">
-        {item.emoji} {item.title}
-      </h1>
-      <p className="mt-1 text-sm text-subtle">{item.summary}</p>
-    </div>
+    <>
+      <div className="mb-2 flex min-h-11 min-w-0 items-center gap-2 pr-[142px] md:mb-3 md:pr-[440px]">
+        <Link href="/" aria-label="홈으로" className="grid size-11 shrink-0 place-items-center rounded-lg border border-control bg-card md:hidden">
+          <ArrowLeft size={20} />
+        </Link>
+        <div className="min-w-0">
+          <h1 className="text-base font-black tracking-tight md:text-2xl">{item.emoji} {item.title}</h1>
+          <p className="hidden truncate text-sm text-subtle lg:block">{item.summary}</p>
+        </div>
+      </div>
+      <HostDock />
+    </>
   );
 }

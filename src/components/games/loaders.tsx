@@ -19,14 +19,14 @@ export const DiceGame = dynamic(() => import("./dice-game"), { ssr: false, loadi
 export const HostScheduler = dynamic(() => import("../host/host-scheduler"), { ssr: false, loading });
 export const HostSummary = dynamic(() => import("../host/host-summary"), {
   ssr: false,
-  loading: () => <div className="ink-box h-full min-h-44 animate-pulse rounded-[22px] bg-primary-soft" />,
+  loading: () => <div className="ink-box h-full min-h-44 animate-pulse rounded-2xl bg-primary-soft" />,
 });
 export const HostDock = dynamic(() => import("../host/host-dock"), {
   ssr: false,
-  loading: () => <div className="ink-box mb-5 h-[68px] animate-pulse rounded-[22px] bg-primary-soft" />,
+  loading: () => <div className="ink-box mb-3 h-[50px] animate-pulse md:mb-4 md:h-[58px] rounded-2xl bg-primary-soft" />,
 });
 export const PassGame = dynamic(() => import("./pass-game"), { ssr: false, loading });
 export const RecommendedGame = dynamic(() => import("./recommended-game"), {
   ssr: false,
-  loading: () => <span className="h-[48px] w-28 shrink-0 sm:w-44 rounded-full bg-primary/20" />,
+  loading: () => <span className="h-[48px] w-28 shrink-0 sm:w-44 rounded-lg bg-primary/20" />,
 });

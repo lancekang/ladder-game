@@ -101,7 +101,7 @@
   justify-content: center;
   gap: 3px;
   margin: 12px auto;
-  width: min(100%, 310px);
+  width: min(54vw, 280px);
 }
 .token {
   position: relative;
@@ -143,13 +143,17 @@
   bottom: 0;
   left: 50%;
   transform: translateX(-50%);
-  border-radius: 10px;
+  border-radius: 6px;
   background: #922137;
   color: white;
   font: 900 11px/15px system-ui;
   padding: 0 5px;
   box-shadow: 0 2px 0 #39091d;
   white-space: nowrap;
+}
+.preview .token small {
+  padding: 0 2px;
+  font-size: 10px;
 }
 .token[data-kind="star"] small {
   background: #124a96;

@@ -40,7 +40,7 @@ export function RosterBox({ disabled = false, onMessage, onChange, children }: R
   const remove = (name: string) => handle(removeRosterMember(name));
 
   return (
-    <div className="rounded-[14px] border-[1.5px] border-well-line bg-well p-3">
+    <div className="rounded-2xl border-[1.5px] border-well-line bg-well p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong className="text-[13px] text-foreground">참가자 ({roster.length}명)</strong>
         <div className="flex flex-wrap gap-1.5">
@@ -63,13 +63,13 @@ export function RosterBox({ disabled = false, onMessage, onChange, children }: R
       {children ? (
         children({ remove, canRemove })
       ) : (
-        <div className="mt-2.5 flex flex-wrap gap-2" aria-label="참가자 목록">
+        <div className="mt-2.5 grid grid-cols-2 gap-2 md:grid-cols-1" aria-label="참가자 목록">
           {roster.map((name, idx) => (
             <span
               key={name}
-              className="inline-flex min-h-9 items-center gap-2 rounded-full border-[1.5px] border-primary-line bg-field py-1 pr-1.5 pl-3 text-[13px] font-bold text-foreground"
+              className="flex min-h-10 min-w-0 items-center justify-between gap-2 rounded-lg border-[1.5px] border-primary-line bg-field py-1 pr-1.5 pl-3 text-[13px] font-bold text-foreground"
             >
-              <span>
+              <span className="min-w-0 break-words">
                 {mascotAt(idx)} {name}
               </span>
               <RemoveButton name={name} disabled={!canRemove} onClick={() => remove(name)} />
@@ -113,7 +113,7 @@ export function AddPlayerForm({
             <Button
               key={name}
               variant="secondary"
-              className="h-8 rounded-full border border-primary-line px-3 text-xs"
+              className="h-8 rounded-lg border border-primary-line px-3 text-xs"
               disabled={disabled}
               onClick={() => add(name)}
             >
@@ -157,7 +157,7 @@ export function RemoveButton({ name, disabled, onClick }: { name: string; disabl
       title="오늘의 참가자에서만 제외합니다"
       disabled={disabled}
       onClick={onClick}
-      className="relative flex size-6 items-center justify-center rounded-full border border-danger-line bg-danger-soft text-sm leading-none text-danger after:absolute after:-inset-2.5 after:content-[''] hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-45"
+      className="relative flex size-6 items-center justify-center rounded-full border border-danger bg-danger-soft text-sm leading-none text-danger after:absolute after:-inset-2.5 after:content-[''] hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-45"
     >
       −
     </button>

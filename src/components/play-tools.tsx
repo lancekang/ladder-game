@@ -2,25 +2,31 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Ellipsis, Volume2, VolumeX } from "lucide-react";
+import { ThemeMenu } from "./theme-menu";
 import { useStore } from "@/lib/local-store";
 import { useRoster, useMasterRoster, addRosterMember, deleteMember, setPresent } from "@/lib/roster";
 import { copyText, cue, favorites, historyStore, sound } from "@/lib/play";
 import { GAMES } from "@/lib/content";
 import { toast } from "sonner";
 
-export function SoundButton() {
+export function SoundButton({ compact = false }: { compact?: boolean }) {
   const enabled = useStore(sound);
   return (
     <button
       type="button"
       aria-pressed={enabled}
+      aria-label={compact ? "효과음" : undefined}
+      title={enabled ? "효과음 끄기" : "효과음 켜기"}
+      className={compact ? "grid size-11 shrink-0 place-items-center rounded-lg border border-control bg-card" : undefined}
       onClick={() => {
         const next = !enabled;
         sound.set(next);
         if (next) cue("tap");
       }}
     >
-      {enabled ? "🔊 효과음 켜짐" : "🔇 효과음 꺼짐"}
+      {compact ? (enabled ? <Volume2 size={18}/> : <VolumeX size={18}/>) : enabled ? "🔊 효과음 켜짐" : "🔇 효과음 꺼짐"}
     </button>
   );
 }
@@ -32,7 +38,7 @@ export function Attendance() {
   return (
     <details className="play-details">
       <summary>
-        👥 오늘의 참가자 {players.length}/{all.length}명
+        👥 참가자 {players.length}/{all.length}명
       </summary>
       <p>이름을 누르면 오늘만 제외해요. 공통 명단은 그대로 유지됩니다. (최소 2명)</p>
       <div className="play-actions">
@@ -65,7 +71,7 @@ export function Attendance() {
         }}
       >
         <input
-          className="min-w-0 flex-1 rounded-xl bg-field px-3"
+          className="min-w-0 flex-1 rounded-lg bg-field px-3"
           required
           name="name"
           maxLength={20}
@@ -109,7 +115,7 @@ export function HomeTools() {
   const todayCount = recent.filter((r) => isToday(r.date)).length;
   const visible = todayOnly ? recent.filter((r) => isToday(r.date)) : recent;
   return (
-    <section className="ink-box mb-6 rounded-3xl p-4">
+    <section className="ink-box mb-4 rounded-2xl p-3 sm:p-4">
       <div className="play-actions">
         <Link className="cup-link" href="/cup">
           🏆 미니 올림픽
@@ -121,17 +127,17 @@ export function HomeTools() {
           </Link>
         ))}
       </div>
-      <div className="mt-2 grid gap-2 md:grid-cols-2">
+      <div className="home-options mt-2 grid grid-cols-2 gap-2">
         <Attendance />
         <details className="play-details">
           <summary>
-            🕘 오늘 {todayCount}건 · 최근 {recent.length}건
+            🕘 오늘 {todayCount}건 <span className="hidden sm:inline">· 최근 {recent.length}건</span>
           </summary>
           <div className="mt-2 flex items-center justify-between gap-2 text-xs text-subtle">
             <span>이 브라우저에 최근 60건까지 보관해요.</span>
             <button
               type="button"
-              className="rounded-lg border border-border bg-field px-2.5 py-1 font-bold text-foreground"
+              className="rounded-lg border border-control bg-field px-2.5 py-1 font-bold text-foreground"
               aria-pressed={todayOnly}
               onClick={() => setTodayOnly((v) => !v)}
             >
@@ -168,7 +174,8 @@ const subscribeNoop = () => () => {};
 const getFullscreenSupport = () => Boolean(document.fullscreenEnabled);
 const getFullscreenSupportServer = () => false;
 
-export function GameTools({ game, children }: { game: string; children: React.ReactNode }) {
+export function GameTools({ children }: { children: React.ReactNode }) {
+  const game = usePathname().split("/").filter(Boolean).at(-1) ?? "";
   const favs = useStore(favorites);
   const [focus, setFocus] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -186,46 +193,66 @@ export function GameTools({ game, children }: { game: string; children: React.Re
       if (document.fullscreenElement) {
         await document.exitFullscreen();
       } else {
-        setFocus(true);
         await document.documentElement.requestFullscreen();
+        setFocus(true);
       }
     } catch {
       toast.error("이 브라우저에서는 전체 화면을 지원하지 않아요.");
     }
   }
 
-  return (
-    <div data-game={game} className={"game-shell " + (focus ? "focus-play" : "")}>
-      <div className="play-actions mb-3">
+  const actions = (
+    <>
+      <button
+        type="button"
+        aria-pressed={focus}
+        onClick={() => {
+          cue("tap");
+          setFocus(!focus);
+          window.scrollTo(0, 0);
+        }}
+      >
+        {focus ? "↙ 집중 종료" : "⛶ 집중 모드"}
+      </button>
+      {canFullscreen && (
+        <button type="button" aria-pressed={isFullscreen} onClick={toggleFullscreen}>
+          {isFullscreen ? "↙ 전체 화면 종료" : "🖥 전체 화면"}
+        </button>
+      )}
+      {!focus && (
         <button
           type="button"
-          aria-pressed={focus}
+          aria-pressed={marked}
           onClick={() => {
             cue("tap");
-            setFocus(!focus);
-            window.scrollTo(0, 0);
+            favorites.set(marked ? favs.filter((g) => g !== game) : [...favs, game]);
           }}
         >
-          {focus ? "↙ 집중 종료" : "⛶ 집중 모드"}
+          {marked ? "★ 즐겨찾기" : "☆ 즐겨찾기"}
         </button>
-        {canFullscreen && (
-          <button type="button" aria-pressed={isFullscreen} onClick={toggleFullscreen}>
-            {isFullscreen ? "↙ 전체 화면 종료" : "🖥 전체 화면"}
+      )}
+    </>
+  );
+
+  return (
+    <div data-game={game} className={"game-shell game-page " + (focus ? "focus-play" : "")}>
+      <div className="game-tools flex items-center gap-1.5">
+        <div className="contents md:hidden">
+          <ThemeMenu compact />
+          <SoundButton compact />
+          <button type="button" popoverTarget="extra-tools" aria-label="게임 메뉴" className="grid size-11 place-items-center rounded-lg border border-control bg-card">
+            <Ellipsis size={21}/>
           </button>
-        )}
-        {!focus && (
-          <button
-            type="button"
-            aria-pressed={marked}
-            onClick={() => {
-              cue("tap");
-              favorites.set(marked ? favs.filter((g) => g !== game) : [...favs, game]);
-            }}
-          >
-            {marked ? "★ 즐겨찾기" : "☆ 즐겨찾기"}
-          </button>
-        )}
-        <SoundButton />
+        </div>
+        <div className="play-actions hidden! md:flex!">
+          {actions}
+          <SoundButton />
+        </div>
+      </div>
+      <div popover="auto" id="extra-tools" className="rounded-2xl border border-control bg-popover p-3 text-popover-foreground shadow-xl"
+        onClick={(e) => { if ((e.target as Element).closest("button")) e.currentTarget.hidePopover(); }}>
+        <p className="mb-3 text-sm font-bold">{GAMES.find(g => g.slug === game)?.summary}</p>
+        <div className="play-actions">{actions}</div>
       </div>
       {children}
     </div>

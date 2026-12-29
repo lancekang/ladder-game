@@ -1,9 +1,9 @@
 "use client";
-import {useReport, cue, copyText} from "@/lib/play";
+import {useReport, cue} from "@/lib/play";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { GameLayout, FieldLabel, Hint, Panel, Stage, StageHeader, StageOverlay, StatusLine } from "@/components/game-layout";
+import { ActionBar, CopyResult, GameLayout, FieldLabel, Hint, Panel, Stage, StageHeader, StageOverlay, StatusLine, showBoard } from "@/components/game-layout";
 import { RosterBox } from "@/components/roster-box";
 import { cn } from "@/lib/utils";
 import { colorAt, mascotAt } from "@/lib/constants";
@@ -134,6 +134,7 @@ export default function LadderGame() {
   const mountedRef = useRef(true);
   const revealedRef = useRef(new Set<number>());
   const resolvers = useRef(new Map<number, () => void>());
+  const boardRef = useRef<HTMLDivElement>(null);
   const outcomeRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
@@ -212,6 +213,7 @@ export default function LadderGame() {
   async function revealAll() {
     if (!ladder || busyRef.current || dirty) return;
     lock(true);
+    showBoard(boardRef.current);
     for (let i = 0; i < ladder.names.length; i++) {
       if (!mountedRef.current) return;
       await reveal(i, true);
@@ -232,6 +234,7 @@ export default function LadderGame() {
   const ownerOf = new Map(reveals.map((r) => [r.end, r.i]));
   const revealedSet = new Set(reveals.map((r) => r.i));
   const allRevealed = Boolean(ladder && n > 0 && reveals.length === n && !busy && !dirty);
+  const needsNew = !ladder || dirty || allRevealed;
   const summaryText =
     ladder && allRevealed
       ? ladder.names.map((name, k) => `${name} → ${ladder.prizes[trace(k, ladder.rows).end]}`).join(" · ")
@@ -244,6 +247,12 @@ export default function LadderGame() {
           step="01 / 준비하기"
           title="오늘의 플레이어"
           summary={`참가자 ${mode === "host" ? ladder?.names.length ?? rosterCount : rosterCount}명 · ${PRIZE_MODES.find((p) => p.mode === mode)?.label.slice(2)}`}
+          resetDisabled={busy}
+          onReset={() => {
+            setMode("winner");
+            setCustomText(DEFAULT_CUSTOM);
+            rebuild(undefined, "winner", DEFAULT_CUSTOM);
+          }}
         >
           <RosterBox disabled={busy} onMessage={say} onChange={(names) => rebuild(names)} />
 
@@ -282,7 +291,7 @@ export default function LadderGame() {
                   setDirty(true);
                   say("결과 입력이 바뀌었어요. 새 사다리 만들기를 눌러 적용해 주세요.");
                 }}
-                className="h-[93px] w-full resize-y rounded-[11px] border-[1.5px] border-border bg-field p-3 leading-relaxed text-foreground md:h-[123px]"
+                className="h-[93px] w-full resize-y rounded-lg border-[1.5px] border-border bg-field p-3 leading-relaxed text-foreground md:h-[123px]"
               />
             </>
           )}
@@ -293,41 +302,17 @@ export default function LadderGame() {
     >
       <Stage>
         <StageHeader
-          step="02 / 운을 확인하기"
-          title="내 말을 눌러 출발!"
-          aside={
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" className="min-h-10 bg-field" disabled={busy} onClick={() => rebuild()}>
-                ↻ 새 사다리
-              </Button>
-              <Button variant="soft" className="min-h-10" disabled={busy || dirty || !ladder} onClick={revealAll}>
-                모두 출발시키기 ↗
-              </Button>
-            </div>
-          }
+          title={allRevealed ? "🎉 모든 결과 공개!" : busy ? "사다리 타는 중…" : "내 말을 눌러 출발!"}
+          aside={allRevealed ? <CopyResult text={summaryText}/> : undefined}
         />
 
         {ladder && (
-          <div className="dot-grid relative mt-[22px] overflow-x-auto rounded-2xl border border-border bg-well">
+          <div ref={boardRef} className="dot-grid relative mt-3 scroll-mt-4 scroll-mb-3 overflow-x-auto rounded-2xl border border-border bg-well">
             {dirty && (
               <StageOverlay
                 title="결과 입력이 바뀌었어요"
                 description="새 사다리를 만들어 바뀐 결과를 적용해 주세요."
-              >
-                <Button variant="cta" className="min-h-11 px-5" disabled={busy} onClick={() => rebuild()}>
-                  ↻ 새 사다리 만들기
-                </Button>
-              </StageOverlay>
-            )}
-            {allRevealed && (
-              <StageOverlay title="🎉 모든 결과 공개!" description={summaryText}>
-                <Button variant="cta" className="min-h-11 px-5" onClick={() => rebuild()}>
-                  ↻ 새 사다리 만들기
-                </Button>
-                <Button variant="soft" className="min-h-11 px-4" onClick={() => copyText(summaryText)}>
-                  결과 복사
-                </Button>
-              </StageOverlay>
+              />
             )}
             <div
               className="min-w-[calc(var(--n)*58px)] px-1 py-[18px] md:min-w-[max(460px,calc(var(--n)*85px))] md:px-2"
@@ -346,7 +331,7 @@ export default function LadderGame() {
                     <span
                       aria-hidden
                       className={cn(
-                        "glass-piece mx-auto mb-2 flex size-10 items-center justify-center rounded-xl border-2 border-(--player) bg-field text-2xl md:size-12 md:rounded-2xl md:text-[28px] shadow-[0_4px_0_var(--player)] transition-transform group-hover:scale-110 group-hover:rotate-0",
+                        "glass-piece mx-auto mb-2 flex size-10 items-center justify-center rounded-lg border-2 border-(--player) bg-field text-2xl md:size-12 md:rounded-2xl md:text-[28px] shadow-[0_4px_0_var(--player)] transition-transform group-hover:scale-110 group-hover:rotate-0",
                         i % 2 ? "rotate-[4deg]" : "-rotate-[4deg]",
                         revealedSet.has(i) && "bg-success-soft",
                       )}
@@ -363,7 +348,7 @@ export default function LadderGame() {
                 preserveAspectRatio="none"
                 role="img"
                 aria-label="참가자와 결과를 연결하는 사다리"
-                className="ladder-rails block h-[300px] w-full overflow-visible md:h-[330px]"
+                className="ladder-rails block h-[clamp(180px,calc(100svh-514px),300px)] w-full overflow-visible md:h-[330px]"
               >
                 {ladder.names.map((_, i) => (
                   <line key={`v${i}`} x1={x(i)} y1={0} x2={x(i)} y2={BOTTOM_Y} stroke="var(--color-well-line)" strokeWidth={3} strokeLinecap="round" />
@@ -398,7 +383,7 @@ export default function LadderGame() {
                         outcomeRefs.current[j] = el;
                       }}
                       className={cn(
-                        "mx-0.5 flex min-h-[57px] min-w-0 items-center justify-center rounded-xl px-0.5 py-2.5 md:mx-1 md:px-1 break-words whitespace-pre-wrap",
+                        "mx-0.5 flex min-h-[57px] min-w-0 items-center justify-center rounded-lg px-0.5 py-2.5 md:mx-1 md:px-1 break-words whitespace-pre-wrap",
                         opened
                           ? "border-2 border-(--player) bg-field text-[13px] font-bold text-foreground shadow-[0_3px_0_var(--player)]"
                           : "border-[1.5px] border-dashed border-primary-line bg-primary-soft text-2xl text-primary-ink shadow-[0_3px_0_var(--color-primary-line)]",
@@ -415,6 +400,15 @@ export default function LadderGame() {
           </div>
         )}
 
+        <ActionBar
+          lockKey={needsNew ? "new" : "play"}
+          left={needsNew ? {label: allRevealed ? "공개 완료" : "설정 변경", hint: true} : { label: "↻ 다시 섞기", disabled: busy, onClick: () => rebuild() }}
+          main={
+            needsNew
+              ? { label: "↻ 새 사다리 만들기", disabled: busy, onClick: () => rebuild() }
+              : { label: busy ? "사다리 타는 중…" : "모두 출발시키기 ↗", disabled: busy, onClick: revealAll }
+          }
+        />
         <StatusLine text={status.text} error={status.error} />
 
         {ladder && reveals.length > 0 && (
@@ -422,7 +416,7 @@ export default function LadderGame() {
             {reveals.map((r) => (
               <div
                 key={r.i}
-                className="rounded-xl border-l-4 bg-well p-3.5 text-xs break-words"
+                className="rounded-lg border-l-4 bg-well p-3.5 text-xs break-words"
                 style={{ borderColor: colorAt(r.i) }}
               >
                 {ladder.names[r.i]} →<strong className="mt-1.5 block text-[15px]">{ladder.prizes[r.end]}</strong>

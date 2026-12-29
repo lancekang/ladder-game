@@ -10,7 +10,7 @@ const buttonVariants = cva(
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/80",
         outline:
-          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border-control bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-control dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
@@ -21,8 +21,8 @@ const buttonVariants = cva(
         // Project role variants (see globals.css). One cta per screen; soft for secondary actions.
         cta: "border-2 border-ink bg-accent font-bold text-accent-foreground shadow-[0_4px_0_var(--color-ink-shadow)] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none",
         soft: "border-[1.5px] border-ink bg-secondary font-bold text-secondary-foreground shadow-[0_3px_0_var(--color-ink-shadow)] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none",
-        chip: "rounded-full border-[1.5px] border-primary-line bg-field font-bold text-foreground hover:bg-primary-soft aria-pressed:border-ink aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:shadow-[0_2px_0_var(--color-ink-shadow)]",
-        danger: "border border-danger-line bg-danger-soft font-bold text-danger hover:brightness-95",
+        chip: "rounded-lg border-[1.5px] border-control bg-field font-bold text-foreground hover:bg-primary-soft aria-pressed:border-ink aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:shadow-[0_2px_0_var(--color-ink-shadow)]",
+        danger: "border border-danger bg-danger-soft font-bold text-danger hover:brightness-95",
       },
       size: {
         default:

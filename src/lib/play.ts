@@ -1,6 +1,6 @@
 "use client";
 
-import {createContext,useCallback,useContext} from "react";
+import {createContext,useCallback,useContext,useState} from "react";
 import {createLocalStore} from "./local-store";
 import {GAMES} from "./content";
 import {toast} from "sonner";
@@ -39,9 +39,25 @@ export async function copyText(text:string){
  catch{window.prompt("직접 복사해 주세요.",text)}
 }
 
-export type Match={players:string[];player:string;submit:(r:Report)=>void};
+export type Match={
+ players:string[];
+ player:string;
+ submit:(r:Report)=>void;
+ /** Set once this attempt is recorded: the action bar then offers these instead of the game's own buttons. */
+ next?:{label:string;go:()=>void;redo:()=>void};
+ /** Options of the current event, shared by every participant. */
+ options:Record<string,unknown>;
+ setOption:(key:string,value:unknown)=>void;
+ optionsLocked:boolean;
+};
 export const MatchContext=createContext<Match|null>(null);
 export const useMatch=()=>useContext(MatchContext);
+/** A game option: local on the game page, shared and saved with the event in the mini-olympics. */
+export function useGameOption<T>(key:string,initial:T):[T,(value:T)=>void]{
+ const match=useMatch();
+ const [local,setLocal]=useState(initial);
+ return match?[(match.options[key] as T|undefined)??initial,value=>match.setOption(key,value)]:[local,setLocal];
+}
 export function logRound(report:Report){
  historyStore.update(old=>[report,...old].slice(0,60));
 }

@@ -23,17 +23,17 @@ function Swatch({ colors }: { colors: readonly string[] }) {
 }
 
 /** Header control for switching between the color themes. */
-export function ThemeMenu() {
+export function ThemeMenu({compact = false}: {compact?: boolean}) {
   const theme = useTheme();
   const current = THEMES.find((t) => t.id === theme) ?? THEMES[0];
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`테마 바꾸기 (현재 ${current.label})`}
-        className="inline-flex min-h-10 items-center gap-2 rounded-xl border-2 border-ink bg-card px-2.5 text-sm font-bold text-foreground transition-transform hover:-translate-y-0.5 data-[state=open]:bg-primary-soft"
+        className={compact ? "grid size-11 place-items-center rounded-lg border border-control bg-card" : "inline-flex min-h-10 items-center gap-2 rounded-lg border-2 border-ink bg-card px-2.5 text-sm font-bold text-foreground transition-transform hover:-translate-y-0.5 data-[state=open]:bg-primary-soft"}
       >
         <PaletteIcon className="size-4" aria-hidden />
-        <Swatch colors={current.swatch} />
+        {!compact && <Swatch colors={current.swatch} />}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-64">
         <DropdownMenuLabel className="text-xs text-subtle">테마</DropdownMenuLabel>

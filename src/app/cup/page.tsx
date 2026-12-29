@@ -1,15 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { ThemeMenu } from "@/components/theme-menu";
 import { useEffect, useRef, useState } from "react";
 import { Attendance, SoundButton } from "@/components/play-tools";
+import { ActionBar, HandoffLock, ACTION_GUARD_MS } from "@/components/game-layout";
+import { LiveBoard } from "@/components/live-board";
 import { celebrate, flashScreen } from "@/lib/celebrate";
 import { RaceGame, PassGame, DiceGame, TargetGame, TimingGame } from "@/components/games/loaders";
 import {createLocalStore,useStore} from "@/lib/local-store";
 import {contentBySlug} from "@/lib/content";
 import {useRoster} from "@/lib/roster";
 import {shuffled} from "@/lib/random";
-import {copyText,cupGames,MatchContext,logRound,cue,type Mark,type Report} from "@/lib/play";
+import {copyText,cupGames,describe,MatchContext,logRound,cue,type Mark,type Report} from "@/lib/play";
 
 type Cup={
  players:string[];
@@ -20,6 +24,8 @@ type Cup={
  recap:string;
  tie:string[];
  finished:boolean;
+ /** Options of the event in progress. */
+ options?:Record<string,unknown>;
 };
 const cupStore = createLocalStore<Cup | null>(
   "lucky-cup-v1",
@@ -35,7 +41,8 @@ const cupStore = createLocalStore<Cup | null>(
       Array.isArray(data.rounds) &&
       Array.isArray(data.current) &&
       Array.isArray(data.tie)
-      ? data
+      // Older versions wrote a recap after every individual turn.
+      ? { ...data, recap: data.current.length ? "" : data.recap ?? "" }
       : null;
   },
   () => null,
@@ -57,6 +64,51 @@ function title(slug:string){
  const g=contentBySlug(slug);
  return g.emoji+" "+g.title;
 }
+
+function RoundResults({cup}: {cup: Cup}) {
+ const round = cup.rounds.at(-1)!;
+ const game = cup.schedule[cup.rounds.length - 1];
+ const unit = game === "race" ? "초" : game === "reaction" ? "ms" : "점";
+ const winners = round.filter(m => m.value === round[0].value);
+ return <section className="space-y-2">
+   <h2 className="score-arrival rounded-2xl bg-accent p-4 text-center text-xl font-black text-accent-foreground">
+     🏅 {winners.map(m => m.name).join(" · ")} {winners.length > 1 ? "공동 " : ""}1위
+   </h2>
+   {game === "race" && <p className="text-center text-sm font-bold">{cup.recap.split(" · ")[0]}</p>}
+   <div className="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 gap-y-2 px-1 text-sm tabular-nums sm:gap-x-8">
+     <b>종목 순위</b><b className="text-right">기록</b><b>획득 승점</b>
+     {round.map(m => {
+       const earned = points(round, m.name);
+       const rank = round.length - earned + 1;
+       return <div key={m.name} className="col-span-full grid grid-cols-subgrid items-center border-t border-border pt-2">
+         <b>{rank}위　{m.name}</b>
+         <span className="text-right font-semibold">{m.value.toLocaleString("ko-KR", {maximumFractionDigits: 3})}{unit}</span>
+         <strong className="rounded-sm bg-secondary py-1 text-center text-secondary-foreground">+{earned}</strong>
+       </div>;
+     })}
+   </div>
+ </section>;
+}
+
+function Standings({cup, rows, movement = false}: {cup: Cup; rows: Mark[]; movement?: boolean}) {
+ const previous = movement && cup.rounds.length > 1
+   ? standings({...cup, rounds: cup.rounds.slice(0, -1)}) : [];
+ return <ol className="space-y-1.5 text-sm tabular-nums" aria-label="종합 순위">
+   {rows.map((m,i) => {
+     const rank = cup.finished ? i+1 : rows.findIndex(x => x.value === m.value)+1;
+     const old = previous.find(x => x.name === m.name);
+     const delta = old ? previous.findIndex(x => x.value === old.value)+1-rank : 0;
+     return <li key={m.name} className="flex items-center gap-2 rounded-lg bg-well px-3 py-2">
+       <b className="flex-1">{cup.finished && i<3 ? ["🥇","🥈","🥉"][i] : rank+"위"}　{m.name}</b>
+       {old && <span className="font-bold text-subtle" aria-label={delta ? Math.abs(delta)+"계단 "+(delta>0?"상승":"하락") : "변동 없음"}>
+         {delta ? (delta>0?"▲":"▼")+Math.abs(delta) : "–"}
+       </span>}
+       {cup.tie.length>0 && <span className="text-xs text-subtle">추첨 {cup.tie.length-cup.tie.indexOf(m.name)}</span>}
+       <strong className="min-w-10 text-right text-base">{m.value}점</strong>
+     </li>;
+   })}
+ </ol>;
+}
 function Contest({slug}:{slug:string}){
  switch(slug){
  case "race":return <RaceGame/>;
@@ -67,51 +119,117 @@ function Contest({slug}:{slug:string}){
  }
 }
 
+const DEFAULT_SCHEDULE=["race","reaction","dice"];
+const INDIVIDUAL=["timing","dice","target"];
+
+function CupHeader({onEnd}: {onEnd?: () => void}) {
+ return <div className="flex min-h-11 items-center gap-1.5">
+   <Link href="/" className="grid size-11 place-items-center rounded-lg border border-control bg-card md:hidden" aria-label="홈으로"><ArrowLeft size={20}/></Link>
+   <h1 className="mr-auto text-base font-black md:text-2xl">🏆 미니 올림픽</h1>
+   <div className="contents md:hidden"><ThemeMenu compact/></div>
+   <SoundButton compact/>
+   {onEnd && <button className="min-h-11 rounded-lg border border-control bg-field px-3 text-xs font-bold" onClick={onEnd}>대회 중단</button>}
+ </div>
+}
+
+function moveTo(element: HTMLElement | null) {
+ element?.focus({preventScroll:true});
+ element?.scrollIntoView({block:"start"});
+}
+
 export default function CupPage(){
  const players=useRoster();
  const cup=useStore(cupStore);
- const [schedule,choose]=useState(["race","reaction","dice"]);
+ const [schedule,choose]=useState(DEFAULT_SCHEDULE);
  const [first,select]=useState(false);
  const [automatic,auto]=useState(0);
+ /** The cup as it was before the attempt whose result is still on screen. */
+ const [shown,show]=useState<Cup|null>(null);
+ const [attempt,retry]=useState(0);
+ const [handoff, setHandoff] = useState(false);
+ useEffect(() => {
+   if (!handoff) return;
+   const timer = window.setTimeout(() => setHandoff(false), ACTION_GUARD_MS);
+   return () => window.clearTimeout(timer);
+ }, [handoff]);
+ const turnRef=useRef<HTMLDivElement>(null);
+ const boardRef=useRef<HTMLDivElement>(null);
  const ceremonyRef=useRef<HTMLDivElement>(null);
  const ceremonyTimerRef=useRef<number|null>(null);
  useEffect(()=>()=>{if(ceremonyTimerRef.current!==null)window.clearTimeout(ceremonyTimerRef.current);},[]);
  function save(next:Cup|null){
+   setHandoff(true);
    cupStore.set(next);
    window.scrollTo(0,0);
  }
  function start(){
+   show(null);
    const order=automatic?shuffled(cupGames).slice(0,automatic):schedule;
    save({players:shuffled(players),schedule:order,rounds:[],current:[],hostFirst:first,recap:"",tie:[],finished:false});
    cue("count");
  }
- if(!cup)return <div className="ink-box mx-auto max-w-3xl space-y-5 rounded-3xl p-5">
-  <h1 className="text-2xl font-black">🏆 미니 올림픽</h1>
-  <p>한 기기를 돌려 가며 종목별 승점을 모으세요. 1위는 참가자 수만큼, 다음 순위부터 1점씩 줄어들어요. 공동 순위는 같은 승점을 받아요.</p>
+ if(!cup)return <HandoffLock value={handoff}><div className="cup-page space-y-3">
+  <CupHeader/>
   <Attendance/>
-  <div className="play-actions">{[3,5,0].map(n=><button key={n} aria-pressed={automatic===n} onClick={()=>auto(n)}>{n?n+"종목 랜덤":"직접 선택"}</button>)}</div>
-  {!automatic&&<div className="play-actions">{cupGames.map(id=><button key={id} aria-pressed={schedule.includes(id)} onClick={()=>choose(schedule.includes(id)?schedule.filter(s=>s!==id):[...schedule,id])}>{schedule.includes(id)?(schedule.indexOf(id)+1)+". ":""}{title(id)}</button>)}</div>}
-  <p className="text-sm">종합 동점은 번호 추첨으로 결정해요. 호스트는 결과에만 표시하고 당번표는 변경하지 않아요.</p>
-  <div className="play-actions">{[false,true].map(v=><button key={String(v)} aria-pressed={first===v} onClick={()=>select(v)}>{v?"우승자가 호스트":"꼴찌가 호스트"}</button>)}</div>
-  <button className="w-full rounded-xl bg-primary p-4 font-bold text-primary-foreground disabled:opacity-50" disabled={!automatic&&schedule.length<2} onClick={start}>
-  {!automatic&&schedule.length<2?"2종목 이상 선택하세요":players.length+"명 · "+(automatic||schedule.length)+"종목 시작"}</button>
-  <SoundButton/>
- </div>;
+  <div className="ink-box space-y-4 rounded-2xl p-4">
+   <section className="space-y-2">
+    <h2 className="font-black">경기 종목</h2>
+    <div className="play-actions cup-choice">{[0,3,5].map(n=><button key={n} aria-pressed={automatic===n} onClick={()=>auto(n)}>{n?n+"종목 랜덤":"직접 선택"}</button>)}</div>
+    {!automatic&&<>
+     <p className="text-xs text-subtle">두 종목 이상 고르세요. 선택한 순서대로 진행해요.</p>
+     <div className="play-actions cup-events">{cupGames.map(id=><button key={id} aria-pressed={schedule.includes(id)} onClick={()=>choose(schedule.includes(id)?schedule.filter(s=>s!==id):[...schedule,id])}>{schedule.includes(id)?(schedule.indexOf(id)+1)+". ":""}{title(id)}</button>)}</div>
+    </>}
+   </section>
+   <section className="space-y-2">
+    <h2 className="font-black">오늘의 호스트</h2>
+    <div className="play-actions cup-choice">{[false,true].map(v=><button key={String(v)} aria-pressed={first===v} onClick={()=>select(v)}>{v?"종합 우승자":"종합 꼴찌"}</button>)}</div>
+    <p className="text-xs text-subtle">당번표는 바뀌지 않아요. 종합 동점은 추첨으로 정해요.</p>
+   </section>
+  </div>
+  <details className="play-details"><summary>승점 계산 방법</summary>
+   <p>1위는 참가자 수만큼 승점을 받아요. 순위가 한 단계 내려갈 때마다 1점씩 줄고 공동 순위는 같은 승점을 받아요.</p>
+  </details>
+  <ActionBar lockKey="setup"
+   left={{label:"↺ 옵션 초기화",onClick:()=>{choose(DEFAULT_SCHEDULE);auto(0);select(false)}}}
+   main={{label:!automatic&&schedule.length<2?"2종목 이상 선택하세요":players.length+"명 · "+(automatic||schedule.length)+"종목 시작",disabled:!automatic&&schedule.length<2,onClick:start}}/>
+ </div></HandoffLock>;
 
  const c=cup;
- const index=c.rounds.length;
- const slug=c.schedule[index];
+ // While a result is on screen the game stays mounted, so the event shown is still the previous one.
+ const view=shown??c;
+ const index=view.rounds.length;
+ const slug=view.schedule[index];
  const ranking=standings(c);
  const tied=ranking.some((m,i)=>m.value===ranking[i-1]?.value);
- const individual=["timing","dice","target"].includes(slug);
- const player=c.players[c.current.length];
+ const individual=INDIVIDUAL.includes(slug);
+ const player=view.players[view.current.length];
+ const ranked=!shown&&(c.recap!==""||c.finished);
+ const eventMarks=shown&&c.rounds.length>index?c.rounds[index]:c.current;
+ const leader = Math.max(0, ...eventMarks.map(m => m.value));
+ const last = shown && eventMarks.find(m => m.name === player);
+ const place = last && 1 + eventMarks.filter(m => m.value > last.value).length;
+ const shared = last && eventMarks.filter(m => m.value === last.value).length > 1;
+ function returnToGame(){
+   if(window.matchMedia("(max-width: 1023px)").matches) moveTo(turnRef.current);
+ }
  function submit(report:Report){
-   if(cupStore.get()!==c||report.game!==slug||c.recap)return;
+   if(shown||cupStore.get()!==c||report.game!==slug||c.recap)return;
    const marks=individual?[...c.current,...report.marks]:report.marks;
    const complete=marks.length===c.players.length;
    if(individual&&complete)marks.sort((a,b)=>b.value-a.value);
-   save({...c,current:complete?[]:marks,rounds:complete?[...c.rounds,marks]:c.rounds,recap:report.summary});
+   show(c);
+   cupStore.set({...c,current:complete?[]:marks,rounds:complete?[...c.rounds,marks]:c.rounds,
+    recap:complete?(individual?describe(marks,"점"):report.summary):"",options:complete?{}:c.options});
  }
+ const next=shown?{
+   label:c.recap?"종목 순위 보기 →":"다음: "+c.players[c.current.length]+" 님 →",
+   go:()=>{setHandoff(true);show(null);if(c.recap)window.scrollTo(0,0);else returnToGame()},
+   redo:()=>{
+     if(!confirm(individual?player+" 님의 방금 기록을 지우고 다시 도전할까요?":"이 종목의 기록을 지우고 모두 다시 할까요?"))return;
+     setHandoff(true);cupStore.set(shown);show(null);retry(n=>n+1);returnToGame();
+   },
+ }:undefined;
+ const setOption=(key:string,value:unknown)=>cupStore.update(old=>old&&{...old,options:{...old.options,[key]:value}});
  function finish(){
    const next={...c,finished:true,tie:tied?shuffled(c.players):[]};
    save(next);
@@ -121,16 +239,19 @@ export default function CupPage(){
    if(ceremonyTimerRef.current!==null)window.clearTimeout(ceremonyTimerRef.current);
    ceremonyTimerRef.current=window.setTimeout(()=>{ceremonyTimerRef.current=null;celebrate(ceremonyRef.current,"fireworks");},120);
  }
- return <div className="mx-auto max-w-4xl space-y-4">
-   <div className="play-actions"><Link href="/">← 홈 · 자동 저장</Link><SoundButton/>
-     <button onClick={()=>{if(c.finished||confirm("이번 대회를 중단하고 처음부터 시작할까요?"))save(null)}}>{c.finished?"새 대회":"대회 중단"}</button></div>
-   <h1 className="text-xl font-black">🏆 미니 올림픽 · {c.finished?"최종 결과":c.recap?"경기 결과":(index+1)+"/"+c.schedule.length+" "+title(slug)}</h1>
-   {c.recap||c.finished?<div ref={ceremonyRef} className={"ink-box space-y-4 rounded-3xl p-5 "+(c.finished?"ceremony-glow":"")}>
+ return <HandoffLock value={handoff}><div className="cup-page space-y-3 [overflow-wrap:anywhere]">
+   <CupHeader onEnd={c.finished ? undefined : ()=>{if(confirm("저장된 대회 기록을 지우고 처음부터 시작할까요?")){show(null);save(null)}}}/>
+   <div className="flex items-center justify-between gap-3">
+     <h2 className="text-lg font-black sm:text-xl">{c.finished?"최종 결과":ranked?title(c.schedule[index-1])+" 결과":title(slug)}</h2>
+     <span className="shrink-0 rounded-sm bg-secondary px-3 py-1 text-sm font-bold text-secondary-foreground">{ranked?index:index+1} / {c.schedule.length} 종목</span>
+   </div>
+   <div className="flex gap-1" aria-hidden>{c.schedule.map((game,i)=><span key={game+i} className={"h-1 flex-1 rounded-full "+(i<index || (!ranked&&i===index)?"bg-primary":"bg-foreground/15")}/>)}</div>
+   {ranked?<div ref={ceremonyRef} className={"ink-box grid gap-x-8 gap-y-5 rounded-2xl p-4 md:grid-cols-2 md:p-6 "+(c.finished?"ceremony-glow":"")}>
      {c.finished?<div className="score-arrival space-y-4 text-center">
        <div>
          <div className="text-4xl">🏆</div>
          <h2 className="mt-1 text-2xl font-black">{ranking[0].name} 우승!</h2>
-         <p className="mt-2 inline-block rounded-full bg-accent px-4 py-1.5 text-sm font-black text-accent-foreground">
+         <p className="mt-2 inline-block rounded-lg bg-accent px-4 py-1.5 text-sm font-black text-accent-foreground">
            ☕ 오늘의 호스트 당번 · {ranking[c.hostFirst?0:ranking.length-1].name}
          </p>
          {tied&&<p className="mt-2 text-xs text-subtle">동점자끼리는 추첨 번호가 큰 순서로 결정했어요.</p>}
@@ -142,29 +263,46 @@ export default function CupPage(){
            return <li key={m.name} className={"flex min-w-0 flex-1 flex-col items-center gap-1 "+order}>
              <span className="text-2xl" aria-hidden>{["🥇","🥈","🥉"][i]}</span>
              <b className="w-full truncate text-sm font-black">{m.name}</b>
-             <div className={"flex w-full flex-col items-center justify-center rounded-t-xl border-2 text-xs font-black "+height}>
+             <div className={"flex w-full flex-col items-center justify-center rounded-t-lg border-2 text-xs font-black "+height}>
                <span>{i+1}위</span>
                <span className="tabular-nums">{m.value}점</span>
              </div>
            </li>
          })}
        </ol>
-     </div>:<p className="font-bold">{c.recap}</p>}
-     <h2 className="font-bold">종합 순위 · {index}종목 완료</h2>
-     {ranking.map((m,i)=><div key={m.name} className="flex justify-between gap-2 rounded-xl bg-well p-3">
-       <b>{c.finished?(["🥇","🥈","🥉"][i]??i+1+"위"):ranking.findIndex(x=>x.value===m.value)+1+"위"} {m.name}</b>
-       <span>{c.tie.length>0&&"추첨 "+(c.tie.length-c.tie.indexOf(m.name))+" · "}{m.value}점</span>
-     </div>)}
-     <div className="play-actions">{c.finished?<button onClick={()=>copyText(result(c))}>결과 복사</button>:slug?<button aria-pressed onClick={()=>save({...c,recap:""})}>다음 · {individual?player+" 님 ":""}{title(slug)} →</button>:<button aria-pressed onClick={finish}>{tied?"동점자 번호 추첨 및 시상":"최종 시상식"}</button>}</div>
+     </div>:<RoundResults cup={c}/>}
+     <section className="space-y-3 border-border max-md:border-t max-md:pt-4">
+       <h2 className="text-lg font-black">🏆 종합 순위 · {index}종목 완료</h2>
+       <Standings cup={c} rows={ranking} movement={!c.finished}/>
+     </section>
+     {c.finished
+      ?<ActionBar lockKey="finished" left={{label:"결과 복사",onClick:()=>copyText(result(c))}} main={{label:"🏆 새 대회",onClick:()=>save(null)}}/>
+      :<ActionBar lockKey={"ranking"+index} left={{label:"순위 복사",onClick:()=>copyText("🏆 "+index+"종목까지 · "+ranking.map(m=>ranking.findIndex(x=>x.value===m.value)+1+"위 "+m.name+" "+m.value+"점").join(" / "))}} main={slug?{label:"다음 종목: "+title(slug)+" →",onClick:()=>save({...c,recap:""})}:{label:tied?"동점자 번호 추첨 및 시상":"최종 시상식",onClick:finish}}/>}
    </div>:<>
-     {individual&&<p className="rounded-xl bg-accent p-3 text-center font-bold text-accent-foreground">{player} 님 차례 · {c.current.length+1}/{c.players.length}</p>}
-     <MatchContext.Provider value={{player,players:c.players,submit}}>
-       <div className="game-shell" data-game={slug}><Contest slug={slug}/></div>
+     {individual&&<div ref={turnRef} tabIndex={-1} aria-label="현재 차례" className="flex scroll-mt-2 items-center justify-between gap-1 rounded-lg bg-accent px-3 py-2 text-center font-bold text-accent-foreground">
+       <p role="status" className="flex-1 text-sm sm:text-base">{player} 님 {shown?"완료":"차례"} · {view.current.length+1}/{c.players.length}
+         {eventMarks.length>0 && <span className="block text-xs lg:hidden">{place ? "이번 기록 "+(shared?"공동 ":"")+place+"위 · " : ""}선두 {leader.toLocaleString()}점</span>}
+       </p>
+       <button type="button" className="min-h-11 shrink-0 rounded-lg border border-current px-3 text-xs lg:hidden"
+         onClick={()=>moveTo(boardRef.current)}>순위 보기 ↓</button>
+     </div>}
+     <div className={individual?"grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]":""}>
+     <MatchContext.Provider value={{player,players:c.players,submit,next,options:view.options??{},setOption,optionsLocked:Boolean(shown)||c.current.length>0}}>
+       <div className="game-shell min-w-0" data-game={slug}><Contest key={index+"-"+view.current.length+"-"+attempt} slug={slug}/></div>
      </MatchContext.Provider>
+     {individual&&<div ref={boardRef} tabIndex={-1} role="region" aria-label="이번 종목 기록" className="grid min-w-0 scroll-mt-3"><LiveBoard players={c.players} marks={eventMarks} unit="점"
+       active={shown?undefined:player} latest={shown?player:undefined}/>
+       <button type="button" className="mt-2 min-h-11 w-full rounded-lg border border-control bg-field text-sm font-bold lg:hidden" onClick={returnToGame}>게임판으로 ↑</button>
+     </div>}
+     </div>
+     {view.rounds.length>0&&<details className="play-details">
+       <summary>🏆 종합 순위 · {view.rounds.length}종목 완료</summary>
+       <div className="mt-2"><Standings cup={view} rows={standings(view)}/></div>
+     </details>}
    </>}
    <details className="play-details"><summary>종목별 승점</summary>
-    {c.schedule.map((id,i)=><p key={`${id}-${i}`}>{i+1} ROUND · {title(id)} · {c.rounds[i]?.map(m=>m.name+" +"+points(c.rounds[i],m.name)).join(" / ")??(i===index?"진행 중":"대기")}</p>)}
+    {c.schedule.map((id,i)=><p key={`${id}-${i}`}>{i+1}번째 · {title(id)} · {c.rounds[i]?.map(m=>m.name+" +"+points(c.rounds[i],m.name)).join(" / ")??(i===index&&!ranked?"진행 중":"대기")}</p>)}
    </details>
-   <p className="text-xs text-subtle">완료한 도전부터 저장됩니다. 진행 중에 나가면 현재 도전은 다시 시작해요. 대회 기록은 개인·팀 랭킹에 포함되지 않아요.</p>
- </div>
+   <p className="text-xs text-subtle">도전을 마칠 때마다 자동으로 저장됩니다. 진행 중에 나가면 현재 도전은 다시 시작해요. 대회 기록은 개인·팀 랭킹에 포함되지 않아요.</p>
+ </div></HandoffLock>;
 }

@@ -1,10 +1,9 @@
 "use client";
-import {useMatch,useReport,marksFor,describe,cue,copyText} from "@/lib/play";
+import {useMatch,useReport,useGameOption,marksFor,describe,cue} from "@/lib/play";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { GameLayout, Hint, Panel, PhaseBadge, Stage, StageHeader, StatusLine } from "@/components/game-layout";
+import { ActionBar, CopyResult, GameLayout, Hint, Panel, PhaseBadge, Stage, StageHeader, StatusLine, showBoard } from "@/components/game-layout";
 import { RemoveButton, RosterBox } from "@/components/roster-box";
 import { cn } from "@/lib/utils";
 import { ANIMAL_NAMES, MASCOTS, COLORS } from "@/lib/constants";
@@ -134,10 +133,18 @@ function Circuit({
   heat,
   onFinish,
   preview,
-  controls,
+  boardRef,
+  idle,
+  bar,
+  copy,
 }: {
-  controls: React.ReactNode;
+  /** Waiting for an action: shows the course or the podium over the track. */
+  idle: boolean;
+  /** Action bar, placed right under the track. */
+  bar: React.ReactNode;
+  copy?: string;
   preview: boolean;
+  boardRef: React.Ref<HTMLDivElement>;
   racers: Racer[];
   heat: Heat | null;
   onFinish: () => void;
@@ -269,7 +276,7 @@ function Circuit({
         : Math.floor(lead.progress * distance) + " m";
   return (
     <>
-      <div className={styles.stadium}>
+      <div ref={boardRef} className={cn(styles.stadium, "scroll-mt-4 scroll-mb-3")}>
         {heat && heat.plans[0].weather === 1 && <div aria-hidden="true" className="weather-overlay weather-rain" />}
         {heat && heat.plans[0].weather === 2 && <div aria-hidden="true" className="weather-overlay weather-wind" />}
         <svg viewBox="0 0 1000 600" aria-hidden="true" className={styles.track}>
@@ -313,13 +320,13 @@ function Circuit({
             <path key={i} d={`M${580 + i * 42} 81 l-14 15 14 15`} stroke="#fff6" strokeWidth="8" fill="none" />
           ))}
         </svg>
-        {!controls && finalLap && lead.progress > 0.93 && (
+        {!idle && finalLap && lead.progress > 0.93 && (
           <div aria-hidden className={styles.tape} data-broken={lead.progress === 1}>
             <i />
             <i />
           </div>
         )}
-        {!controls && (
+        {!idle && (
           <div className={styles.infield}>
             {!started && (
               <span className={styles.signals} aria-hidden>
@@ -332,7 +339,7 @@ function Circuit({
             <strong className={styles.message}>{commentary || display}</strong>
           </div>
         )}
-        {controls && (
+        {idle && (
           <div className={cn(styles.dim, done && styles.ceremony)}>
             {done && <AwardLights />}
             {done ? (
@@ -369,7 +376,6 @@ function Circuit({
                 {course ? course.name + " · " + distance + "m · " + laps + "바퀴" : "어떤 코스를 달릴까요?"}
               </strong>
             )}
-            {controls}
           </div>
         )}
         {rows.map(({ i, name, animal, action, cue, passed }, index) => {
@@ -412,8 +418,12 @@ function Circuit({
           );
         })}
       </div>
-      <div className="mt-6 flex flex-wrap justify-between gap-2 text-sm font-bold">
-        <h3>{done ? "🏆 결승 순위" : started ? "실시간 순위" : "출전 명단"}</h3>
+      {bar}
+      <div className="mt-4 flex min-h-10 flex-wrap items-center justify-between gap-2 text-sm font-bold">
+        <h3 className="flex items-center gap-1">
+          {done ? "🏆 결승 순위" : started ? "실시간 순위" : "출전 명단"}
+          {done && copy && <CopyResult text={copy} />}
+        </h3>
         <span>
           {done && close
             ? "📸 " + Math.round(gap) + "ms 차이"
@@ -477,7 +487,7 @@ export default function RaceGame() {
  const match=useMatch();
   const today=useRoster();
  const roster=match?.players??today;
-  const [animalMap, setAnimalMap] = useState<Record<string, number>>({});
+  const [animalMap, setAnimalMap] = useGameOption<Record<string, number>>("animals", {});
   const racers = roster.map((name, i) => ({ name, animal: animalMap[name] ?? i % ANIMAL_NAMES.length }));
 
   const [round, setRound] = useState(0);
@@ -488,11 +498,12 @@ export default function RaceGame() {
   const [status, setStatus] = useState({ text: "", error: false });
   const board = useRef<HTMLDivElement>(null);
   const say = (text: string, error = false) => setStatus({ text, error });
-  const resetBoard = () => {
+  const resetBoard = (message = "출전 명단이 바뀌었어요. 다시 추첨해 주세요.") => {
     setHeat(null);
     setPreview(false);
     setDone(false);
-    say("출전 명단이 바뀌었어요. 다시 추첨해 주세요.");
+    setReplay(false);
+    say(message);
   };
   const [replay, setReplay] = useState(false);
   function finish() {
@@ -524,45 +535,77 @@ export default function RaceGame() {
     setRound((n) => n + 1);
     setHeat({ field: racers, course, plans: racePlan(racers, course), reduced: prefersReducedMotion() });
     say("");
-    if (!preview) board.current?.scrollIntoView({ block: "nearest" });
+    if (!preview) showBoard(board.current);
   }
+  const optionsDisabled = busy || Boolean(match?.optionsLocked);
+  const animalSelect = (r: Racer) => (
+    <Select
+      value={String(r.animal)}
+      disabled={optionsDisabled}
+      onValueChange={(v) => {
+        setAnimalMap({ ...animalMap, [r.name]: Number(v) });
+        resetBoard("동물이 바뀌었어요. 다시 추첨해 주세요.");
+      }}
+    >
+      <SelectTrigger className="h-10! w-[118px] bg-field" aria-label={`${r.name} 동물 선택`}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {ANIMAL_NAMES.map((a, j) => (
+          <SelectItem key={a} value={String(j)}>
+            <span>
+              {MASCOTS[j]} {a}
+            </span>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+  const summary =
+    done && heat
+      ? courses[heat.course].name +
+        " · " +
+        describe(
+          marksFor(
+            heat.field.map((r) => r.name),
+            heat.plans.map((p) => p.finish / 1000),
+            true,
+          ),
+          "초",
+        )
+      : undefined;
   return (
     <GameLayout
+      cupOptions={
+        <div className="flex flex-wrap gap-2">
+          {racers.map((r) => (
+            <div key={r.name} className="flex items-center gap-2 text-[13px] font-bold">
+              {animalSelect(r)}
+              {r.name}
+            </div>
+          ))}
+        </div>
+      }
       panel={
         <Panel
           step="01 / 출전 준비"
           title="우리 팀의 동물은?"
-          summary={racers.map((r) => MASCOTS[r.animal] + " " + r.name).join("  ")}
+          summary={`참가자 ${racers.length}명 · 동물 선택`}
+          resetDisabled={busy}
+          onReset={() => {
+            setAnimalMap({});
+            resetBoard("동물 선택을 기본으로 되돌렸어요.");
+          }}
         >
-          <RosterBox disabled={busy} onMessage={say} onChange={resetBoard}>
+          <RosterBox disabled={busy} onMessage={say} onChange={() => resetBoard()}>
             {({ remove, canRemove }) => (
               <div className="mt-4 grid gap-2">
                 {racers.map((r) => (
                   <div
                     key={r.name}
-                    className="flex items-center justify-between gap-1.5 rounded-[10px] border border-border bg-field px-2 py-1.5 text-[13px]"
+                    className="flex items-center justify-between gap-1.5 rounded-lg border border-border bg-field px-2 py-1.5 text-[13px]"
                   >
-                    <Select
-                      value={String(r.animal)}
-                      disabled={busy}
-                      onValueChange={(v) => {
-                        setAnimalMap((m) => ({ ...m, [r.name]: Number(v) }));
-                        resetBoard();
-                      }}
-                    >
-                      <SelectTrigger className="h-9! w-[118px] bg-field" aria-label={`${r.name} 동물 선택`}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {ANIMAL_NAMES.map((a, j) => (
-                          <SelectItem key={a} value={String(j)}>
-                            <span>
-                              {MASCOTS[j]} {a}
-                            </span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    {animalSelect(r)}
                     <span className="min-w-0 flex-1 font-bold break-words">{r.name}</span>
                     <RemoveButton name={r.name} disabled={!canRemove} onClick={() => remove(r.name)} />
                   </div>
@@ -580,56 +623,43 @@ export default function RaceGame() {
       }
     >
       <Stage>
-        <div ref={board}>
+        <div>
           <StageHeader
-            step="02 / 동물 운동회"
             title={heat?["☀️ 맑음","🌧️ 비 · 초반 감속","🌬️ 순풍 · 후반 가속"][heat.plans[0].weather]:"타원 트랙 레이스"}
             aside={<PhaseBadge>{done ? "FINISH" : heat ? courses[heat.course].name : "READY"}</PhaseBadge>}
           />
-          {status.text && <StatusLine text={status.text} error={status.error} />}
           <Circuit
-            controls={
-              !busy && (
-                <div className={styles.controls}>
-                  <Button variant={preview ? "soft" : "cta"} onClick={drawRace}>
-                    {preview ? "다시 뽑기" : done ? "↻ 새 경주 추첨" : "🎲 거리와 특수 능력 추첨"}
-                  </Button>
-                  {done && !match && <Button variant="soft" onClick={()=>{setReplay(true);setRound(n=>n+1);setDone(false);}}>▶ 리플레이</Button>}
-                  {done && !match && heat && (
-                    <Button
-                      variant="soft"
-                      onClick={() =>
-                        copyText(
-                          courses[heat.course].name +
-                            " · " +
-                            describe(
-                              marksFor(
-                                heat.field.map((r) => r.name),
-                                heat.plans.map((p) => p.finish / 1000),
-                                true,
-                              ),
-                              "초",
-                            ),
-                        )
-                      }
-                    >
-                      결과 복사
-                    </Button>
-                  )}
-                  {preview && (
-                    <Button variant="cta" onClick={() => {cue("count");setPreview(false)}}>
-                      🏁 경주 시작!
-                    </Button>
-                  )}
-                </div>
-              )
+            idle={!busy}
+            copy={match ? undefined : summary}
+            bar={
+              <ActionBar
+                guardMount={preview}
+                lockKey={preview ? "preview" : busy ? "run" : done ? "done" : "ready"}
+                left={{ label: "↺ 처음부터", disabled: !heat || busy, onClick: () => resetBoard("") }}
+                main={
+                  preview
+                    ? { label: "🏁 경주 시작!", onClick: () => { cue("count"); setPreview(false); showBoard(board.current); } }
+                    : busy
+                      ? { label: "🏁 경주 중…", disabled: true }
+                      : { label: done ? "↻ 새 경주 추첨" : "🎲 경주 추첨", onClick: drawRace }
+                }
+                right={
+                  preview
+                    ? { label: "🎲 다시 뽑기", onClick: drawRace }
+                    : done && !match
+                      ? { label: "▶ 리플레이", onClick: () => { setReplay(true); setRound((n) => n + 1); setDone(false); } }
+                      : { label: done ? "▶ 리플레이" : "🎲 다시 뽑기", disabled: true }
+                }
+              />
             }
             preview={preview}
             key={heat ? round : "ready"}
             racers={heat?.field ?? racers}
             heat={heat}
             onFinish={finish}
+            boardRef={board}
           />
+          {status.text && <StatusLine text={status.text} error={status.error} />}
         </div>
       </Stage>
     </GameLayout>

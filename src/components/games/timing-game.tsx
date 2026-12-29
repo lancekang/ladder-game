@@ -1,10 +1,10 @@
 "use client";
-import {useReport, useMatch, cue, copyText} from "@/lib/play";
+import {useReport, useMatch, useGameOption, cue} from "@/lib/play";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { FieldLabel, GameLayout, Hint, HudGrid, Panel, PhaseBadge, Stage, StageHeader, StageOverlay, StatusLine } from "@/components/game-layout";
-import { PlayerPicker } from "@/components/player-picker";
+import { ActionBar, CopyResult, FieldLabel, GameLayout, Hint, Panel, PhaseBadge, Stage, StageHeader, StatusLine, showBoard } from "@/components/game-layout";
+import { PlayerPicker, selectNextPlayer } from "@/components/player-picker";
 import { RankingBoard } from "@/components/ranking-board";
 import { cn } from "@/lib/utils";
 import { randomInt } from "@/lib/random";
@@ -12,6 +12,7 @@ import { celebrate, flashScreen, shockwave } from "@/lib/celebrate";
 import { useRoster } from "@/lib/roster";
 import { getActivePlayer, recordScore, resolveActivePlayer, useScores } from "@/lib/scores";
 
+const DEFAULT_TARGET = 5000;
 const TARGETS = [3000, 5000, 7770, 10000];
 const sec = (ms: number) => (ms / 1000).toFixed(2);
 
@@ -25,18 +26,19 @@ export default function TimingGame() {
  const match=useMatch();
   const roster = useRoster();
   const scores = useScores();
-  const myTotal = scores.timing[resolveActivePlayer(scores, roster)]?.total ?? 0;
 
-  const [hard,setHard]=useState(false);
-  const [targetMs, setTargetMs] = useState(5000);
+  const [hard,setHard]=useGameOption("hard",false);
+  const [targetMs, setTargetMs] = useGameOption("targetMs", DEFAULT_TARGET);
   const [running, setRunning] = useState(false);
   const [phase, setPhase] = useState("READY");
   const [clock, setClock] = useState({ text: "0.00초", blind: false });
   const [sub, setSub] = useState("버튼을 한 번 누르면 시작하고, 다시 누르면 멈춥니다.");
+  const [personalBest, setPersonalBest] = useState(false);
   const [lastScore, setLastScore] = useState<number | null>(null);
-  const [status, setStatus] = useState({ text: "플레이어를 선택한 뒤 타이머를 시작해 주세요.", error: false });
+  const [status, setStatus] = useState({ text: "목표에 가까울수록 높은 점수를 받아요. 최대 1,000점!", error: false });
 
   const st = useRef({ running: false, player: "", startedAt: 0, raf: 0 });
+  const boardRef = useRef<HTMLDivElement>(null);
   const clockRef = useRef<HTMLDivElement>(null);
   useEffect(() => () => cancelAnimationFrame(st.current.raf), []);
 
@@ -46,13 +48,26 @@ export default function TimingGame() {
     setRunning(false);
   }
 
+  /** Drops the current attempt (nothing is recorded) and returns to the start. */
+  function reset(ms = targetMs) {
+    stop();
+    setLastScore(null);
+    setStatus({ text: "준비되면 타이머를 시작하세요.", error: false });
+    setPhase("READY");
+    setClock({ text: "0.00초", blind: false });
+    setSub(`목표 ${sec(ms)}초에 딱 맞춰 멈춰 보세요!`);
+  }
+
   function action() {
     const s = st.current;
+    if (match?.next) return;
     if (!s.running) {
       const player = match?.player??getActivePlayer();
       cue("tap");
       Object.assign(s, { running: true, player, startedAt: performance.now() });
       setRunning(true);
+      showBoard(boardRef.current);
+      setLastScore(null);
       setPhase("RUNNING");
       setStatus({ text: `${player} 님 진행 중… 감으로 목표 시간에 멈추세요!`, error: false });
       setSub("잠시 후 숫자가 가려집니다…");
@@ -85,15 +100,15 @@ export default function TimingGame() {
     const diffMs = Math.abs(elapsedMs - targetMs);
     const score = timingScore(diffMs);
     report(s.player+" · "+score+"점 · 오차 "+diffMs+"ms",[{name:s.player,value:score}]);
-    if(match)return;
-    const saved = recordScore("timing", s.player, score, { diffMs, targetMs });
+    const saved = match ? null : recordScore("timing", s.player, score, { diffMs, targetMs });
     const sign = elapsedMs >= targetMs ? "+" : "-";
     const badge = score === 1000 ? "🎯 신의 손!" : score >= 900 ? "🔥 초정밀!" : score >= 700 ? "👍 나이스!" : "😅 조금 아쉽네요!";
     setClock({ text: sec(elapsedMs) + "초", blind: false });
     setLastScore(score);
+    setPersonalBest(Boolean(saved?.isNewBest));
     setPhase(score >= 900 ? "PERFECT!" : "FINISH");
-    setSub(`오차 ${sign}${sec(diffMs)}초 (${diffMs}ms) · ${badge}`);
-    setStatus({ text: `${s.player} 님 +${score.toLocaleString()}점 획득! (누적 ${saved.entry.total.toLocaleString()}점)`, error: false });
+    setSub(`${badge} · 오차 ${sign}${diffMs}ms`);
+    setStatus({text: saved ? `${s.player} 님 · 누적 ${saved.entry.total.toLocaleString()}점` : "", error: false});
     if (score >= 900) {
       flashScreen("gold");
       shockwave(clockRef.current, "#ffd43b", 180);
@@ -106,7 +121,7 @@ export default function TimingGame() {
   // Space bar starts / stops unless focus is on a control.
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     const tag = (document.activeElement?.tagName ?? "").toUpperCase();
-    if (e.code === "Space" && !["INPUT", "TEXTAREA", "BUTTON", "SELECT"].includes(tag)) {
+    if (e.code === "Space" && !e.defaultPrevented && !["INPUT", "TEXTAREA", "BUTTON", "SELECT", "SUMMARY", "A"].includes(tag)) {
       e.preventDefault();
       // Holding Space must not start and then instantly stop the timer.
       if (!e.repeat) action();
@@ -118,39 +133,53 @@ export default function TimingGame() {
     return () => document.removeEventListener("keydown", h);
   }, []);
 
+  const finished = lastScore !== null && !running;
+  const optionsDisabled = running || Boolean(match?.optionsLocked);
+  const chooseTarget = (ms: number) => {
+    setTargetMs(ms);
+    reset(ms);
+  };
+  const options = (
+    <>
+      <div className="play-actions mb-3 *:flex-1 *:whitespace-nowrap *:px-2!">
+        <button disabled={optionsDisabled} onClick={() => chooseTarget(2000 + randomInt(701) * 10)}>🎲 랜덤 목표</button>
+        <button disabled={optionsDisabled} aria-pressed={hard} onClick={() => setHard(!hard)}>처음부터 가리기</button>
+      </div>
+      <FieldLabel>목표 시간 선택</FieldLabel>
+      <div className="mt-2 grid grid-cols-4 gap-1.5">
+        {TARGETS.map((ms) => (
+          <Button
+            key={ms}
+            variant="chip"
+            size="sm"
+            className="min-h-10 rounded-lg px-1"
+            aria-pressed={targetMs === ms}
+            disabled={optionsDisabled}
+            onClick={() => chooseTarget(ms)}
+          >
+            {sec(ms)}초
+          </Button>
+        ))}
+      </div>
+    </>
+  );
+
   return (
     <GameLayout
+      cupOptions={match?.optionsLocked ? null : options}
       panel={
         <Panel
           step="01 / 플레이어 & 목표"
           title="정확히 멈춰 보세요"
-          summary={`도전자: ${resolveActivePlayer(scores, roster)} · 목표 ${sec(targetMs)}초`}
+          summary={`도전자: ${resolveActivePlayer(scores, roster)}`}
+          resetDisabled={running}
+          onReset={() => {
+            setHard(false);
+            chooseTarget(DEFAULT_TARGET);
+          }}
         >
-          <PlayerPicker game="timing" disabled={running} />
-          <div className="play-actions mb-3">
-            <button disabled={running} onClick={()=>{const ms=2000+randomInt(701)*10;setTargetMs(ms);setLastScore(null);setClock({ text: "0.00초", blind: false });setSub("목표 "+sec(ms)+"초!")}}>🎲 랜덤 목표</button>
-            <button disabled={running} aria-pressed={hard} onClick={()=>setHard(!hard)}>처음부터 가리기</button>
-          </div>
-          <FieldLabel>목표 시간 선택</FieldLabel>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {TARGETS.map((ms) => (
-              <Button
-                key={ms}
-                variant="chip"
-                size="sm"
-                className="rounded-lg"
-                aria-pressed={targetMs === ms}
-                disabled={running}
-                onClick={() => {
-                  setTargetMs(ms);
-                  setClock({ text: "0.00초", blind: false });
-                  setSub(`목표 ${sec(ms)}초에 딱 맞춰 멈춰 보세요!`);
-                }}
-              >
-                {sec(ms)}초
-              </Button>
-            ))}
-          </div>
+          <PlayerPicker game="timing" disabled={running} onSelect={() => reset()} onRosterChange={() => reset()} />
+          {options}
           <Hint>
             {hard?"시작과 동시에 시간이 가려져요.":"시작 후 목표 시간의 40%가 지나면 숫자가 가려집니다."}
             <br />
@@ -160,56 +189,53 @@ export default function TimingGame() {
       }
     >
       <Stage>
-        <StageHeader step="02 / 감각을 믿으세요" title="블라인드 정밀 타이밍" aside={<PhaseBadge>{phase}</PhaseBadge>} />
-        <HudGrid
-          items={[
-            { label: "목표 시간", value: sec(targetMs) + "s" },
-            { label: "이번 점수", value: lastScore === null ? "-" : lastScore.toLocaleString() + "점" },
-            { label: match?"도전자":"내 누적 점수", value: match?.player??myTotal.toLocaleString() },
-          ]}
-        />
-        <div className="relative mt-4 rounded-[18px] border-2 border-ink bg-well px-[18px] py-[26px] text-center">
-          {!running && lastScore !== null && !match && (
-            <StageOverlay
-              title={`${lastScore.toLocaleString()}점 · ${phase === "PERFECT!" ? "초정밀!" : "완료!"}`}
-              description={sub}
-            >
-              <Button variant="cta" className="min-h-12 px-6 text-base" onClick={action}>
-                ⏱️ 다시 도전
-              </Button>
-              <Button
-                variant="soft"
-                className="min-h-12 px-4"
-                onClick={() => copyText(`${st.current.player || resolveActivePlayer(scores, roster)} · ${lastScore}점 · ${sub}`)}
-              >
-                결과 복사
-              </Button>
-            </StageOverlay>
-          )}
+        <StageHeader step={hard ? "처음부터 가리기" : "목표 시간의 40%부터 가리기"} title={"목표 " + sec(targetMs) + "초"} aside={<PhaseBadge>{phase}</PhaseBadge>} />
+        <div ref={boardRef} className="relative mt-4 flex flex-1 flex-col justify-center scroll-mt-4 scroll-mb-3 rounded-2xl border-2 border-ink bg-well px-4 py-6 text-center">
           <div
             ref={clockRef}
             className={cn(
               "timer-screen mt-2.5 mb-2 text-[clamp(42px,8vw,64px)] font-black tracking-[-2px] tabular-nums",
-              lastScore !== null && !running && "score-arrival",
+              finished && "score-arrival",
               clock.blind ? "text-primary" : "text-foreground",
             )}
           >
-            {clock.text}
+            {finished ? (
+              <div role="status" className="space-y-1 tracking-normal">
+                <p className="text-sm font-bold">{personalBest ? "🏆 개인 최고 기록 갱신!" : "도전 완료"}</p>
+                <p className="text-primary leading-tight">{lastScore.toLocaleString()}점</p>
+                <p className="text-base">{sub}</p>
+              </div>
+            ) : clock.text}
           </div>
-          <p className="mb-[18px] min-h-[22px] text-[13px] text-subtle">{sub}</p>
-          <button
-            type="button"
-            onClick={action}
-            className={cn(
-              "w-full max-w-[340px] touch-manipulation rounded-xl border-2 border-ink px-6 py-[18px] text-lg font-bold shadow-[0_5px_0_var(--color-ink-shadow)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5",
-              running ? "bg-hot text-hot-foreground" : "bg-accent text-accent-foreground",
+          <p className="min-h-[22px] text-sm text-subtle">{finished ? "기록 " + clock.text : sub}</p>
+          <div className={match ? "" : "h-11"}>
+            {finished && !match && (
+              <CopyResult text={`${st.current.player || resolveActivePlayer(scores, roster)} · ${lastScore}점 · 목표 ${sec(targetMs)}초 · 기록 ${clock.text} · ${sub}`} />
             )}
-          >
-            {running ? "✋ 지금 정지!" : "⏱️ 타이머 시작!"}
-          </button>
+          </div>
         </div>
-        <StatusLine text={status.text} error={status.error} />
-        {!match && <RankingBoard
+        <ActionBar
+          lockKey={running ? "run" : finished ? "done" : "idle"}
+          immediate={running}
+          tone={running ? "hot" : "accent"}
+          left={{ label: "↺ 처음부터", disabled: !running && lastScore === null, onClick: () => { if (!running || confirm("기록을 남기지 않고 이번 도전을 끝낼까요?")) reset(); } }}
+          main={{
+            label: running ? "✋ 지금 정지!" : lastScore === null ? "⏱️ 타이머 시작!" : "⏱️ 다시 도전",
+            onClick: action,
+          }}
+          right={match ? undefined : {
+            label: "다음 차례",
+            disabled: running,
+            onClick: () => {
+              const next = selectNextPlayer();
+              reset();
+              setStatus({ text: `${next} 님 차례로 바꿨어요.`, error: false });
+            },
+          }}
+        />
+        {!match && !running && <StatusLine text={status.text} error={status.error} />}
+      </Stage>
+      {!match && <RankingBoard
           game="timing"
           title="🏆 랭킹"
           tabs={[
@@ -219,7 +245,6 @@ export default function TimingGame() {
           ]}
           onReset={(msg) => setStatus({ text: msg, error: false })}
         />}
-      </Stage>
     </GameLayout>
   );
 }
