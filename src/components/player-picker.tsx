@@ -59,7 +59,7 @@ export function PlayerPicker({
         <span>현재 도전자</span>
         <strong className="text-sm text-foreground">{active}</strong>
       </div>
-      <div className="mt-2.5 grid grid-cols-2 gap-2 md:grid-cols-1" aria-label="플레이어 선택">
+      <div role="group" aria-label="플레이어 선택" className="mt-2.5 grid grid-cols-2 gap-2 md:grid-cols-1">
         {roster.map((name, idx) => {
           const rec = scores[game][name];
           const played = Boolean(rec && rec.plays > 0);

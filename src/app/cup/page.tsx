@@ -100,9 +100,12 @@ function Standings({cup, rows, movement = false}: {cup: Cup; rows: Mark[]; movem
      const delta = old ? previous.findIndex(x => x.value === old.value)+1-rank : 0;
      return <li key={m.name} className="flex items-center gap-2 rounded-lg bg-well px-3 py-2">
        <b className="flex-1">{cup.finished && i<3 ? ["🥇","🥈","🥉"][i] : rank+"위"}　{m.name}</b>
-       {old && <span className="font-bold text-subtle" aria-label={delta ? Math.abs(delta)+"계단 "+(delta>0?"상승":"하락") : "변동 없음"}>
-         {delta ? (delta>0?"▲":"▼")+Math.abs(delta) : "–"}
-       </span>}
+       {old && (
+         <span className="font-bold text-subtle">
+           <span aria-hidden="true">{delta ? (delta>0?"▲":"▼")+Math.abs(delta) : "–"}</span>
+           <span className="sr-only">{delta ? Math.abs(delta)+"계단 "+(delta>0?"상승":"하락") : "변동 없음"}</span>
+         </span>
+       )}
        {cup.tie.length>0 && <span className="text-xs text-subtle">추첨 {cup.tie.length-cup.tie.indexOf(m.name)}</span>}
        <strong className="min-w-10 text-right text-base">{m.value}점</strong>
      </li>;
@@ -247,23 +250,58 @@ export default function CupPage(){
    </div>
    <div className="flex gap-1" aria-hidden>{c.schedule.map((game,i)=><span key={game+i} className={"h-1 flex-1 rounded-full "+(i<index || (!ranked&&i===index)?"bg-primary":"bg-foreground/15")}/>)}</div>
    {ranked?<div ref={ceremonyRef} className={"ink-box grid gap-x-8 gap-y-5 rounded-2xl p-4 md:grid-cols-2 md:p-6 "+(c.finished?"ceremony-glow":"")}>
-     {c.finished?<div className="score-arrival space-y-4 text-center">
+     {c.finished?<div
+       className="score-arrival space-y-4 rounded-2xl border-2 border-(--arena-line) p-4 text-center text-(--arena-ink) md:p-5"
+       style={{
+         background:
+           "radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--arena-gold) 30%, transparent), transparent 62%), linear-gradient(155deg, var(--arena-top), var(--arena))",
+         boxShadow:
+           "inset 0 0 0 3px var(--arena-well), inset 0 0 0 4px color-mix(in srgb, var(--arena-muted) 18%, transparent), inset 0 8px 24px #0006",
+       }}
+     >
        <div>
-         <div className="text-4xl">🏆</div>
-         <h2 className="mt-1 text-2xl font-black">{ranking[0].name} 우승!</h2>
-         <p className="mt-2 inline-block rounded-lg bg-accent px-4 py-1.5 text-sm font-black text-accent-foreground">
+         <div className="text-4xl" aria-hidden>🏆</div>
+         <h2 className="mt-1 text-2xl font-black text-(--arena-ink)">{ranking[0].name} 우승!</h2>
+         <p
+           className="mt-2 inline-block rounded-lg px-4 py-1.5 text-sm font-black text-(--arena-gold-ink)"
+           style={{
+             background: "linear-gradient(color-mix(in srgb, var(--arena-gold) 74%, #fff), var(--arena-gold))",
+           }}
+         >
            ☕ 오늘의 호스트 당번 · {ranking[c.hostFirst?0:ranking.length-1].name}
          </p>
-         {tied&&<p className="mt-2 text-xs text-subtle">동점자끼리는 추첨 번호가 큰 순서로 결정했어요.</p>}
+         {tied&&<p className="mt-2 text-xs text-(--arena-muted)">동점자끼리는 추첨 번호가 큰 순서로 결정했어요.</p>}
        </div>
        <ol aria-label="최종 시상대" className="mx-auto flex max-w-md items-end justify-center gap-2 pt-2">
          {ranking.slice(0,3).map((m,i)=>{
            const order=i===0?"order-2":i===1?"order-1":"order-3";
-           const height=i===0?"h-24 bg-warn-soft border-warn-line":i===1?"h-18 bg-secondary border-primary-line":"h-14 bg-well border-well-line";
+           const style=i===0
+             ? {
+                 height: "6.25rem",
+                 background: "linear-gradient(180deg, color-mix(in srgb, var(--arena-gold) 78%, #fff), var(--arena-gold) 30%, color-mix(in srgb, var(--arena-gold-ink) 75%, var(--arena-gold)))",
+                 color: "var(--arena-gold-ink)",
+                 borderColor: "color-mix(in srgb, var(--arena-gold) 85%, #fff)",
+               }
+             : i===1
+               ? {
+                   height: "4.75rem",
+                   background: "linear-gradient(180deg, var(--arena-muted), color-mix(in srgb, var(--arena-top) 70%, var(--arena-muted)))",
+                   color: "var(--arena-well)",
+                   borderColor: "color-mix(in srgb, var(--arena-muted) 80%, #fff)",
+                 }
+               : {
+                   height: "3.75rem",
+                   background: "linear-gradient(180deg, color-mix(in srgb, var(--arena-gold) 45%, #d99366), #7d3c22)",
+                   color: "#fff7ee",
+                   borderColor: "color-mix(in srgb, #ffd0b0 70%, transparent)",
+                 };
            return <li key={m.name} className={"flex min-w-0 flex-1 flex-col items-center gap-1 "+order}>
              <span className="text-2xl" aria-hidden>{["🥇","🥈","🥉"][i]}</span>
-             <b className="w-full truncate text-sm font-black">{m.name}</b>
-             <div className={"flex w-full flex-col items-center justify-center rounded-t-lg border-2 text-xs font-black "+height}>
+             <b className="w-full truncate text-sm font-black text-(--arena-ink)">{m.name}</b>
+             <div
+               className="flex w-full flex-col items-center justify-center rounded-t-lg border text-xs font-black shadow-[0_6px_14px_#0005]"
+               style={style}
+             >
                <span>{i+1}위</span>
                <span className="tabular-nums">{m.value}점</span>
              </div>

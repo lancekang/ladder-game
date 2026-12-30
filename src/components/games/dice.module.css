@@ -87,7 +87,7 @@
   box-sizing: border-box;
   padding: calc(var(--size) * 0.145);
   gap: calc(var(--size) * 0.045);
-  border: 1px solid rgba(187, 162, 126, 0.56);
+  border: 1px solid rgba(208, 188, 156, 0.45);
   border-radius: var(--die-radius);
   background:
     radial-gradient(
@@ -474,7 +474,7 @@
   transform-style: preserve-3d;
   transform: scale3d(.982,.982,.982);
 }
-.core .face { background: #e0cfb3; border-radius: calc(var(--die-radius) * .9); }
+.core .face { background: #efe4cf; border-radius: calc(var(--die-radius) * .92); }
 .core .face::before, .core .face::after { display: none; }
 .scene[data-idle="true"] .cube > .face[data-value="1"]::after {
   content: "?";

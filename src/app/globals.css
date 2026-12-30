@@ -730,17 +730,17 @@ body:has(.focus-play)>:is(header,footer),body:has(.focus-play) main>:not(:has(.f
 }
 
 .fever-ring {
-  border-color: #ff4fd8 !important;
+  border-color: var(--hot) !important;
   box-shadow:
-    0 0 0 2px rgba(255, 79, 216, 0.6),
-    0 0 22px rgba(255, 224, 102, 0.45) !important;
+    0 0 0 2px color-mix(in srgb, var(--hot) 62%, transparent),
+    0 0 22px color-mix(in srgb, var(--warn) 48%, transparent) !important;
 }
 
 .ceremony-glow {
-  border-color: #f5b942 !important;
+  border-color: var(--arena-gold) !important;
   box-shadow:
-    0 0 0 2px rgba(245, 185, 66, 0.55),
-    0 10px 32px rgba(245, 185, 66, 0.25) !important;
+    0 0 0 2px color-mix(in srgb, var(--arena-gold) 55%, transparent),
+    0 10px 32px color-mix(in srgb, var(--arena-gold) 24%, transparent) !important;
 }
 
 /* Smooth card lift on hover (transform only, no clipping) */

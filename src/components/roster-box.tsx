@@ -63,7 +63,7 @@ export function RosterBox({ disabled = false, onMessage, onChange, children }: R
       {children ? (
         children({ remove, canRemove })
       ) : (
-        <div className="mt-2.5 grid grid-cols-2 gap-2 md:grid-cols-1" aria-label="참가자 목록">
+        <div role="group" aria-label="참가자 목록" className="mt-2.5 grid grid-cols-2 gap-2 md:grid-cols-1">
           {roster.map((name, idx) => (
             <span
               key={name}
