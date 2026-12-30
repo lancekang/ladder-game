@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { AlertTriangleIcon, XIcon } from "lucide-react";
+import { XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -142,7 +142,7 @@ export function ConfirmDialog({
         "shadow-[0_24px_64px_-12px_var(--shade)]",
       )}
     >
-      <form method="dialog" className="relative p-5 pt-6">
+      <form method="dialog" className="relative px-6 pt-9 pb-6">
         <button
           type="submit"
           value="cancel"
@@ -152,31 +152,18 @@ export function ConfirmDialog({
           <XIcon className="size-5" strokeWidth={2.2} aria-hidden />
         </button>
 
-        <div className="flex flex-col items-center gap-3 text-center">
-          <span
-            aria-hidden
-            className={cn(
-              "grid size-11 place-items-center rounded-xl border",
-              tone === "danger"
-                ? "border-danger-line bg-danger-soft text-danger"
-                : "border-primary-line bg-primary-soft text-primary",
-            )}
-          >
-            <AlertTriangleIcon className="size-5" />
-          </span>
-          <div className="min-w-0 space-y-1.5">
-            <h1 id={titleId} className="text-base leading-snug font-black break-words">
-              {title}
-            </h1>
-            {description && (
-              <p id={descId} className="text-sm leading-relaxed text-subtle">
-                {description}
-              </p>
-            )}
-          </div>
+        <div className="space-y-2 text-center">
+          <h1 id={titleId} className="text-lg leading-snug font-black break-words">
+            {title}
+          </h1>
+          {description && (
+            <p id={descId} className="text-sm leading-relaxed text-subtle">
+              {description}
+            </p>
+          )}
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-2.5">
+        <div className="mt-6 grid grid-cols-2 gap-2.5">
           <Button
             type="submit"
             value="cancel"
