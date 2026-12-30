@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { HolidaySync } from "@/components/holiday-sync";
 import { TeamSync } from "@/components/team-sync";
@@ -32,9 +33,16 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <SiteHeader />
         <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 pt-6 pb-14 md:px-7">{children}</main>
         <footer className="px-4 pb-8 text-center text-xs text-subtle">
-          {teamRankingEnabled
-            ? "입력한 이름, 결과 및 스코어 랭킹은 이 브라우저에 저장됩니다. 팀에 참여하면 스코어 게임 기록이 팀 랭킹 서버에도 올라갑니다."
-            : "입력한 이름, 결과 및 스코어 랭킹은 이 브라우저 안에서만 저장됩니다."}
+          <p>
+            {teamRankingEnabled
+              ? "입력한 이름, 결과 및 스코어 랭킹은 이 브라우저에 저장됩니다. 팀에 참여하면 스코어 게임 기록이 팀 랭킹 서버에도 올라갑니다."
+              : "입력한 이름, 결과 및 스코어 랭킹은 이 브라우저 안에서만 저장됩니다."}
+          </p>
+          <p className="mt-2">
+            <Link href="/design/" className="inline-flex min-h-8 items-center underline underline-offset-4 hover:text-foreground">
+              디자인 시스템
+            </Link>
+          </p>
         </footer>
         <HolidaySync />
         <TeamSync />
