@@ -147,9 +147,9 @@ export function ConfirmDialog({
           type="submit"
           value="cancel"
           aria-label="닫기"
-          className="absolute top-2 right-2 grid size-10 place-items-center rounded-full text-subtle hover:bg-muted hover:text-foreground"
+          className="absolute top-1.5 right-1.5 grid size-11 place-items-center rounded-full text-subtle hover:bg-muted hover:text-foreground"
         >
-          <XIcon className="size-4" aria-hidden />
+          <XIcon className="size-5" strokeWidth={2.2} aria-hidden />
         </button>
 
         <div className="flex flex-col items-center gap-3 text-center">
