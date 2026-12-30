@@ -15,8 +15,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "한 칸의 운 · 파티 & 스코어 미니게임",
-    template: "%s · 한 칸의 운",
+    default: "DFLUID ARCADE · 파티 & 스코어 미니게임",
+    template: "%s · DFLUID ARCADE",
   },
   description: "사다리게임, 동물 경주, 표적 터치 등 파티 & 스코어 미니게임과 공식 랭킹 · 오피스 호스트 당번표",
 };

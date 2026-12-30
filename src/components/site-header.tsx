@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDownIcon } from "lucide-react";
 import { AuthMenu } from "@/components/auth/auth-menu";
+import { BrandLogo } from "@/components/brand-logo";
 import { ThemeMenu } from "@/components/theme-menu";
 import {
   DropdownMenu,
@@ -35,8 +36,13 @@ export function SiteHeader() {
   return (
     <header className={cn("border-b border-border bg-background/80", playing && "max-md:hidden")}>
       <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-3 md:px-7 md:py-4">
-        <Link href="/" prefetch={false} className="text-[22px] font-black tracking-tight">
-          🎲 한 칸의 운
+        <Link
+          href="/"
+          prefetch={false}
+          aria-label="DFLUID ARCADE"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-0.5 transition-transform hover:-translate-y-0.5 focus-visible:outline-offset-4"
+        >
+          <BrandLogo />
         </Link>
         <div className="contents sm:flex sm:max-w-full sm:items-center sm:gap-2">
           <nav className="order-last w-full min-w-0 py-1 sm:order-none sm:w-auto" aria-label="콘텐츠">
