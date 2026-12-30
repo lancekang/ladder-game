@@ -106,6 +106,8 @@
 | `Checkbox` | 네이티브 `<input type="checkbox">` 대신 항상 `@/components/ui/checkbox` 사용. |
 | `LiveBoard` | 여러 명이 순서대로 기록을 내는 게임의 실시간 순위판(`점` / `ms`). |
 | `Awards` `<dialog>` | `showModal()`로 열고 `closedby="any"` + 미지원 브라우저(Safari 등)용 `getBoundingClientRect()` backdrop 클릭 폴백 포함, 닫기 후 `focus({ preventScroll: true })`로 포커스 복귀. |
+| `<Link prefetch={false}>` | Next 16 정적 export(`output: "export"`, `trailingSlash: true`)에서 RSC 프리페치 404와 aborted `HEAD` 요청을 방지하기 위해 모든 내부 링크에 `prefetch={false}` 지정. |
+| 게임별 아케이드 연출 | `bomb` `TileArt` 인라인 SVG(`useId()`), `timing` 크로노미터 눈금 게이지(`rAF` `scaleX` + `EyeOff` 블라인드 + 결과 핀), `target` 크로스헤어·코너 브래킷·`.boss` 배지, `cup` 최종 시상대(`--arena*`). |
 
 ---
 
@@ -125,6 +127,8 @@
 | 구분 | Do ✅ | Don't ❌ |
 |---|---|---|
 | 색상 | `var(--arena*)`, `var(--warn-soft)`, `var(--primary)` 역할 토큰 사용 | CSS 모듈·TSX에 `#201b42`, `bg-amber-200`, `text-indigo-200` 직접 작성 |
+| CSS 모듈 변수 | `:root` 실정의 변수(`var(--muted)`, `var(--secondary-foreground)`) 또는 `--color-*` 사용 | Tailwind `@theme` 전용 별칭(`var(--primary-soft)`, `var(--primary-ink)`)을 CSS 모듈에서 직접 참조 |
+| 정적 링크 | Next 16 정적 export의 모든 내부 `<Link>`에 `prefetch={false}` | 기본 프리페치 방치(`__next.*.__PAGE__.txt` 404 유발) |
 | 결과 복사 | 어두운 무대 안에서는 `<CopyResult tone="arena" />` | `.panel button { color: white }`로 Tailwind 유틸리티 덮어쓰기 |
 | 포커스 링 | `ring-2 ring-(--player) ring-offset-2 ring-offset-well` | 오프셋 색 없는 `ring-offset-2` (다크 테마 흰 테두리 노출) |
 | 배경 이미지 | `preserveAspectRatio="xMidYMid slice"` + `background-size: cover` | `preserveAspectRatio="none"` + `100% 100%` (원형 찌그러짐) |

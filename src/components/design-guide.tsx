@@ -129,6 +129,16 @@ const CONVENTIONS = [
     dontText: "역할 없는 <span>에 aria-label 작성, 고정 SVG id 하드코딩",
   },
   {
+    topic: "CSS 모듈 변수",
+    doText: ":root 실정의 변수(var(--muted), var(--secondary-foreground)) 또는 --color-* 사용",
+    dontText: "Tailwind 전용 별칭(var(--primary-soft), var(--primary-ink))을 직접 참조",
+  },
+  {
+    topic: "정적 링크",
+    doText: "Next 16 정적 export 내부 <Link>에는 prefetch={false} 지정",
+    dontText: "기본 프리페치 방치(__next.*.__PAGE__.txt 404 유발)",
+  },
+  {
     topic: "성능 · 모션",
     doText: "흐림은 76px 고정 바/모달 백드롭에만 사용, reduced-motion 분기 필수",
     dontText: "큰 게임 카드 전체에 backdrop-filter 남발",
