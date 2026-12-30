@@ -9,7 +9,7 @@ import type { ActionResult } from "./roster";
  * Default monthly host schedule by squad (Monday–Thursday, holidays excluded):
  * - 1st–10th: Sync squad (싱크)
  * - 11th–20th: Flow squad (플로우)
- * - 21st–30th: Core squad (코어)
+ * - 21st–end of month: Core squad (코어)
  * Each month can add or drop dates and mark people who are away.
  */
 export type HostSquadKey = "sync" | "flow" | "core";
@@ -20,15 +20,17 @@ export interface HostSquadWindow {
   squadName: string;
   from: number;
   to: number;
+  rangeLabel: string;
+  shortRange: string;
 }
 
 export const HOST_SQUAD_WINDOWS: readonly HostSquadWindow[] = [
-  { key: "sync", label: "싱크", squadName: "싱크 스쿼드", from: 1, to: 10 },
-  { key: "flow", label: "플로우", squadName: "플로우 스쿼드", from: 11, to: 20 },
-  { key: "core", label: "코어", squadName: "코어 스쿼드", from: 21, to: 30 },
+  { key: "sync", label: "싱크", squadName: "싱크 스쿼드", from: 1, to: 10, rangeLabel: "1~10일", shortRange: "1~10" },
+  { key: "flow", label: "플로우", squadName: "플로우 스쿼드", from: 11, to: 20, rangeLabel: "11~20일", shortRange: "11~20" },
+  { key: "core", label: "코어", squadName: "코어 스쿼드", from: 21, to: 31, rangeLabel: "21~말일", shortRange: "21~말일" },
 ] as const;
 
-export const HOST_WINDOW = { from: 1, to: 30 } as const;
+export const HOST_WINDOW = { from: 1, to: 31 } as const;
 export const DOW_KO = ["일", "월", "화", "수", "목", "금", "토"] as const;
 const HOLIDAY_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -36,7 +38,7 @@ export function getHostSquadWindow(key: HostSquadKey): HostSquadWindow {
   return HOST_SQUAD_WINDOWS.find((w) => w.key === key) ?? HOST_SQUAD_WINDOWS[0];
 }
 
-/** Returns which squad owns day `d` of a month (1–10 sync, 11–20 flow, 21–30 core, 31 null). */
+/** Returns which squad owns day `d` of a month (1–10 sync, 11–20 flow, 21–end core). */
 export function hostSquadKeyForDay(day: number): HostSquadKey | null {
   for (const w of HOST_SQUAD_WINDOWS) {
     if (day >= w.from && day <= w.to) return w.key;
@@ -396,12 +398,12 @@ export function resetHostDays(squadKey?: HostSquadKey | null, squadLabel?: strin
     const win = getHostSquadWindow(squadKey);
     return {
       ok: true,
-      msg: `${year}년 ${month}월 ${squadLabel ?? win.squadName} 날짜를 기본(${win.from}~${win.to}일 월~목)으로 되돌렸어요.`,
+      msg: `${year}년 ${month}월 ${squadLabel ?? win.squadName} 날짜를 기본(${win.rangeLabel} 월~목)으로 되돌렸어요.`,
     };
   }
   return {
     ok: true,
-    msg: `${year}년 ${month}월 호스트 날짜를 기본(1~10 싱크 · 11~20 플로우 · 21~30 코어 월~목)으로 되돌렸어요.`,
+    msg: `${year}년 ${month}월 호스트 날짜를 기본(1~10 싱크 · 11~20 플로우 · 21~말일 코어 월~목)으로 되돌렸어요.`,
   };
 }
 

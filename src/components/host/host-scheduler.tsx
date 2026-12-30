@@ -108,7 +108,7 @@ function toneFor(key: HostSquadKey | null): SquadTone {
 
 /**
  * Month calendar + per-day host pickers with 3-squad schedule windows:
- * 1–10th Sync (싱크), 11–20th Flow (플로우), 21–30th Core (코어).
+ * 1–10th Sync (싱크), 11–20th Flow (플로우), 21st–end of month Core (코어).
  * "전체" tab displays all squads color-coded; individual squad tabs scope
  * the calendar, away list, assignment cards, copy, and clear actions to that squad.
  */
@@ -186,7 +186,7 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
       {
         id: "all",
         label: "전체",
-        period: "1~30일",
+        period: "1~말일",
         count: days.length,
         squadKey: null,
       },
@@ -198,7 +198,7 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
       list.push({
         id: squad.id,
         label: shortSquadLabel(squad.name),
-        period: win ? `${win.from}~${win.to}일` : undefined,
+        period: win ? win.rangeLabel : undefined,
         count,
         squadKey: k,
       });
@@ -241,9 +241,9 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
         if (ownerKey) {
           const otherWin = getHostSquadWindow(ownerKey);
           const otherName = squadByKey[ownerKey]?.name ?? otherWin.squadName;
-          toast.info(`${month}/${d}은 ${otherName} 기간(${otherWin.from}~${otherWin.to}일)이에요. '전체' 또는 '${squadShortByKey[ownerKey] ?? otherWin.label}' 탭에서 조정해 주세요.`);
+          toast.info(`${month}/${d}은 ${otherName} 기간(${otherWin.rangeLabel})이에요. '전체' 또는 '${squadShortByKey[ownerKey] ?? otherWin.label}' 탭에서 조정해 주세요.`);
         } else {
-          toast.info(`${month}/${d}은 기본 스쿼드 기간(1~30일) 밖이에요. '전체' 탭에서 추가할 수 있어요.`);
+          toast.info(`${month}/${d}은 기본 스쿼드 기간 밖이에요. '전체' 탭에서 추가할 수 있어요.`);
         }
         return;
       }
@@ -280,7 +280,7 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
         key: w.key,
         squadKey: w.key,
         title: squadByKey[w.key]?.name ?? w.squadName,
-        period: `${w.from}~${w.to}일`,
+        period: w.rangeLabel,
         items,
       });
     }
@@ -390,13 +390,13 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
 
   const selectedWindow = selectedSquadKey ? getHostSquadWindow(selectedSquadKey) : null;
   const headerBadgeText = selectedWindow
-    ? `${squadShortByKey[selectedWindow.key] ?? selectedWindow.label} 호스트 ${visibleDays.length}일${visibleCustomized ? " · 이번 달 조정됨" : ` · ${selectedWindow.from}~${selectedWindow.to}일 월~목`}`
+    ? `${squadShortByKey[selectedWindow.key] ?? selectedWindow.label} 호스트 ${visibleDays.length}일${visibleCustomized ? " · 이번 달 조정됨" : ` · ${selectedWindow.rangeLabel} 월~목`}`
     : `호스트 ${visibleDays.length}일${
         visibleCustomized
           ? " · 이번 달 조정됨"
           : hasCompanySquads
-            ? ` · 1~10 ${squadShortByKey.sync} · 11~20 ${squadShortByKey.flow} · 21~30 ${squadShortByKey.core}`
-            : " · 기본 1~30일 월~목"
+            ? ` · 1~10 ${squadShortByKey.sync} · 11~20 ${squadShortByKey.flow} · 21~말일 ${squadShortByKey.core}`
+            : " · 기본 1~말일 월~목"
       }`;
 
   return (
@@ -525,13 +525,13 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
               {selectedWindow ? (
                 <span className="inline-flex items-center gap-1 font-bold text-foreground">
                   <span className={cn("size-2.5 rounded-full", toneFor(selectedWindow.key).dot)} aria-hidden="true" />
-                  {squadShortByKey[selectedWindow.key]} ({selectedWindow.from}~{selectedWindow.to}일)
+                  {squadShortByKey[selectedWindow.key]} ({selectedWindow.rangeLabel})
                 </span>
               ) : (
                 HOST_SQUAD_WINDOWS.map((w) => (
                   <span key={w.key} className="inline-flex items-center gap-1 font-bold text-foreground">
                     <span className={cn("size-2.5 rounded-full", SQUAD_TONE[w.key].dot)} aria-hidden="true" />
-                    {hasCompanySquads ? `${squadShortByKey[w.key]} ${w.from}~${w.to}` : `${w.from}~${w.to}일`}
+                    {hasCompanySquads ? `${squadShortByKey[w.key]} ${w.shortRange}` : w.rangeLabel}
                   </span>
                 ))
               )}
@@ -587,7 +587,7 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
                         <span className="text-foreground">{squad.name}</span>
                         {win && (
                           <span className="tabular-nums">
-                            · {win.from}~{win.to}일
+                            · {win.rangeLabel}
                           </span>
                         )}
                         <span className="tabular-nums">({squad.members.length})</span>
