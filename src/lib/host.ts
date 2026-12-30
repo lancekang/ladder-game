@@ -6,18 +6,61 @@ import { createLocalStore, createMemoryStore, useStore } from "./local-store";
 import type { ActionResult } from "./roster";
 
 /**
- * Default monthly host days: the 11th–20th, Monday–Thursday. Each month can
- * add or drop dates and mark people who are away (see the host plan below).
+ * Default monthly host schedule by squad (Monday–Thursday, holidays excluded):
+ * - 1st–10th: Sync squad (싱크)
+ * - 11th–20th: Flow squad (플로우)
+ * - 21st–30th: Core squad (코어)
+ * Each month can add or drop dates and mark people who are away.
  */
-export const HOST_WINDOW = { from: 11, to: 20 } as const;
+export type HostSquadKey = "sync" | "flow" | "core";
+
+export interface HostSquadWindow {
+  key: HostSquadKey;
+  label: string;
+  squadName: string;
+  from: number;
+  to: number;
+}
+
+export const HOST_SQUAD_WINDOWS: readonly HostSquadWindow[] = [
+  { key: "sync", label: "싱크", squadName: "싱크 스쿼드", from: 1, to: 10 },
+  { key: "flow", label: "플로우", squadName: "플로우 스쿼드", from: 11, to: 20 },
+  { key: "core", label: "코어", squadName: "코어 스쿼드", from: 21, to: 30 },
+] as const;
+
+export const HOST_WINDOW = { from: 1, to: 30 } as const;
 export const DOW_KO = ["일", "월", "화", "수", "목", "금", "토"] as const;
 const HOLIDAY_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function getHostSquadWindow(key: HostSquadKey): HostSquadWindow {
+  return HOST_SQUAD_WINDOWS.find((w) => w.key === key) ?? HOST_SQUAD_WINDOWS[0];
+}
+
+/** Returns which squad owns day `d` of a month (1–10 sync, 11–20 flow, 21–30 core, 31 null). */
+export function hostSquadKeyForDay(day: number): HostSquadKey | null {
+  for (const w of HOST_SQUAD_WINDOWS) {
+    if (day >= w.from && day <= w.to) return w.key;
+  }
+  return null;
+}
+
+/** Resolves a Squad record to its monthly host window key by slug or name. */
+export function matchHostSquadKey(squad: { slug?: string; name: string }): HostSquadKey | null {
+  const slug = squad.slug?.trim().toLowerCase();
+  if (slug === "sync" || slug === "flow" || slug === "core") return slug;
+  const name = squad.name.trim().toLowerCase();
+  if (name.includes("싱크") || name.includes("sync")) return "sync";
+  if (name.includes("플로우") || name.includes("flow")) return "flow";
+  if (name.includes("코어") || name.includes("core")) return "core";
+  return null;
+}
 
 export interface HostDay {
   key: string; // YYYY-MM-DD
   label: string; // M/D(요일)
   day: number;
   dow: string;
+  squadKey: HostSquadKey | null;
 }
 export type HostMap = Record<string, Record<string, string>>; // monthKey -> dateKey -> name
 
@@ -175,21 +218,28 @@ export function computeHostDays(
     const byDefault = isDefaultHostDay(year, month, d, skipHolidays, holidays) && !plan.remove.includes(key);
     if (!byDefault && !plan.add.includes(key)) continue;
     const dow = new Date(year, month - 1, d).getDay();
-    days.push({ key, label: `${month}/${d}(${DOW_KO[dow]})`, day: d, dow: DOW_KO[dow] });
+    days.push({
+      key,
+      label: `${month}/${d}(${DOW_KO[dow]})`,
+      day: d,
+      dow: DOW_KO[dow],
+      squadKey: hostSquadKeyForDay(d),
+    });
   }
   return days;
 }
 
-/** Host days for the month currently selected in the host store. */
-export function currentHostDays(): HostDay[] {
+/** Host days for the month currently selected in the host store (optionally filtered by squad). */
+export function currentHostDays(squadKey?: HostSquadKey | null): HostDay[] {
   const { year, month } = hostMonthStore.get();
-  return computeHostDays(
+  const all = computeHostDays(
     year,
     month,
     hostSettingsStore.get().skipHolidays,
     yearHolidays(holidayStore.get(), year),
     monthPlan(hostPlanStore.get(), year, month),
   );
+  return squadKey ? all.filter((d) => d.squadKey === squadKey) : all;
 }
 
 /** People marked away for the month currently selected in the host store. */
@@ -216,7 +266,18 @@ export function useHostState() {
     return isObj(m) ? m : {};
   }, [hostMap, year, month]);
   const customized = plan.add.length > 0 || plan.remove.length > 0;
-  return { year, month, days, holidays, settings, assign, away: plan.away, customized, holidayStatus: statusMap[year] };
+  return {
+    year,
+    month,
+    days,
+    holidays,
+    settings,
+    assign,
+    away: plan.away,
+    plan,
+    customized,
+    holidayStatus: statusMap[year],
+  };
 }
 
 /* ---------------- mutations ---------------- */
@@ -251,14 +312,34 @@ export function setHostForDay(dayKey: string, name: string) {
   });
 }
 
-export function clearHostMonth(): ActionResult {
+export function clearHostMonth(squadKey?: HostSquadKey | null, squadLabel?: string): ActionResult {
   const { year, month } = hostMonthStore.get();
+  const key = monthKey(year, month);
+  if (!squadKey) {
+    hostMapStore.update((map) => {
+      const next = { ...map };
+      delete next[key];
+      return next;
+    });
+    return { ok: true, msg: `${year}년 ${month}월 전체 호스트 배정을 비웠어요.` };
+  }
+  const win = getHostSquadWindow(squadKey);
   hostMapStore.update((map) => {
+    const existing = map[key];
+    if (!existing) return map;
+    const nextMonth: Record<string, string> = {};
+    for (const [dateKey, name] of Object.entries(existing)) {
+      const dayNum = Number(dateKey.slice(8, 10));
+      if (hostSquadKeyForDay(dayNum) !== squadKey) {
+        nextMonth[dateKey] = name;
+      }
+    }
     const next = { ...map };
-    delete next[monthKey(year, month)];
+    if (Object.keys(nextMonth).length > 0) next[key] = nextMonth;
+    else delete next[key];
     return next;
   });
-  return { ok: true, msg: `${year}년 ${month}월 호스트 배정을 비웠어요.` };
+  return { ok: true, msg: `${year}년 ${month}월 ${squadLabel ?? win.squadName} 호스트 배정을 비웠어요.` };
 }
 
 function updateMonthPlan(fn: (p: MonthPlan) => MonthPlan) {
@@ -293,18 +374,34 @@ export function toggleHostDay(d: number): ActionResult {
   return { ok: true, msg: on ? `${label}을 호스트 날짜에서 뺐어요.` : `${label}을 호스트 날짜에 넣었어요.` };
 }
 
-/** Drop this month's date changes and go back to the default rule. */
-export function resetHostDays(): ActionResult {
+/** Drop this month's date changes and go back to the default rule (all or one squad window). */
+export function resetHostDays(squadKey?: HostSquadKey | null, squadLabel?: string): ActionResult {
   const { year, month } = hostMonthStore.get();
-  const before = currentHostDays().map((d) => d.key);
-  updateMonthPlan((p) => ({ ...p, add: [], remove: [] }));
-  const after = new Set(currentHostDays().map((d) => d.key));
+  const before = currentHostDays(squadKey).map((d) => d.key);
+  if (!squadKey) {
+    updateMonthPlan((p) => ({ ...p, add: [], remove: [] }));
+  } else {
+    const keepOther = (dateKey: string) => hostSquadKeyForDay(Number(dateKey.slice(8, 10))) !== squadKey;
+    updateMonthPlan((p) => ({
+      ...p,
+      add: p.add.filter(keepOther),
+      remove: p.remove.filter(keepOther),
+    }));
+  }
+  const after = new Set(currentHostDays(squadKey).map((d) => d.key));
   before.forEach((k) => {
     if (!after.has(k)) setHostForDay(k, "");
   });
+  if (squadKey) {
+    const win = getHostSquadWindow(squadKey);
+    return {
+      ok: true,
+      msg: `${year}년 ${month}월 ${squadLabel ?? win.squadName} 날짜를 기본(${win.from}~${win.to}일 월~목)으로 되돌렸어요.`,
+    };
+  }
   return {
     ok: true,
-    msg: `${year}년 ${month}월 호스트 날짜를 기본(${HOST_WINDOW.from}~${HOST_WINDOW.to}일 월~목)으로 되돌렸어요.`,
+    msg: `${year}년 ${month}월 호스트 날짜를 기본(1~10 싱크 · 11~20 플로우 · 21~30 코어 월~목)으로 되돌렸어요.`,
   };
 }
 
@@ -316,10 +413,11 @@ export function setHostAway(name: string, away: boolean) {
   });
 }
 
-export function hostScheduleText(): string {
+export function hostScheduleText(squadKey?: HostSquadKey | null, squadLabel?: string): string {
   const { year, month } = hostMonthStore.get();
   const assign = hostMapStore.get()[monthKey(year, month)] ?? {};
-  const lines = [`🏢 ${year}년 ${month}월 오피스 호스트`];
-  currentHostDays().forEach((d) => lines.push(`- ${d.label}: ${assign[d.key] || "미배정"}`));
+  const titleSuffix = squadKey ? ` (${squadLabel ?? getHostSquadWindow(squadKey).squadName})` : "";
+  const lines = [`🏢 ${year}년 ${month}월 오피스 호스트${titleSuffix}`];
+  currentHostDays(squadKey).forEach((d) => lines.push(`- ${d.label}: ${assign[d.key] || "미배정"}`));
   return lines.join("\n");
 }

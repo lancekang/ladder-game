@@ -12,8 +12,8 @@ import { cn } from "@/lib/utils";
 import { colorAt, mascotAt } from "@/lib/constants";
 import { celebrate, flashScreen, shockwave } from "@/lib/celebrate";
 import { prefersReducedMotion, randomInt, shuffled } from "@/lib/random";
-import { rosterStore, useRoster, useRosterChangedElsewhere } from "@/lib/roster";
-import { type HostDay, currentHostAway, currentHostDays } from "@/lib/host";
+import { rosterStore, squadStore, useRoster, useRosterChangedElsewhere } from "@/lib/roster";
+import { type HostDay, currentHostAway, currentHostDays, matchHostSquadKey } from "@/lib/host";
 
 /* ---------------- pure ladder logic ---------------- */
 
@@ -87,7 +87,10 @@ interface Reveal {
 type Built = { ok: true; ladder: Ladder } | { ok: false; msg: string };
 
 function buildLadder(roster: string[], mode: PrizeMode, customText: string): Built {
-  const days = currentHostDays();
+  const sqState = squadStore.get();
+  const activeSquad = sqState.squads.find((s) => s.id === sqState.activeSquadId);
+  const activeSquadKey = activeSquad ? matchHostSquadKey(activeSquad) : null;
+  const days = currentHostDays(activeSquadKey);
   const away = currentHostAway();
   // Host-date ladders leave out whoever is away this month.
   const names = mode === "host" ? roster.filter((n) => !away.includes(n)) : roster;

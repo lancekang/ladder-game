@@ -72,6 +72,18 @@
   --color-warn-ink: var(--warn-ink);
   --color-info: var(--info);
   --color-control: var(--control);
+  --color-squad-sync: var(--squad-sync);
+  --color-squad-sync-soft: var(--squad-sync-soft);
+  --color-squad-sync-line: var(--squad-sync-line);
+  --color-squad-sync-ink: var(--squad-sync-ink);
+  --color-squad-flow: var(--squad-flow);
+  --color-squad-flow-soft: var(--squad-flow-soft);
+  --color-squad-flow-line: var(--squad-flow-line);
+  --color-squad-flow-ink: var(--squad-flow-ink);
+  --color-squad-core: var(--squad-core);
+  --color-squad-core-soft: var(--squad-core-soft);
+  --color-squad-core-line: var(--squad-core-line);
+  --color-squad-core-ink: var(--squad-core-ink);
 
 }
 
@@ -137,6 +149,19 @@
   --arena-gold-ink: #472306;
   --arena-well: #140f2c;
   --arena-glow: #6550a0;
+  /* Squad host schedule period colors (light themes: lavender, soda, sakura) */
+  --squad-sync: #1d6fa5;
+  --squad-sync-soft: #e6f2fc;
+  --squad-sync-line: #3b88c3;
+  --squad-sync-ink: #134e78;
+  --squad-flow: #257a4b;
+  --squad-flow-soft: #e6f6ec;
+  --squad-flow-line: #3b8d5e;
+  --squad-flow-ink: #195936;
+  --squad-core: #c46e08;
+  --squad-core-soft: #fff4df;
+  --squad-core-line: #c47d1c;
+  --squad-core-ink: #7d4200;
 }
 
 /* Theme 2 · 소다: cool aqua, teal selection, peach action */
@@ -249,6 +274,19 @@
   --arena-gold-ink: #3d2404;
   --arena-well: #110e1f;
   --arena-glow: #6250a3;
+  /* Squad host schedule period colors (dark themes: night, neon, midnight) */
+  --squad-sync: #60b8ff;
+  --squad-sync-soft: #142a40;
+  --squad-sync-line: #408cc9;
+  --squad-sync-ink: #9ad2ff;
+  --squad-flow: #5ee09a;
+  --squad-flow-soft: #143325;
+  --squad-flow-line: #3b8f64;
+  --squad-flow-ink: #92f0bc;
+  --squad-core: #f5b942;
+  --squad-core-soft: #362812;
+  --squad-core-line: #b88428;
+  --squad-core-ink: #ffd77a;
 }
 
 @layer base {

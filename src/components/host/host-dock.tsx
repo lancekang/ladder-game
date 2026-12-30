@@ -2,18 +2,29 @@
 
 import { ChevronDownIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useHostState } from "@/lib/host";
+import { useAuth } from "@/lib/auth";
+import { getHostSquadWindow, useHostState } from "@/lib/host";
 import { setHostDockOpen, useHostDock } from "@/lib/host-dock";
 import HostScheduler from "./host-scheduler";
 
 /** Month progress shared by the collapsed dock and the home card. */
 export function useHostProgress() {
+  const { isAuthenticated } = useAuth();
   const { year, month, days, assign } = useHostState();
   const filled = days.filter((d) => assign[d.key]).length;
   const now = new Date();
   const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const next = days.find((d) => d.key >= todayKey);
-  return { year, month, total: days.length, filled, next, nextHost: next ? assign[next.key] : undefined };
+  const nextSquadLabel = isAuthenticated && next?.squadKey ? getHostSquadWindow(next.squadKey).label : undefined;
+  return {
+    year,
+    month,
+    total: days.length,
+    filled,
+    next,
+    nextHost: next ? assign[next.key] : undefined,
+    nextSquadLabel,
+  };
 }
 
 /**
@@ -22,7 +33,7 @@ export function useHostProgress() {
  */
 export default function HostDock() {
   const { open } = useHostDock();
-  const { year, month, total, filled, next, nextHost } = useHostProgress();
+  const { year, month, total, filled, next, nextHost, nextSquadLabel } = useHostProgress();
 
   return (
     <section
@@ -41,7 +52,7 @@ export default function HostDock() {
           <span className="truncate text-xs text-foreground">
             <span className="max-md:hidden">{year}년 </span>
             {month}월 · {total}일 중 <strong className="tabular-nums">{filled}일</strong> 배정
-            {next && ` · 다음 ${next.label} ${nextHost ?? "미정"}`}
+            {next && ` · 다음 ${next.label}${nextSquadLabel ? `[${nextSquadLabel}]` : ""} ${nextHost ?? "미정"}`}
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-1 rounded-lg border-[1.5px] border-ink bg-field px-3 py-1.5 text-xs font-bold">
