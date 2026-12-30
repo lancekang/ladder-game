@@ -1,21 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useScoreChallenge } from "@/components/player-picker";
 import { Button } from "@/components/ui/button";
-import { TeamBar } from "@/components/team-bar";
-import { type TeamPeriod, loadTeamBoard, useTeam, useTeamBoard } from "@/lib/team";
-import { cn } from "@/lib/utils";
 import { useRoster } from "@/lib/roster";
 import {
   type RankMode,
   type RankScope,
   type ScoreGame,
-  type ScoreStore,
   buildRankRows,
   resetGameScores,
   resolveActivePlayer,
   useScores,
 } from "@/lib/scores";
+import { cn } from "@/lib/utils";
 
 export interface RankTab {
   scope: RankScope;
@@ -23,7 +21,11 @@ export interface RankTab {
   label: string;
 }
 
-const GAME_LABEL: Record<ScoreGame, string> = { target: "표적 터치", timing: "정밀 타이밍", dice: "주사위 2번" };
+const GAME_LABEL: Record<ScoreGame, string> = {
+  target: "표적 터치",
+  timing: "정밀 타이밍",
+  dice: "주사위 2번",
+};
 const MEDALS = ["🥇", "🥈", "🥉"];
 
 interface RankingBoardProps {
@@ -34,41 +36,25 @@ interface RankingBoardProps {
   onReset: (msg: string) => void;
 }
 
-type Source = "local" | "team-all" | "team-month";
-const SOURCES: { id: Source; label: string }[] = [
-  { id: "local", label: "이 브라우저" },
-  { id: "team-all", label: "팀 전체" },
-  { id: "team-month", label: "팀 이번 달" },
-];
-
 /**
- * Leaderboard with view tabs and host assignment. Shows this browser's records,
- * or — once a team is joined — the shared team records (all time / this month).
+ * Option B Right-Column Local Session Board:
+ * - Hidden (`null`) during "🏅 공식 개인" mode so `.play-grid` automatically stays 2-column and gives the PC game stage maximum width.
+ * - Shown during "👥 함께 하기" local multi-player mode with live session rankings and local score reset.
  */
 export function RankingBoard({ game, title, tabs, onReset }: RankingBoardProps) {
+  const { isOfficial } = useScoreChallenge(game);
   const scores = useScores();
   const roster = useRoster();
-  const team = useTeam();
   const [view, setView] = useState(tabs[0]);
-  const [pickedSource, setSource] = useState<Source>("team-all");
   const [armed, setArmed] = useState(false);
   const armTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const source: Source = team ? pickedSource : "local";
-  const period: TeamPeriod = source === "team-month" ? "month" : "all";
-  const board = useTeamBoard(team?.code ?? null, period);
-  const isTeam = source !== "local";
-
-  // Fetch (or refetch after uploads mark the cache stale) while a team view is shown.
-  useEffect(() => {
-    if (team && isTeam) void loadTeamBoard(team.code, period);
-  }, [team, isTeam, period, board.fetchedAt]);
-
-  const data: ScoreStore = isTeam ? { activePlayer: "", ...board.data } : scores;
-  const rows = buildRankRows(data, view.scope, view.mode).slice(0, 20);
-  const active = resolveActivePlayer(scores, roster);
-
   useEffect(() => () => clearTimeout(armTimer.current), []);
+
+  if (isOfficial) return null;
+
+  const rows = buildRankRows(scores, view.scope, view.mode).slice(0, 20);
+  const active = resolveActivePlayer(scores, roster);
 
   const handleReset = () => {
     clearTimeout(armTimer.current);
@@ -79,43 +65,16 @@ export function RankingBoard({ game, title, tabs, onReset }: RankingBoardProps) 
     }
     setArmed(false);
     resetGameScores(game);
-    onReset(`${GAME_LABEL[game]} 기록을 초기화했어요. 다른 게임 기록은 그대로예요.`);
+    onReset(`${GAME_LABEL[game]} 로컬 기록을 초기화했어요. 공식 서버 랭킹은 유지됩니다.`);
   };
-
-
-  const emptyText = isTeam
-    ? board.status === "loading" && board.fetchedAt === 0
-      ? "팀 랭킹을 불러오는 중…"
-      : board.status === "error"
-        ? board.error
-        : source === "team-month"
-          ? "이번 달 팀 기록이 아직 없어요."
-          : "아직 팀 기록이 없어요. 첫 기록을 올려 보세요!"
-    : "아직 기록이 없어요. 첫 번째 도전을 시작해 보세요!";
 
   return (
     <div className="ranking-area ink-box flex min-w-0 flex-col rounded-2xl p-3 sm:p-4">
-
-      <div className="mb-3 flex min-h-9 flex-wrap items-center justify-between gap-2.5">
+      <div className="mb-3 flex min-h-9 flex-wrap items-center justify-between gap-2">
         <h3 className="text-base font-bold">{title}</h3>
-        {team && (
-          <div role="group" aria-label="랭킹 범위" className="flex rounded-lg border-[1.5px] border-ink bg-field p-0.5">
-            {SOURCES.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                aria-pressed={source === s.id}
-                onClick={() => setSource(s.id)}
-                className={cn(
-                  "min-h-8 rounded-md px-2.5 text-xs font-bold",
-                  source === s.id ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-primary-soft",
-                )}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-        )}
+        <span className="rounded-sm border border-primary-line bg-secondary px-2 py-0.5 text-[11px] font-extrabold text-secondary-foreground">
+          이 기기 로컬
+        </span>
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
@@ -128,7 +87,7 @@ export function RankingBoard({ game, title, tabs, onReset }: RankingBoardProps) 
               aria-pressed={pressed}
               onClick={() => setView(t)}
               className={cn(
-                "min-h-10 flex-1 rounded-lg border border-control px-2 whitespace-nowrap py-1.5 text-xs font-bold",
+                "min-h-10 flex-1 rounded-lg border border-control px-2 py-1.5 text-xs font-bold whitespace-nowrap",
                 pressed ? "border-ink bg-primary text-primary-foreground" : "border-control bg-primary-soft text-foreground",
               )}
             >
@@ -138,15 +97,10 @@ export function RankingBoard({ game, title, tabs, onReset }: RankingBoardProps) 
         })}
       </div>
 
-      <ol className="grid gap-2" aria-live="polite" aria-busy={isTeam && board.status === "loading"}>
+      <ol className="grid gap-2">
         {rows.length === 0 ? (
-          <li
-            className={cn(
-              "rounded-lg p-[18px] text-center text-[13px]",
-              isTeam && board.status === "error" ? "bg-danger-soft text-danger" : "bg-well text-subtle",
-            )}
-          >
-            {emptyText}
+          <li className="rounded-lg bg-well p-[18px] text-center text-[13px] text-subtle">
+            아직 함께 하기 기록이 없어요. 차례대로 도전해 보세요!
           </li>
         ) : (
           rows.map((row, idx) => (
@@ -170,19 +124,12 @@ export function RankingBoard({ game, title, tabs, onReset }: RankingBoardProps) 
           ))
         )}
       </ol>
-      <div className="mt-3 flex">
-        {isTeam ? (
-          <Button variant="outline" className="ml-auto min-h-10 px-3 text-xs" disabled={board.status === "loading"}
-            onClick={() => team && void loadTeamBoard(team.code, period, true)}>
-            {board.status === "loading" ? "불러오는 중…" : "↻ 새로고침"}
-          </Button>
-        ) : (
-          <Button variant="danger" className="ml-auto min-h-10 px-3 text-xs" onClick={handleReset} aria-live="polite">
-            {armed ? `${GAME_LABEL[game]} 기록 삭제 확인` : `${GAME_LABEL[game]} 기록 초기화`}
-          </Button>
-        )}
+
+      <div className="mt-auto flex pt-3">
+        <Button variant="danger" className="ml-auto min-h-10 px-3 text-xs" onClick={handleReset}>
+          {armed ? `${GAME_LABEL[game]} 로컬 기록 삭제 확인` : `${GAME_LABEL[game]} 기록 초기화`}
+        </Button>
       </div>
-      <div className="mt-auto pt-4 [&>div]:mb-0"><TeamBar /></div>
     </div>
   );
 }

@@ -152,8 +152,8 @@ const CONVENTIONS = [
 ];
 
 const DEMO_MARKS = [
-  { name: "강영준", value: 940, detail: "오차 +60ms" },
-  { name: "이선우", value: 820, detail: "오차 -180ms" },
+  { name: "참가자 1", value: 940, detail: "오차 +60ms" },
+  { name: "참가자 2", value: 820, detail: "오차 -180ms" },
 ];
 
 export function DesignGuide() {
@@ -493,10 +493,10 @@ export function DesignGuide() {
 
           <div className="space-y-4">
             <LiveBoard
-              players={["강영준", "이선우", "최승철"]}
+              players={["참가자 1", "참가자 2", "참가자 3"]}
               marks={DEMO_MARKS}
-              active="최승철"
-              latest="이선우"
+              active="참가자 3"
+              latest="참가자 2"
               unit="점"
             />
             <div className="ink-box rounded-2xl bg-card p-4">

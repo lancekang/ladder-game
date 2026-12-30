@@ -3,24 +3,25 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Ellipsis, Volume2, VolumeX } from "lucide-react";
-import { ThemeMenu } from "./theme-menu";
+import { Ellipsis, LogIn, LogOut, Trophy, Volume2, VolumeX } from "lucide-react";
+import { toast } from "sonner";
+import { openAuthDialog, signOutUser, useAuth } from "@/lib/auth";
+import { GAMES } from "@/lib/content";
 import { useStore } from "@/lib/local-store";
+import { copyText, cue, favorites, historyStore, sound } from "@/lib/play";
 import {
-  useRoster,
-  useMasterRoster,
-  useSquadState,
-  getActiveSquadShortLabel,
-  getActiveSquadLabel,
   addRosterMember,
-  deleteMember,
+  getActiveSquadLabel,
+  getActiveSquadShortLabel,
+  isDefaultRoster,
+  restoreDefaultRoster,
   setPresent,
+  useMasterRoster,
+  useRoster,
+  useSquadState,
 } from "@/lib/roster";
 import { SquadSwitcher } from "./squad-switcher";
-import { copyText, cue, favorites, historyStore, sound } from "@/lib/play";
-import { GAMES } from "@/lib/content";
-import { toast } from "sonner";
-import { askConfirm } from "./confirm-dialog";
+import { ThemeMenu } from "./theme-menu";
 
 export function SoundButton({ compact = false }: { compact?: boolean }) {
   const enabled = useStore(sound);
@@ -37,18 +38,21 @@ export function SoundButton({ compact = false }: { compact?: boolean }) {
         if (next) cue("tap");
       }}
     >
-      {compact ? (enabled ? <Volume2 size={18}/> : <VolumeX size={18}/>) : enabled ? "🔊 효과음 켜짐" : "🔇 효과음 꺼짐"}
+      {compact ? (enabled ? <Volume2 size={18} /> : <VolumeX size={18} />) : enabled ? "🔊 효과음 켜짐" : "🔇 효과음 꺼짐"}
     </button>
   );
 }
 
 export function Attendance() {
+  const { isAuthenticated, isLeader } = useAuth();
   const state = useSquadState();
   const all = useMasterRoster();
   const players = useRoster();
   const shortLabel = getActiveSquadShortLabel(state);
   const fullLabel = getActiveSquadLabel(state);
-  const [editing, setEditing] = useState(false);
+  const combinedToday = [...new Set([...all, ...players])];
+  const hasAdjustments = !isDefaultRoster(players);
+
   return (
     <details className="play-details">
       <summary>
@@ -61,18 +65,22 @@ export function Attendance() {
           onError={(msg) => toast.error(msg)}
         />
         <p className="m-0! text-xs text-subtle">
-          <b>{fullLabel}</b> 멤버를 누르면 오늘만 제외해요. 스쿼드 명단은 그대로 유지됩니다. (최소 2명)
+          <b>{fullLabel}</b> 멤버를 누르면 <strong>오늘 이 기기에서만</strong> 제외돼요. 공식 스쿼드 DB는 변경되지 않습니다.
         </p>
       </div>
       <div className="play-actions mt-2">
-        {all.map((n) => (
+        {combinedToday.map((n) => (
           <button
             type="button"
             key={n}
             aria-pressed={players.includes(n)}
             disabled={players.includes(n) && players.length <= 2}
             onClick={() =>
-              setPresent(players.includes(n) ? players.filter((x) => x !== n) : all.filter((x) => players.includes(x) || x === n))
+              setPresent(
+                players.includes(n)
+                  ? players.filter((x) => x !== n)
+                  : combinedToday.filter((x) => players.includes(x) || x === n),
+              )
             }
           >
             {players.includes(n) ? "✓ " : ""}
@@ -82,6 +90,17 @@ export function Attendance() {
         <button type="button" onClick={() => setPresent(all)}>
           전원 참여
         </button>
+        {hasAdjustments && (
+          <button
+            type="button"
+            onClick={() => {
+              const r = restoreDefaultRoster();
+              if (r.ok) toast.success(r.msg);
+            }}
+          >
+            {isAuthenticated ? "오늘 조정 초기화" : "기본 명단 복원"}
+          </button>
+        )}
       </div>
       <form
         className="play-actions"
@@ -89,8 +108,10 @@ export function Attendance() {
           e.preventDefault();
           const form = e.currentTarget;
           const r = addRosterMember(String(new FormData(form).get("name") || ""));
-          if (r.ok) form.reset();
-          else toast.error(r.msg);
+          if (r.ok) {
+            toast.success(r.msg);
+            form.reset();
+          } else toast.error(r.msg);
         }}
       >
         <input
@@ -98,38 +119,18 @@ export function Attendance() {
           required
           name="name"
           maxLength={20}
-          placeholder={`${fullLabel}에 이름 추가`}
-          aria-label="새 참가자"
+          placeholder={isAuthenticated ? "오늘만 함께할 임시 게스트 이름" : "새 참가자 이름 추가"}
+          aria-label="임시 참가자 이름"
         />
-        <button type="submit">추가</button>
+        <button type="submit">{isAuthenticated ? "임시 추가" : "추가"}</button>
       </form>
-      <div className="play-actions">
-        <button type="button" aria-expanded={editing} onClick={() => setEditing(!editing)}>
-          멤버 삭제
-        </button>
-        <Link href="/squads/" prefetch={false}>
-          스쿼드 · 멤버 관리 →
-        </Link>
-        {editing &&
-          all.map((n) => (
-            <button
-              type="button"
-              disabled={all.length <= 2}
-              key={n}
-              onClick={async () => {
-                const ok = await askConfirm({
-                  title: `${n} 님을 삭제할까요?`,
-                  description: `'${fullLabel}' 명단에서 제거되며 모든 게임 목록에 반영됩니다.`,
-                  confirmLabel: "삭제",
-                  cancelLabel: "취소",
-                });
-                if (ok) deleteMember(n);
-              }}
-            >
-              {n} 삭제
-            </button>
-          ))}
-      </div>
+      {isLeader && (
+        <div className="play-actions">
+          <Link href="/squads/" prefetch={false}>
+            스쿼드 · 멤버 관리 →
+          </Link>
+        </div>
+      )}
     </details>
   );
 }
@@ -151,6 +152,9 @@ export function HomeTools() {
       <div className="play-actions">
         <Link className="cup-link" href="/cup" prefetch={false}>
           🏆 미니 올림픽
+        </Link>
+        <Link href="/rankings" prefetch={false}>
+          📊 공식 랭킹 보드
         </Link>
         <SoundButton />
         {GAMES.filter((g) => favs.includes(g.slug)).map((g) => (
@@ -209,6 +213,7 @@ const getFullscreenSupportServer = () => false;
 export function GameTools({ children }: { children: React.ReactNode }) {
   const game = usePathname().split("/").filter(Boolean).at(-1) ?? "";
   const favs = useStore(favorites);
+  const { isAuthenticated, profile, supabaseEnabled } = useAuth();
   const [focus, setFocus] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const canFullscreen = useSyncExternalStore(subscribeNoop, getFullscreenSupport, getFullscreenSupportServer);
@@ -272,8 +277,13 @@ export function GameTools({ children }: { children: React.ReactNode }) {
         <div className="contents md:hidden">
           <ThemeMenu compact />
           <SoundButton compact />
-          <button type="button" popoverTarget="extra-tools" aria-label="게임 메뉴" className="grid size-11 place-items-center rounded-lg border border-control bg-card">
-            <Ellipsis size={21}/>
+          <button
+            type="button"
+            popoverTarget="extra-tools"
+            aria-label="게임 메뉴"
+            className="grid size-11 place-items-center rounded-lg border border-control bg-card"
+          >
+            <Ellipsis size={21} />
           </button>
         </div>
         <div className="play-actions hidden! md:flex!">
@@ -281,10 +291,45 @@ export function GameTools({ children }: { children: React.ReactNode }) {
           <SoundButton />
         </div>
       </div>
-      <div popover="auto" id="extra-tools" className="rounded-2xl border border-control bg-popover p-3 text-popover-foreground shadow-xl"
-        onClick={(e) => { if ((e.target as Element).closest("button")) e.currentTarget.hidePopover(); }}>
-        <p className="mb-3 text-sm font-bold">{GAMES.find(g => g.slug === game)?.summary}</p>
-        <div className="play-actions">{actions}</div>
+      <div
+        popover="auto"
+        id="extra-tools"
+        className="rounded-2xl border border-control bg-popover p-3 text-popover-foreground shadow-xl"
+        onClick={(e) => {
+          if ((e.target as Element).closest("button, a")) e.currentTarget.hidePopover();
+        }}
+      >
+        <p className="mb-3 text-sm font-bold">{GAMES.find((g) => g.slug === game)?.summary}</p>
+        <div className="play-actions">
+          {actions}
+          <Link href="/rankings" prefetch={false} className="inline-flex items-center justify-center gap-1">
+            <Trophy className="size-3.5" aria-hidden />
+            공식 랭킹
+          </Link>
+          {supabaseEnabled &&
+            (isAuthenticated ? (
+              <button
+                type="button"
+                className="inline-flex items-center justify-center gap-1"
+                onClick={async () => {
+                  await signOutUser();
+                  toast.info("로그아웃했어요.");
+                }}
+              >
+                <LogOut className="size-3.5" aria-hidden />
+                {profile?.displayName} 로그아웃
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="inline-flex items-center justify-center gap-1"
+                onClick={() => openAuthDialog()}
+              >
+                <LogIn className="size-3.5" aria-hidden />
+                사내 로그인
+              </button>
+            ))}
+        </div>
       </div>
       {children}
     </div>

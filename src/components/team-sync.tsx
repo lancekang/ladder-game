@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
-import { flushTeamScores } from "@/lib/team";
-import { teamRankingEnabled } from "@/lib/supabase-rpc";
+import { flushPersonalScores } from "@/lib/personal-ranking";
+import { supabaseEnabled } from "@/lib/supabase";
 
-/** Retries queued team-score uploads on load, when back online, and every minute. */
+/** Retries queued official personal score uploads on load, when back online, and every minute. */
 export function TeamSync() {
   useEffect(() => {
-    if (!teamRankingEnabled) return;
-    const flush = () => void flushTeamScores();
+    if (!supabaseEnabled) return;
+    const flush = () => void flushPersonalScores();
     flush();
     window.addEventListener("online", flush);
     const timer = setInterval(flush, 60_000);

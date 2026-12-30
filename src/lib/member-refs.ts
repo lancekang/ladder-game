@@ -1,7 +1,7 @@
 "use client";
 
 import { hostMapStore, hostPlanStore } from "./host";
-import { renameAttendanceMember, updateMember, type ActionResult } from "./roster";
+import { renameAttendanceMember, updateServerMember, type ActionResult } from "./roster";
 import { scoreStore, type ScoreEntry } from "./scores";
 
 function renameRecord<T>(map: Record<string, T>, oldName: string, newName: string): Record<string, T> {
@@ -12,21 +12,8 @@ function renameRecord<T>(map: Record<string, T>, oldName: string, newName: strin
   return next;
 }
 
-/**
- * Updates a member and propagates any name change to local scores, attendance,
- * and monthly office-host assignments so history stays linked to that person.
- */
-export function updateMemberWithRefs(
-  memberId: string,
-  patch: { name?: string; role?: string; isLead?: boolean; squadId?: string },
-): ActionResult {
-  const result = updateMember(memberId, patch);
-  if (!result.ok || !result.oldName || !result.newName || result.oldName === result.newName) {
-    return result;
-  }
-
-  const from = result.oldName;
-  const to = result.newName;
+export function propagateLocalMemberRename(from: string, to: string) {
+  if (!from || !to || from === to) return;
 
   renameAttendanceMember(from, to);
 
@@ -67,6 +54,19 @@ export function updateMemberWithRefs(
     }
     return next;
   });
+}
 
+/**
+ * Updates a server squad member and propagates any name change to local browser
+ * practice scores, today's attendance, and monthly office-host assignments.
+ */
+export async function updateServerMemberWithRefs(
+  memberId: string,
+  patch: { name?: string; email?: string; role?: string; isLead?: boolean; squadId?: string },
+): Promise<ActionResult> {
+  const result = await updateServerMember(memberId, patch);
+  if (result.ok && result.oldName && result.newName && result.oldName !== result.newName) {
+    propagateLocalMemberRename(result.oldName, result.newName);
+  }
   return result;
 }

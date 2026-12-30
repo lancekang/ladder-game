@@ -3,16 +3,17 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDownIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { CATEGORY_LABELS, CONTENT, type ContentCategory, type ContentItem } from "@/lib/content";
+import { AuthMenu } from "@/components/auth/auth-menu";
+import { ThemeMenu } from "@/components/theme-menu";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ThemeMenu } from "@/components/theme-menu";
-import { BrandLogo } from "@/components/brand-logo";
+import { useAuth } from "@/lib/auth";
+import { CATEGORY_LABELS, CONTENT, type ContentCategory, type ContentItem } from "@/lib/content";
+import { cn } from "@/lib/utils";
 
 const ORDER: ContentCategory[] = ["party", "score", "tool"];
 
@@ -26,30 +27,22 @@ const tabClass = (active: boolean) =>
       : "bg-card text-foreground data-[state=open]:bg-primary-soft",
   );
 
-/**
- * Header navigation grouped by category so it scales as content is added:
- * a category with one item is a plain link, otherwise a dropdown.
- */
 export function SiteHeader() {
   const pathname = usePathname();
-  // On phones a game's own title row carries home, theme and sound, so the board starts higher.
+  const { isLeader } = useAuth();
   const playing = /^\/(games\/|cup(?:\/|$))/.test(pathname);
+
   return (
     <header className={cn("border-b border-border bg-background/80", playing && "max-md:hidden")}>
       <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-3 md:px-7 md:py-4">
-        <Link
-          href="/"
-          prefetch={false}
-          aria-label="DFLUID ARCADE"
-          className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-0.5 transition-transform hover:-translate-y-0.5 focus-visible:outline-offset-4"
-        >
-          <BrandLogo />
+        <Link href="/" prefetch={false} className="text-[22px] font-black tracking-tight">
+          🎲 한 칸의 운
         </Link>
         <div className="contents sm:flex sm:max-w-full sm:items-center sm:gap-2">
           <nav className="order-last w-full min-w-0 py-1 sm:order-none sm:w-auto" aria-label="콘텐츠">
             <ul className="grid grid-cols-3 gap-1 sm:flex sm:gap-2">
               {ORDER.map((cat) => {
-                const items = CONTENT.filter((c) => c.category === cat);
+                const items = CONTENT.filter((c) => c.category === cat && (!c.leaderOnly || isLeader));
                 if (!items.length) return null;
                 const current = items.find((c) => isActive(pathname, c));
                 if (items.length === 1) {
@@ -94,7 +87,10 @@ export function SiteHeader() {
               })}
             </ul>
           </nav>
-          <ThemeMenu />
+          <div className="flex items-center gap-1.5">
+            <AuthMenu />
+            <ThemeMenu />
+          </div>
         </div>
       </div>
     </header>

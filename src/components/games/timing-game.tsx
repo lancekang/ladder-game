@@ -6,14 +6,14 @@ import { EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import styles from "./timing.module.css";
 import { ActionBar, CopyResult, FieldLabel, GameLayout, Hint, Panel, PhaseBadge, Stage, StageHeader, StatusLine, showBoard } from "@/components/game-layout";
-import { PlayerPicker, selectNextPlayer } from "@/components/player-picker";
+import { PlayerPicker, getActiveChallenger, selectNextPlayer, useScoreChallenge } from "@/components/player-picker";
 import { askConfirm } from "@/components/confirm-dialog";
 import { RankingBoard } from "@/components/ranking-board";
 import { cn } from "@/lib/utils";
 import { randomInt } from "@/lib/random";
 import { celebrate, flashScreen, shockwave } from "@/lib/celebrate";
-import { useRoster } from "@/lib/roster";
-import { getActivePlayer, recordScore, resolveActivePlayer, useScores } from "@/lib/scores";
+import { recordOfficialPersonalScore } from "@/lib/personal-ranking";
+import { recordScore } from "@/lib/scores";
 
 const DEFAULT_TARGET = 5000;
 const TARGETS = [3000, 5000, 7770, 10000];
@@ -27,8 +27,7 @@ export function timingScore(diffMs: number) {
 export default function TimingGame() {
  const report=useReport("timing");
  const match=useMatch();
-  const roster = useRoster();
-  const scores = useScores();
+  const { challenger, isOfficial } = useScoreChallenge("timing");
 
   const [hard,setHard]=useGameOption("hard",false);
   const [targetMs, setTargetMs] = useGameOption("targetMs", DEFAULT_TARGET);
@@ -41,7 +40,7 @@ export default function TimingGame() {
   const [lastRatio, setLastRatio] = useState<number | null>(null);
   const [status, setStatus] = useState({ text: "목표에 가까울수록 높은 점수를 받아요. 최대 1,000점!", error: false });
 
-  const st = useRef({ running: false, player: "", startedAt: 0, raf: 0 });
+  const st = useRef({ running: false, player: "", official: false, startedAt: 0, raf: 0 });
   const boardRef = useRef<HTMLDivElement>(null);
   const clockRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -69,9 +68,10 @@ export default function TimingGame() {
     const s = st.current;
     if (match?.next) return;
     if (!s.running) {
-      const player = match?.player??getActivePlayer();
+      const who = getActiveChallenger();
+      const player = match?.player ?? who.name;
       cue("tap");
-      Object.assign(s, { running: true, player, startedAt: performance.now() });
+      Object.assign(s, { running: true, player, official: !match && who.isOfficial, startedAt: performance.now() });
       setRunning(true);
       showBoard(boardRef.current);
       setLastScore(null);
@@ -112,16 +112,25 @@ export default function TimingGame() {
     const diffMs = Math.abs(elapsedMs - targetMs);
     const score = timingScore(diffMs);
     report(s.player+" · "+score+"점 · 오차 "+diffMs+"ms",[{name:s.player,value:score}]);
-    const saved = match ? null : recordScore("timing", s.player, score, { diffMs, targetMs });
+    const officialSaved = !match && s.official ? recordOfficialPersonalScore("timing", score, { diffMs, targetMs, hard }) : null;
+    const localSaved = !match && !s.official ? recordScore("timing", s.player, score, { diffMs, targetMs }) : null;
+    const isNewBest = Boolean(officialSaved?.isNewBest ?? localSaved?.isNewBest);
+    const totalPoints = officialSaved?.total ?? localSaved?.entry.total;
     const sign = elapsedMs >= targetMs ? "+" : "-";
     const badge = score === 1000 ? "🎯 신의 손!" : score >= 900 ? "🔥 초정밀!" : score >= 700 ? "👍 나이스!" : "😅 조금 아쉽네요!";
     setClock({ text: sec(elapsedMs) + "초", blind: false });
     setLastScore(score);
     setLastRatio(Math.max(0, Math.min(1, elapsedMs / (targetMs * 1.35))));
-    setPersonalBest(Boolean(saved?.isNewBest));
+    setPersonalBest(isNewBest);
     setPhase(score >= 900 ? "PERFECT!" : "FINISH");
     setSub(`${badge} · 오차 ${sign}${diffMs}ms`);
-    setStatus({text: saved ? `${s.player} 님 · 누적 ${saved.entry.total.toLocaleString()}점` : "", error: false});
+    setStatus({
+      text:
+        totalPoints !== undefined
+          ? `${s.player} 님 · ${s.official ? "공식 랭킹 기록 (이달 누적" : "로컬 누적"} ${totalPoints.toLocaleString()}점)`
+          : "",
+      error: false,
+    });
     if (score >= 900) {
       flashScreen("gold");
       shockwave(clockRef.current, "#ffd43b", 180);
@@ -184,7 +193,7 @@ export default function TimingGame() {
         <Panel
           step="01 / 플레이어 & 목표"
           title="정확히 멈춰 보세요"
-          summary={`도전자: ${resolveActivePlayer(scores, roster)}`}
+          summary={`도전자: ${challenger}`}
           resetDisabled={running}
           onReset={() => {
             setHard(false);
@@ -258,7 +267,7 @@ export default function TimingGame() {
           <p className="min-h-[22px] text-sm text-subtle">{finished ? "기록 " + clock.text : sub}</p>
           <div className={match ? "" : "h-11"}>
             {finished && !match && (
-              <CopyResult text={`${st.current.player || resolveActivePlayer(scores, roster)} · ${lastScore}점 · 목표 ${sec(targetMs)}초 · 기록 ${clock.text} · ${sub}`} />
+              <CopyResult text={`${st.current.player || challenger} · ${lastScore}점 · 목표 ${sec(targetMs)}초 · 기록 ${clock.text} · ${sub}`} />
             )}
           </div>
         </div>
@@ -287,7 +296,7 @@ export default function TimingGame() {
             label: running ? "✋ 지금 정지!" : lastScore === null ? "⏱️ 타이머 시작!" : "⏱️ 다시 도전",
             onClick: action,
           }}
-          right={match ? undefined : {
+          right={match || isOfficial ? undefined : {
             label: "다음 차례",
             disabled: running,
             onClick: () => {
@@ -301,7 +310,7 @@ export default function TimingGame() {
       </Stage>
       {!match && <RankingBoard
           game="timing"
-          title="🏆 랭킹"
+          title="🏆 함께 하기 순위"
           tabs={[
             { scope: "timing", mode: "total", label: "타이밍 누적" },
             { scope: "timing", mode: "best", label: "타이밍 최고" },

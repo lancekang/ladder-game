@@ -3,7 +3,6 @@
 import { STORAGE_KEYS, upgradeName } from "./constants";
 import { createLocalStore, useStore } from "./local-store";
 import { rosterStore } from "./roster";
-import { enqueueTeamScore } from "./team";
 
 export type ScoreGame = "target" | "timing" | "dice";
 export const SCORE_GAMES: readonly ScoreGame[] = ["target", "timing", "dice"];
@@ -31,13 +30,12 @@ export interface ScoreStore {
 const emptyStore = (): ScoreStore => ({ activePlayer: "", target: {}, timing: {}, dice: {} });
 const isObj = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === "object";
 
-/** Re-keys records saved under a legacy given name; an existing full-name record wins. */
 function upgradeRecords(v: unknown): Record<string, ScoreEntry> {
   if (!isObj(v)) return {};
   const out: Record<string, ScoreEntry> = {};
   for (const [name, entry] of Object.entries(v as Record<string, ScoreEntry>)) {
     const full = upgradeName(name);
-    if (full === name || !(full in v)) out[full] = entry;
+    if (full && (full === name || !(full in v))) out[full] = entry;
   }
   return out;
 }
@@ -58,7 +56,7 @@ export function useScores(): ScoreStore {
   return useStore(scoreStore);
 }
 
-/** The selected player, falling back to the first roster member. */
+/** The selected player in local together-mode, falling back to the first roster member. */
 export function resolveActivePlayer(store: ScoreStore, roster: readonly string[]): string {
   return roster.includes(store.activePlayer) ? store.activePlayer : (roster[0] ?? "");
 }
@@ -71,6 +69,7 @@ export function selectPlayer(name: string) {
   scoreStore.update((s) => ({ ...s, activePlayer: name }));
 }
 
+/** Records a local browser session score (used in "함께 하기" local mode). */
 export function recordScore(
   game: ScoreGame,
   name: string,
@@ -105,12 +104,10 @@ export function recordScore(
     entry.bestDiffMs = extra.diffMs;
   }
   scoreStore.set({ ...store, activePlayer: name, [game]: { ...store[game], [name]: entry } });
-  // Local first; the team upload (if a team is joined) is queued and retried.
-  enqueueTeamScore(game, name, points, extra);
   return { entry, isNewBest };
 }
 
-/** Clears one game's records; other games (and the selected player) are kept. */
+/** Clears one game's local records; other games (and the selected player) are kept. */
 export function resetGameScores(game: ScoreGame) {
   scoreStore.update((s) => ({ ...s, [game]: {} }));
 }
@@ -170,4 +167,3 @@ export function buildRankRows(store: ScoreStore, scope: RankScope, mode: RankMod
   rows.sort((a, b) => b.primary - a.primary || (b.tie ?? 0) - (a.tie ?? 0) || a.name.localeCompare(b.name, "ko"));
   return rows;
 }
-

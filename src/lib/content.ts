@@ -14,12 +14,14 @@ export interface ContentItem {
   category: ContentCategory;
   /** Records scores into the ranking store. */
   ranked?: boolean;
+  /** Visible in navigation only to Squad Leaders and Master. */
+  leaderOnly?: boolean;
 }
 
 export const CATEGORY_LABELS: Record<ContentCategory, { title: string; description: string }> = {
   party: { title: "파티 게임", description: "한 기기로 함께 즐기는 한 판" },
-  score: { title: "스코어 게임", description: "점수를 쌓아 랭킹을 겨루는 게임" },
-  tool: { title: "오피스 도구", description: "게임 결과를 실제 일정에 반영하는 도구" },
+  score: { title: "스코어 게임", description: "점수를 쌓아 공식 랭킹을 겨루는 게임" },
+  tool: { title: "오피스 도구", description: "공식 랭킹, 당번표, 스쿼드 관리 도구" },
 };
 
 export const CONTENT: readonly ContentItem[] = [
@@ -91,6 +93,14 @@ export const CONTENT: readonly ContentItem[] = [
     ranked: true,
   },
   {
+    slug: "rankings",
+    href: "/rankings",
+    emoji: "🏆",
+    title: "공식 랭킹 시스템",
+    summary: "전사 GP 종합 순위, 종목별 최고 기록, 스쿼드 대항전과 내 전적을 확인해요.",
+    category: "tool",
+  },
+  {
     slug: "host",
     href: "/host",
     emoji: "🏢",
@@ -103,8 +113,9 @@ export const CONTENT: readonly ContentItem[] = [
     href: "/squads",
     emoji: "👥",
     title: "스쿼드 · 멤버 관리",
-    summary: "플로우·코어·싱크 등 스쿼드별로 멤버를 묶고 추가·수정·이동·삭제해요.",
+    summary: "담당 스쿼드의 멤버를 추가·수정·삭제하고 사내 이메일을 연동해요.",
     category: "tool",
+    leaderOnly: true,
   },
 ];
 

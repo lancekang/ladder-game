@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Check, Settings2 } from "lucide-react";
+import { Check, LogIn, Settings2 } from "lucide-react";
+import { openAuthDialog, useAuth } from "@/lib/auth";
 import { MIN_PLAYERS } from "@/lib/constants";
 import {
   MIXED_SQUAD_ID,
@@ -14,9 +15,9 @@ import { cn } from "@/lib/utils";
 
 interface SquadSwitcherProps {
   disabled?: boolean;
-  /** Compact mode for 280px game sidebars: places the manage link above so pills get full width. */
+  /** Compact mode for 280px game sidebars: places the manage/login link above so pills get full width. */
   compact?: boolean;
-  /** Shows a link to `/squads/`. */
+  /** Shows a link to `/squads/` when the signed-in user is a Squad Leader or Master. */
   showManageLink?: boolean;
   /** Called after switching with the new active roster names. */
   onSwitch?: (roster: string[], msg: string) => void;
@@ -25,9 +26,6 @@ interface SquadSwitcherProps {
   className?: string;
 }
 
-/**
- * Squad selector shared by Home/Cup Attendance, RosterBox, and PlayerPicker.
- */
 export function SquadSwitcher({
   disabled = false,
   compact = true,
@@ -36,6 +34,7 @@ export function SquadSwitcher({
   onError,
   className,
 }: SquadSwitcherProps) {
+  const { isAuthenticated, isLeader, supabaseEnabled } = useAuth();
   const state = useSquadState();
   const hasMixed = state.mixedNames.length >= MIN_PLAYERS;
 
@@ -112,23 +111,47 @@ export function SquadSwitcher({
     </div>
   );
 
+  const actionControl =
+    showManageLink && isLeader ? (
+      <Link
+        href="/squads/"
+        prefetch={false}
+        aria-label="스쿼드 · 멤버 관리"
+        title="스쿼드 · 멤버 관리"
+        className={
+          compact
+            ? "inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-[11px] font-bold text-primary-ink hover:bg-muted"
+            : "inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg border border-control bg-field px-2.5 text-xs font-bold text-subtle hover:bg-muted hover:text-foreground"
+        }
+      >
+        <Settings2 className="size-3.5" aria-hidden />
+        <span>관리</span>
+      </Link>
+    ) : !isAuthenticated && supabaseEnabled ? (
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => openAuthDialog("사내 메일로 로그인하면 플로우·코어·싱크 등 사내 스쿼드 명단을 불러와요.")}
+        className={
+          compact
+            ? "inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-[11px] font-bold text-primary-ink hover:bg-muted"
+            : "inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg border border-control bg-field px-2.5 text-xs font-bold text-primary-ink hover:bg-muted"
+        }
+      >
+        <LogIn className="size-3.5" aria-hidden />
+        <span>사내 명단 로그인</span>
+      </button>
+    ) : null;
+
   if (compact) {
     return (
       <div className={cn("space-y-1.5", className)}>
-        {showManageLink && (
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-extrabold tracking-wide text-subtle">스쿼드 전환</span>
-            <Link
-              href="/squads/"
-              prefetch={false}
-              aria-label="스쿼드 · 멤버 관리"
-              className="inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-[11px] font-bold text-primary-ink hover:bg-muted"
-            >
-              <Settings2 className="size-3.5" aria-hidden />
-              <span>관리</span>
-            </Link>
-          </div>
-        )}
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-extrabold tracking-wide text-subtle">
+            {isAuthenticated ? "스쿼드 전환" : "참가 명단"}
+          </span>
+          {actionControl}
+        </div>
         {pills}
       </div>
     );
@@ -137,18 +160,7 @@ export function SquadSwitcher({
   return (
     <div className={cn("flex flex-wrap items-center gap-1.5", className)}>
       {pills}
-      {showManageLink && (
-        <Link
-          href="/squads/"
-          prefetch={false}
-          aria-label="스쿼드 · 멤버 관리"
-          title="스쿼드 · 멤버 관리"
-          className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg border border-control bg-field px-2.5 text-xs font-bold text-subtle hover:bg-muted hover:text-foreground"
-        >
-          <Settings2 className="size-3.5" aria-hidden />
-          <span>관리</span>
-        </Link>
-      )}
+      {actionControl}
     </div>
   );
 }

@@ -818,7 +818,7 @@ main:has(.game-page, .cup-page) { padding-top: 12px; }
   margin: 0;
   width: min(320px, calc(100vw - 24px));
 }
-.focus-play .host-dock { display: none; }
+.focus-play .host-dock, .focus-play .ranking-dock { display: none; }
 #extra-tools .play-actions > * { flex: 1 1 44%; text-align: center; }
 html:has(.action-bar) { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
 @media (max-width: 639px) {
@@ -827,7 +827,7 @@ html:has(.action-bar) { scroll-padding-bottom: calc(80px + env(safe-area-inset-b
   .game-page .play-grid { gap: 10px; }
   .game-tools { gap: 2px; }
   .game-tools button { background: transparent; border-color: transparent; }
-  .game-page .host-dock { box-shadow: none; }
+  .game-page .host-dock, .game-page .ranking-dock { box-shadow: none; }
 }
 
 .action-bar {

@@ -8,6 +8,7 @@ import { askConfirm } from "@/components/confirm-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/lib/auth";
 import { shortSquadLabel, useSquads } from "@/lib/roster";
 import {
   DOW_KO,
@@ -33,6 +34,7 @@ const NONE = "__none__";
  * collapsible dock on game pages.
  */
 export default function HostScheduler({ embedded = false }: { embedded?: boolean }) {
+  const { isLeader } = useAuth();
   const squads = useSquads();
   const [filterId, setFilterId] = useState<string>("all");
   const { year, month, days, holidays, settings, assign, away, customized, holidayStatus } = useHostState();
@@ -128,7 +130,7 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
                 <span className="text-[13px] font-extrabold">🙋 이번 달 빠지는 사람</span>
                 <span className="text-[11px] text-subtle">체크하면 날짜별 호스트 선택 목록에서 빠져요.</span>
               </div>
-              {!embedded && (
+              {!embedded && isLeader && (
                 <Link
                   href="/squads/"
                   prefetch={false}

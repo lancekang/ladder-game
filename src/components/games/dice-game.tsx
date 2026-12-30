@@ -14,13 +14,14 @@ import {
   StatusLine,
   showBoard,
 } from "@/components/game-layout";
-import { PlayerPicker, selectNextPlayer, useActivePlayer } from "@/components/player-picker";
+import { PlayerPicker, getActiveChallenger, selectNextPlayer, useScoreChallenge } from "@/components/player-picker";
 import { askConfirm } from "@/components/confirm-dialog";
 import { RankingBoard } from "@/components/ranking-board";
 import { cn } from "@/lib/utils";
 import { celebrate, flashScreen, shockwave } from "@/lib/celebrate";
+import { recordOfficialPersonalScore } from "@/lib/personal-ranking";
 import { prefersReducedMotion, randomInt } from "@/lib/random";
-import { getActivePlayer, recordScore } from "@/lib/scores";
+import { recordScore } from "@/lib/scores";
 
 import styles from "./dice.module.css";
 import type { CSSProperties } from "react";
@@ -66,8 +67,8 @@ const freshDice = (): [DieState, DieState] => [
 export default function DiceGame() {
  const report=useReport("dice");
  const match=useMatch();
-  const individual=useActivePlayer();
- const activePlayer=match?.player??individual;
+  const { challenger, isOfficial } = useScoreChallenge("dice");
+ const activePlayer=match?.player??challenger;
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const [values, setValues] = useState<[number | null, number | null]>([null, null]);
   const [dice, setDice] = useState(freshDice);
@@ -82,7 +83,7 @@ export default function DiceGame() {
   });
 
   // Who rolled the first die of the current round: the second die only completes their round.
-  const roundOwner = useRef<string | null>(null);
+  const roundOwner = useRef<{ name: string; official: boolean } | null>(null);
   const timers = useRef<{ timeout?: ReturnType<typeof setTimeout> }>({});
   const boardRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -113,12 +114,14 @@ export default function DiceGame() {
 
   function roll() {
     if (rolling || match?.next) return;
-    const player = match?.player ?? getActivePlayer();
+    const who = getActiveChallenger();
+    const player = match?.player ?? who.name;
+    const official = !match && who.isOfficial;
     // A half-finished round belongs to whoever rolled its first die; anyone else starts fresh.
-    const resume = step === 1 && roundOwner.current === player;
+    const resume = step === 1 && roundOwner.current?.name === player && roundOwner.current.official === official;
     if (step !== 0 && !resume) resetRound();
     const current = resume ? 1 : 0;
-    if (current === 0) roundOwner.current = player;
+    if (current === 0) roundOwner.current = { name: player, official };
     const which = (current + 1) as 1 | 2;
     const idx = (which - 1) as 0 | 1;
     const result = 1 + randomInt(6);
@@ -147,9 +150,15 @@ export default function DiceGame() {
       setPhase(isDouble ? "DOUBLE!" : "FINISH");
 
       report(player+" · "+d1+" + "+result+" = "+sum+"점",[{name:player,value:sum}]);
-      const saved = match ? null : recordScore("dice", player, sum, { roll: [d1, result] });
+      const officialSaved = !match && official ? recordOfficialPersonalScore("dice", sum, { roll: [d1, result] }) : null;
+      const localSaved = !match && !official ? recordScore("dice", player, sum, { roll: [d1, result] }) : null;
+      const bestScore = officialSaved?.best ?? localSaved?.entry.best;
+      const totalScore = officialSaved?.total ?? localSaved?.entry.total;
       setStatus({
-        text: saved ? `개인 최고 ${saved.entry.best}점 · 누적 ${saved.entry.total}점` : "",
+        text:
+          bestScore !== undefined && totalScore !== undefined
+            ? `${official ? "🏅 공식 랭킹 기록 · 이달 최고" : "개인 최고"} ${bestScore}점 · 누적 ${totalScore}점`
+            : "",
         error: false,
       });
       if (sum >= 10 || isDouble) {
@@ -280,13 +289,13 @@ export default function DiceGame() {
             },
           }}
           main={{ label: rollLabel, disabled: rolling, onClick: roll }}
-          right={match ? undefined : { label: "다음 차례", disabled: playerLocked, onClick: nextPlayer }}
+          right={match || isOfficial ? undefined : { label: "다음 차례", disabled: playerLocked, onClick: nextPlayer }}
         />
         {!match && status.text && <StatusLine text={status.text} error={status.error} />}
       </Stage>
       {!match && <RankingBoard
           game="dice"
-          title="🏆 주사위 랭킹"
+          title="🏆 함께 하기 주사위 순위"
           tabs={[
             { scope: "dice", mode: "latest", label: "최근 기록" },
             { scope: "dice", mode: "best", label: "최고 합계" },

@@ -16,13 +16,14 @@ import {
   StatusLine,
   showBoard,
 } from "@/components/game-layout";
-import { PlayerPicker, selectNextPlayer, useActivePlayer } from "@/components/player-picker";
+import { PlayerPicker, getActiveChallenger, selectNextPlayer, useScoreChallenge } from "@/components/player-picker";
 import { askConfirm } from "@/components/confirm-dialog";
 import { RankingBoard } from "@/components/ranking-board";
 import { cn } from "@/lib/utils";
 import { burstAt, celebrate, flashScreen, shake, shockwave } from "@/lib/celebrate";
+import { recordOfficialPersonalScore } from "@/lib/personal-ranking";
 import { prefersReducedMotion, randomInt } from "@/lib/random";
-import { getActivePlayer, recordScore } from "@/lib/scores";
+import { recordScore } from "@/lib/scores";
 
 import styles from "./target.module.css";
 
@@ -143,8 +144,8 @@ const multiplier = (combo: number) => Math.min(3, 1 + Math.floor(combo / 5) * 0.
 export default function TargetGame() {
  const report=useReport("target");
  const match=useMatch();
-  const individual=useActivePlayer();
- const activePlayer=match?.player??individual;
+  const { challenger, isOfficial } = useScoreChallenge("target");
+ const activePlayer=match?.player??challenger;
   const [running, setRunning] = useState(false);
   const [phase, setPhase] = useState("READY");
   const [hud, setHud] = useState({ score: 0, combo: 0 });
@@ -159,6 +160,7 @@ export default function TargetGame() {
   const g = useRef({
     running: false,
     player: "",
+    official: false,
     score: 0,
     combo: 0,
     maxCombo: 0,
@@ -325,18 +327,21 @@ export default function TargetGame() {
     setTimeLeft(0);
     setPhase("FINISH");
     report(s.player+" · "+s.score+"점 · 최대 "+s.maxCombo+"콤보",[{name:s.player,value:s.score}]);
-    const saved = match ? null : recordScore("target", s.player, s.score, { combo: s.maxCombo });
+    const officialSaved = !match && s.official ? recordOfficialPersonalScore("target", s.score, { combo: s.maxCombo }) : null;
+    const localSaved = !match && !s.official ? recordScore("target", s.player, s.score, { combo: s.maxCombo }) : null;
+    const isNewBest = Boolean(officialSaved?.isNewBest ?? localSaved?.isNewBest);
+    const totalPoints = officialSaved?.total ?? localSaved?.entry.total;
     setResult(
       `${s.player} 님 결과: ${s.score.toLocaleString()}점 · 명중 ${s.hits}회 · 최대 ${s.maxCombo}콤보 · 폭탄 ${s.bombs}회` +
-        (saved ? ` (누적 ${saved.entry.total.toLocaleString()}점)` : ""),
+        (totalPoints !== undefined ? ` (${s.official ? "이달 누적" : "로컬 누적"} ${totalPoints.toLocaleString()}점)` : ""),
     );
     setStatus({
       text:
-        (saved?.isNewBest ? "🎉 개인 최고 기록 갱신! " : "🏁 챌린지 완료! ") +
-        `${s.player} 님 +${s.score.toLocaleString()}점 적립`,
+        (isNewBest ? "🎉 개인 최고 기록 갱신! " : "🏁 챌린지 완료! ") +
+        `${s.player} 님 +${s.score.toLocaleString()}점 ${s.official ? "공식 랭킹 기록" : "로컬 적립"}`,
       error: false,
     });
-    if (saved?.isNewBest && s.score > 0) celebrate(scoreRef.current, "fireworks");
+    if (isNewBest && s.score > 0) celebrate(scoreRef.current, "fireworks");
   }
 
   /** Drops the current attempt (nothing is recorded) and returns to the start. */
@@ -356,11 +361,13 @@ export default function TargetGame() {
 
   function start() {
     clearTimers();
-    const player = match?.player??getActivePlayer();
+    const who = getActiveChallenger();
+    const player = match?.player ?? who.name;
     // Mutate in place: pending timers close over this same object.
     Object.assign(g.current, {
       running: true,
       player,
+      official: !match && who.isOfficial,
       score: 0,
       combo: 0,
       maxCombo: 0,
@@ -492,7 +499,7 @@ export default function TargetGame() {
             },
           }}
           main={{ label: running ? "🎯 도전 중…" : result ? "↻ 다시 도전" : "🎯 25초 시작", disabled: running, onClick: start }}
-          right={match ? undefined : {
+          right={match || isOfficial ? undefined : {
             label: "다음 차례",
             disabled: running,
             onClick: () => {
@@ -505,7 +512,7 @@ export default function TargetGame() {
       </Stage>
       {!match && <RankingBoard
           game="target"
-          title="🏆 랭킹"
+          title="🏆 함께 하기 순위"
           tabs={[
             { scope: "target", mode: "total", label: "표적 누적" },
             { scope: "target", mode: "best", label: "표적 최고" },

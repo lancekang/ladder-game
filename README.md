@@ -1,14 +1,14 @@
 # 한 칸의 운 · 파티 & 스코어 미니게임
 
-브라우저에서 즐기는 한국어 파티·스코어 미니게임 모음과 오피스 호스트 당번표입니다.
+브라우저에서 즐기는 한국어 파티·스코어 미니게임 모음과 사내 공식 랭킹 시스템, 오피스 호스트 당번표입니다.
 Next.js(App Router) 정적 export로 빌드되어 GitHub Pages 같은 정적 호스팅에 올릴 수 있습니다.
 
 ## 기술 스택
 
 - Next.js 16 (App Router, `output: "export"`) · React 19 · TypeScript
 - Tailwind CSS v4 · shadcn/ui (Radix, `src/components/ui`)
-- 기본은 서버·DB 없음: 명단, 랭킹, 당번표는 브라우저 `localStorage`에 저장
-- 선택: Supabase를 연결하면 스코어 게임의 **팀 랭킹**(팀 코드로 여러 기기 기록 공유)이 켜짐
+- 기본(비로그인): 익명 기본 참가자 명단, 연습 점수, 당번표는 브라우저 `localStorage`에 저장
+- 사내 로그인(`@dfluid.kr`, Supabase Auth): 사내 스쿼드 명단 동기화, 담당 스쿼드 리더/마스터 권한 관리, 스코어 게임 **공식 개인 랭킹 & 스쿼드 대항전** 연동
 
 ## 실행
 
@@ -29,74 +29,66 @@ NEXT_PUBLIC_BASE_PATH=/ladder-game npm run build
 
 | 경로 | 내용 |
 |---|---|
-| `/` | 콘텐츠 허브 (카테고리별 카드) |
+| `/` | 콘텐츠 허브 (이달의 공식 랭킹 요약 위젯 + 카테고리별 카드) |
 | `/games/ladder` | 🪜 사다리게임: 꽝·당첨 / 이달 호스트 날짜 / 직접 입력 |
 | `/games/race` | 🏁 동물 경주: 10종 동물, 실시간 순위 중계 |
 | `/games/bomb` | 💣 복불복 폭탄: 차례대로 칸을 눌러 폭탄 피하기 |
-| `/games/target` | 🎯 표적 터치: 25초 콤보 점수 (랭킹) |
-| `/games/timing` | ⏱️ 정밀 타이밍: 숫자가 가려진 채 목표 시간 맞추기 (랭킹) |
-| `/games/dice` | 🎲 주사위 2번: 합계 2~12로 순위 (랭킹) |
+| `/games/croc` | 🐊 악어의 한입: 물리기 직전에 손 떼기 |
+| `/games/reaction` | 🚦 반응속도 대결: 초록불에 빠르게 탭 |
+| `/games/target` | 🎯 표적 터치: 25초 콤보 점수 (공식 랭킹 · 최대 100 GP) |
+| `/games/timing` | ⏱️ 정밀 타이밍: 숫자가 가려진 채 목표 시간 맞추기 (공식 랭킹 · 최대 100 GP) |
+| `/games/dice` | 🎲 주사위 2번: 합계 2~12로 순위 (공식 랭킹 · 최대 50 GP) |
+| `/cup` | 🏆 미니 올림픽: 다종목 종합 대회 |
+| `/rankings` | 🏆 공식 랭킹 시스템: 개인 종합 GP(250점 만점) · 종목별 · 스쿼드 대항전 · 내 전적 (`@dfluid.kr` 로그인 필요) |
 | `/host` | 🏢 오피스 호스트 당번표: 기본 11~20일 월~목, 달마다 날짜·빠지는 사람 조정 (KR 공휴일 API 연동) |
+| `/squads` | 👥 스쿼드 · 멤버 관리: 담당 스쿼드 리더 및 마스터 전용 |
 
-당번표는 달마다 상황이 달라서 사람이 직접 정합니다. 달력에서 호스트 날짜를 넣고 빼고, 이번 달 빠지는 사람을 체크한 뒤, 날짜별로 호스트를 고릅니다. 게임 결과가 당번표에 자동으로 들어가지는 않습니다.
+## 사내 로그인 · 권한 · 공식 랭킹 설정 (Supabase + Mailplug)
 
-### 오피스 호스트 스케줄에 붙여넣기
+1. **SQL 마이그레이션 실행**
+   Supabase 프로젝트의 **SQL Editor**에서 아래 파일을 실행합니다.
+   - [`supabase/migrations/20261230000000_auth_squads_and_personal_ranking.sql`](supabase/migrations/20261230000000_auth_squads_and_personal_ranking.sql)
 
-오피스 호스트 스케줄 사이트는 자기 화면에서만 저장을 받기 때문에 이 사이트가 직접 등록하지 않습니다. 대신 `/host` 아래의 **🔖 오피스 호스트 붙여넣기** 북마크릿(`src/lib/office-host-paste.ts`)을 북마크바에 끌어다 두고,
+2. **마스터 계정 1회 등록**
+   SQL Editor에서 본인 사내 이메일을 마스터로 등록합니다. (`app_masters` 테이블은 클라이언트 API에서 접근할 수 없도록 잠겨 있습니다.)
+   ```sql
+   insert into public.app_masters (email)
+   values ('본인아이디@dfluid.kr')
+   on conflict do nothing;
+   ```
 
-1. `/host`에서 **📋 당번표 복사**
-2. 오피스 호스트 스케줄 화면을 열고 북마크 클릭 → 붙여 넣은 내용 미리보기 확인 → **등록**
+3. **`@dfluid.kr` 도메인 전용 가입 차단 Hook 등록**
+   Supabase Dashboard → **Authentication → Auth Hooks**에서 **Before User Created** 훅을 추가하고, Postgres Function `public.hook_restrict_dfluid_domain`을 선택합니다.
 
-하면 날짜마다 그 화면의 "날짜 직접 선택" 입력칸을 채우고 저장 버튼을 눌러 줍니다. 미배정 날짜는 건너뜁니다. 그 화면 구조가 바뀌면 북마크릿을 고쳐야 합니다.
+4. **메일플러그(Mailplug) SMTP 및 6자리 OTP 템플릿 설정**
+   - Supabase Dashboard → **Authentication → SMTP Settings**에서 Custom SMTP를 켜고 메일플러그 발송 정보를 입력합니다.
+     - Host: `smtp.mailplug.co.kr` · Port: `465`(SSL) 또는 `587`(TLS)
+     - Sender email: 발송용 `@dfluid.kr` 계정
+   - **Authentication → Email Templates**에서 **Magic Link** 및 **Confirm signup** 템플릿 본문에 `{{ .Token }}`(6자리 숫자 인증코드)이 표시되도록 설정합니다.
+     ```html
+     <h2>DFLUID ARCADE 로그인 인증코드</h2>
+     <p>아래 6자리 인증코드를 로그인 창에 입력해 주세요.</p>
+     <p style="font-size: 28px; font-weight: bold; letter-spacing: 6px;">{{ .Token }}</p>
+     ```
 
-## 구조
+5. **환경 변수 설정**
+   `.env.example`을 `.env.local`로 복사하고 Project Settings → API의 URL과 **anon(publishable)** 키를 넣습니다. (`service_role` 키는 절대 넣지 마세요.)
 
-```
-src/
-  app/                    라우트 (페이지는 서버 컴포넌트, 메타데이터 담당)
-  components/
-    games/                게임별 클라이언트 컴포넌트 + loaders.tsx(클라이언트 전용 로딩)
-    host/                 호스트 당번표
-    ui/                   shadcn/ui 컴포넌트
-    roster-box.tsx 등     게임 공용 UI (명단, 플레이어 선택, 랭킹 보드, 레이아웃)
-  lib/
-    content.ts            콘텐츠 레지스트리 (홈 허브와 상단 내비게이션의 원천)
-    local-store.ts        localStorage ↔ useSyncExternalStore 스토어
-    roster.ts / scores.ts / host.ts   명단 · 점수 · 당번표 상태와 로직
-```
+### 권한 및 랭킹 동작 요약
 
-### 새 콘텐츠 추가하기
-
-1. `src/lib/content.ts`의 `CONTENT`에 항목을 추가합니다. 홈 카드와 상단 메뉴에 자동으로 노출됩니다.
-2. `src/app/<경로>/page.tsx`를 만들고, 브라우저 저장소나 난수를 쓰는 화면이면 `components/games/loaders.tsx`처럼 `ssr: false`로 불러옵니다.
-
-## 데이터 저장
-
-localStorage 키는 기존 단일 HTML 버전과 같아서(`lucky-playground-*-v1`), 같은 주소에서 쓰던 브라우저라면 명단·랭킹·당번표가 그대로 이어집니다. 팀 랭킹을 켜지 않으면 서버로는 아무 데이터도 전송하지 않습니다. 외부 호출은 공휴일 조회(`date.nager.at`)뿐입니다.
-
-## 팀 랭킹 (Supabase, 선택)
-
-스코어 게임(표적 터치·정밀 타이밍·주사위)의 기록을 팀 코드로 모읍니다. 로그인 없이 팀 코드를 아는 사람이 같은 랭킹에 기록합니다.
-
-1. Supabase 프로젝트를 만들고 SQL Editor에서 아래 두 파일을 순서대로 실행합니다. 이미 첫 번째 파일을 실행한 프로젝트라면 두 번째 파일만 실행하면 됩니다.
-   - [`supabase/migrations/20261209000000_team_ranking.sql`](supabase/migrations/20261209000000_team_ranking.sql)
-   - [`supabase/migrations/20261216000000_team_ranking_hardening.sql`](supabase/migrations/20261216000000_team_ranking_hardening.sql): 재전송 중복 방지, 플레이 시각 기록, 이름을 바꿔도 우회되지 않는 제출 제한, 팀 생성 제한
-2. `.env.example`을 `.env.local`로 복사하고 Project Settings → API의 URL과 **anon** 키를 넣습니다. (`service_role` 키는 절대 넣지 마세요.)
-3. `npm run dev`를 다시 시작하면 스코어 게임 랭킹 위에 "팀 참여 · 만들기"가 나타납니다.
-
-동작 방식
-- 테이블(`teams`, `score_runs`)은 anon에게 닫혀 있고, 검증이 들어간 함수 4개(`create_team`, `join_team`, `submit_score`, `get_leaderboard`)로만 접근합니다. 점수 범위, 주사위 눈 합계, 분당 제출 횟수(사람·게임별 20회, 팀·게임별 120회), 시간당 팀 생성 수를 서버에서 검사합니다.
-- 점수는 먼저 이 브라우저에 저장되고, 팀 업로드는 대기열에 넣어 보냅니다. 오프라인이거나 제출 제한에 걸리면 다시 연결될 때(또는 1분마다) 재전송합니다. 여러 탭이 열려 있어도 한 탭만 보내고, 같은 기록은 서버에 한 번만 저장됩니다.
-- "팀 이번 달"은 업로드 시각이 아니라 게임한 시각을 기준으로 셉니다. (두 번째 마이그레이션 적용 후)
-- 서버에 두 번째 마이그레이션이 아직 없으면 앱이 이전 방식으로 보내므로 업로드는 그대로 됩니다.
-- 랭킹은 "이 브라우저 / 팀 전체 / 팀 이번 달"로 볼 수 있습니다.
-- 팀에 참여한 뒤 기록한 점수부터 올라갑니다. 기존 브라우저 기록은 업로드되지 않습니다.
-- 환경 변수가 없으면 팀 기능은 화면에 나타나지 않습니다.
+- **비로그인(`guest`)**: 익명 기본 참가자 명단으로 파티 게임과 로컬 연습 모드를 이용할 수 있으며, 사내 실명·공식 랭킹은 노출되지 않습니다.
+- **권한 분리(`master` / `leader` / `member`)**:
+  - **마스터**: 새 스쿼드 생성·삭제, 전체 멤버 관리·**스쿼드 간 이동**, 스쿼드별 리더 지정·해제 가능(미가입 이메일 사전 지정 지원).
+  - **스쿼드 리더**: 본인이 담당하는 스쿼드의 한 줄 소개 및 멤버 추가·수정·삭제만 가능(스쿼드 간 이동 불가).
+  - **일반 구성원**: 사내 스쿼드 명단 연동, 스코어 게임 **공식 개인 도전** 기록 및 `/rankings` 열람 가능.
+- **스코어 게임 레이아웃 (방안 B)**:
+  - **🏅 공식 개인 모드(기본)**: 로그인한 본인 계정으로 고정되어 서버에 기록되며, 우측 컬럼이 접혀 넓은 2컬럼 게임 보드로 플레이합니다. 공식 랭킹은 상단 당번표 아래 접이식 **🏆 공식 랭킹 도크**에서 바로 확인할 수 있습니다.
+  - **👥 함께 하기 모드**: 한 기기에서 여러 명이 돌아가며 플레이할 때 사용하며(서버 미반영), 우측 `300px` 로컬 순위판과 기록 초기화 버튼이 열립니다.
+- **집계 공식**:
+  - **개인 종합 랭킹 (만점 250 GP)**: 기간별 개인 최고 기록 순위에 따라 표적(최대 100 GP) + 타이밍(최대 100 GP) + 주사위(최대 50 GP) 합산.
+  - **스쿼드 대항전 (만점 270.0점)**: 인원수 유불리를 없앤 `상위 K명 에이스 평균 GP` + 전원 참여를 독려하는 `참여율 × 20점 단합 보너스`.
 
 ## 배포 (GitHub Pages)
 
-`main`에 push하면 `.github/workflows/deploy-pages.yml`이 정적 빌드(`out/`)를 GitHub Pages에 배포합니다. 저장소 Settings → Pages의 Source는 **GitHub Actions**여야 합니다.
-
-- `NEXT_PUBLIC_BASE_PATH`는 워크플로가 `/<저장소 이름>`으로 넣습니다.
-- 팀 랭킹을 켜려면 저장소 Settings → Secrets and variables → Actions → **Variables**에 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`를 넣습니다. 비워 두면 팀 기능 없이 배포됩니다.
-
+`main`에 push하면 `.github/workflows/deploy-pages.yml`이 정적 빌드(`out/`)를 GitHub Pages에 배포합니다.
+저장소 Settings → Secrets and variables → Actions → **Variables**에 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`를 설정합니다.
