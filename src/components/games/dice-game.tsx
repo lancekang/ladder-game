@@ -15,6 +15,7 @@ import {
   showBoard,
 } from "@/components/game-layout";
 import { PlayerPicker, selectNextPlayer, useActivePlayer } from "@/components/player-picker";
+import { askConfirm } from "@/components/confirm-dialog";
 import { RankingBoard } from "@/components/ranking-board";
 import { cn } from "@/lib/utils";
 import { celebrate, flashScreen, shockwave } from "@/lib/celebrate";
@@ -261,7 +262,23 @@ export default function DiceGame() {
         <ActionBar
           lockKey={step === 2 ? "done" : "play"}
           tone={step === 1 ? "hot" : "accent"}
-          left={{ label: "↺ 초기화", disabled: rolling || (step === 0 && !risk), onClick: () => { if (step !== 1 || confirm("첫 번째 눈을 버리고 다시 시작할까요?")) resetRound(); } }}
+          left={{
+            label: "↺ 초기화",
+            disabled: rolling || (step === 0 && !risk),
+            onClick: async () => {
+              if (
+                step !== 1 ||
+                (await askConfirm({
+                  title: "첫 번째 눈을 버릴까요?",
+                  description: "현재 나온 첫 눈을 초기화하고 처음부터 다시 굴립니다.",
+                  confirmLabel: "초기화",
+                  cancelLabel: "계속하기",
+                }))
+              ) {
+                resetRound();
+              }
+            },
+          }}
           main={{ label: rollLabel, disabled: rolling, onClick: roll }}
           right={match ? undefined : { label: "다음 차례", disabled: playerLocked, onClick: nextPlayer }}
         />

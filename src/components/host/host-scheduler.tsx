@@ -2,6 +2,7 @@
 
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { askConfirm } from "@/components/confirm-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
@@ -198,8 +199,14 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
           <Button
             variant="danger"
             className="h-10 px-4"
-            onClick={() => {
-              if (!window.confirm(`${year}년 ${month}월의 호스트 배정을 모두 비울까요?`)) return;
+            onClick={async () => {
+              const ok = await askConfirm({
+                title: `${year}년 ${month}월 배정을 비울까요?`,
+                description: "이달의 오피스 호스트 배정이 모두 초기화됩니다. (토스트에서 실행 취소 가능)",
+                confirmLabel: "배정 비우기",
+                cancelLabel: "취소",
+              });
+              if (!ok) return;
               const key=monthKey(year,month);
               const before=hostMapStore.get()[key];
               const r=clearHostMonth();

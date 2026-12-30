@@ -106,6 +106,7 @@
 | `Checkbox` | 네이티브 `<input type="checkbox">` 대신 항상 `@/components/ui/checkbox` 사용. |
 | `LiveBoard` | 여러 명이 순서대로 기록을 내는 게임의 실시간 순위판(`점` / `ms`). |
 | `Awards` `<dialog>` | `showModal()`로 열고 `closedby="any"` + 미지원 브라우저(Safari 등)용 `getBoundingClientRect()` backdrop 클릭 폴백 포함, 닫기 후 `focus({ preventScroll: true })`로 포커스 복귀. |
+| `ConfirmDialog` / `askConfirm` | 브라우저 기본 `window.confirm()` 대신 네이티브 모달 `<dialog>` 사용. `RootLayout`의 `<ConfirmHost />`가 전역 처리하며 `showModal()`, `closedby="any"` + `pointerdown`/`pointerup` 폴백, `overscroll-behavior: contain`, `returnValue` 초기화, 위험 확인 시 취소 버튼 `autoFocus`를 기본 적용. |
 | `<Link prefetch={false}>` | Next 16 정적 export(`output: "export"`, `trailingSlash: true`)에서 RSC 프리페치 404와 aborted `HEAD` 요청을 방지하기 위해 모든 내부 링크에 `prefetch={false}` 지정. |
 | 게임별 아케이드 연출 | `bomb` `TileArt` 인라인 SVG(`useId()`), `timing` 크로노미터 눈금 게이지(`rAF` `scaleX` + `EyeOff` 블라인드 + 결과 핀), `target` 크로스헤어·코너 브래킷·`.boss` 배지, `cup` 최종 시상대(`--arena*`). |
 
@@ -134,5 +135,6 @@
 | 배경 이미지 | `preserveAspectRatio="xMidYMid slice"` + `background-size: cover` | `preserveAspectRatio="none"` + `100% 100%` (원형 찌그러짐) |
 | 체크박스 | `@/components/ui/checkbox` | 기본 네이티브 `<input type="checkbox">` |
 | 모달 닫기 | `<dialog closedby="any">` + backdrop rect 폴백 + `×` 버튼 | ESC/버튼만 허용하거나 포커스 복귀 누락 |
+| 확인 대화상자 | `askConfirm()` / `<ConfirmDialog>` 네이티브 모달 `<dialog>` (위험 작업은 취소 `autoFocus`) | 브라우저 기본 `window.confirm()` 호출, `role="dialog"`/`aria-modal` 중복 지정 |
 | 상태 낭독 | 변경되는 문구 `<span>`/`<p>`에만 `role="status"` | 확률 바·목록(`<ol>`) 전체를 `aria-live`로 감싸기 |
 | 반경 | `6px` · `8px` · `12px` 3단계만 사용 | 임의의 `10px`, `14px`, `18px` 혼용 |

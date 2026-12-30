@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 import { HolidaySync } from "@/components/holiday-sync";
 import { TeamSync } from "@/components/team-sync";
 import { Toaster } from "@/components/ui/sonner";
+import { ConfirmHost } from "@/components/confirm-dialog";
 import { DEFAULT_THEME, THEME_INIT_SCRIPT } from "@/lib/theme";
 import { teamRankingEnabled } from "@/lib/supabase-rpc";
 // Pretendard (OFL): the dynamic-subset build only downloads the glyph ranges a page uses.
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </footer>
         <HolidaySync />
         <TeamSync />
+        <ConfirmHost />
         <Toaster position="bottom-center" offset={{ bottom: 92 }} mobileOffset={{ bottom: 92 }} />
       </body>
     </html>

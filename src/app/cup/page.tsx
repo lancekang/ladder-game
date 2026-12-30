@@ -6,6 +6,7 @@ import { ThemeMenu } from "@/components/theme-menu";
 import { useEffect, useRef, useState } from "react";
 import { Attendance, SoundButton } from "@/components/play-tools";
 import { ActionBar, HandoffLock, ACTION_GUARD_MS } from "@/components/game-layout";
+import { askConfirm } from "@/components/confirm-dialog";
 import { LiveBoard } from "@/components/live-board";
 import { celebrate, flashScreen } from "@/lib/celebrate";
 import { RaceGame, PassGame, DiceGame, TargetGame, TimingGame } from "@/components/games/loaders";
@@ -227,8 +228,14 @@ export default function CupPage(){
  const next=shown?{
    label:c.recap?"종목 순위 보기 →":"다음: "+c.players[c.current.length]+" 님 →",
    go:()=>{setHandoff(true);show(null);if(c.recap)window.scrollTo(0,0);else returnToGame()},
-   redo:()=>{
-     if(!confirm(individual?player+" 님의 방금 기록을 지우고 다시 도전할까요?":"이 종목의 기록을 지우고 모두 다시 할까요?"))return;
+   redo:async()=>{
+     const ok=await askConfirm({
+       title:individual?"방금 기록을 지울까요?":"이 종목을 다시 할까요?",
+       description:individual?`${player} 님의 방금 기록을 지우고 다시 도전합니다.`:"이 종목의 기록을 지우고 모든 참가자가 다시 진행합니다.",
+       confirmLabel:"다시 도전",
+       cancelLabel:"취소",
+     });
+     if(!ok)return;
      setHandoff(true);cupStore.set(shown);show(null);retry(n=>n+1);returnToGame();
    },
  }:undefined;
@@ -243,7 +250,15 @@ export default function CupPage(){
    ceremonyTimerRef.current=window.setTimeout(()=>{ceremonyTimerRef.current=null;celebrate(ceremonyRef.current,"fireworks");},120);
  }
  return <HandoffLock value={handoff}><div className="cup-page space-y-3 [overflow-wrap:anywhere]">
-   <CupHeader onEnd={c.finished ? undefined : ()=>{if(confirm("저장된 대회 기록을 지우고 처음부터 시작할까요?")){show(null);save(null)}}}/>
+   <CupHeader onEnd={c.finished ? undefined : async ()=>{
+     const ok=await askConfirm({
+       title:"대회를 중단할까요?",
+       description:"저장된 미니 올림픽 기록이 모두 지워지고 처음으로 돌아갑니다.",
+       confirmLabel:"대회 중단",
+       cancelLabel:"계속하기",
+     });
+     if(ok){show(null);save(null);}
+   }}/>
    <div className="flex items-center justify-between gap-3">
      <h2 className="text-lg font-black sm:text-xl">{c.finished?"최종 결과":ranked?title(c.schedule[index-1])+" 결과":title(slug)}</h2>
      <span className="shrink-0 rounded-sm bg-secondary px-3 py-1 text-sm font-bold text-secondary-foreground">{ranked?index:index+1} / {c.schedule.length} 종목</span>

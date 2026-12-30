@@ -255,6 +255,13 @@
   * {
     @apply border-border outline-ring/50;
   }
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
   html {
     @apply font-sans;
     /* Keep the page from shifting sideways when the scrollbar appears or disappears. */
@@ -727,6 +734,22 @@ body:has(.focus-play)>:is(header,footer),body:has(.focus-play) main>:not(:has(.f
   inset: 0;
   z-index: 60;
   pointer-events: none;
+}
+
+.confirm-modal::backdrop {
+  background: color-mix(in srgb, var(--arena-well) 64%, transparent);
+  backdrop-filter: blur(4px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .confirm-modal[open] {
+    animation: confirm-in 0.16s ease-out both;
+  }
+  @keyframes confirm-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.97);
+    }
+  }
 }
 
 .fever-ring {

@@ -6,6 +6,7 @@ import { LiveBoard } from "@/components/live-board";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ActionBar, CopyResult, GameLayout, Panel, Stage } from "@/components/game-layout";
+import { askConfirm } from "@/components/confirm-dialog";
 import { Hand, TriangleAlert, Zap, Trophy } from "lucide-react";
 import reaction from "./reaction.module.css";
 import croc from "./croc.module.css";
@@ -42,8 +43,18 @@ export default function PassGame({ game }: { game: Game }) {
     bump((n) => n + 1);
     setPlayers(shuffled(playing ? players : selected));
   }
-  const quit = (ask: boolean) => {
-    if (!ask || confirm("이번 판을 끝내고 처음으로 돌아갈까요?")) setPlayers([]);
+  const quit = async (ask: boolean) => {
+    if (
+      !ask ||
+      (await askConfirm({
+        title: "이번 판을 끝낼까요?",
+        description: "현재 진행 상태를 버리고 처음 화면으로 돌아갑니다.",
+        confirmLabel: "처음으로",
+        cancelLabel: "계속하기",
+      }))
+    ) {
+      setPlayers([]);
+    }
   };
   const options = game === "reaction" && (
     <div className="play-actions">

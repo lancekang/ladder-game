@@ -17,6 +17,7 @@ import {
   showBoard,
 } from "@/components/game-layout";
 import { PlayerPicker, selectNextPlayer, useActivePlayer } from "@/components/player-picker";
+import { askConfirm } from "@/components/confirm-dialog";
 import { RankingBoard } from "@/components/ranking-board";
 import { cn } from "@/lib/utils";
 import { burstAt, celebrate, flashScreen, shake, shockwave } from "@/lib/celebrate";
@@ -473,7 +474,23 @@ export default function TargetGame() {
 
         <ActionBar
           lockKey={running ? "run" : "idle"}
-          left={{ label: "↺ 처음부터", disabled: !running && !result, onClick: () => { if (!running || confirm("기록을 남기지 않고 이번 도전을 끝낼까요?")) reset(); } }}
+          left={{
+            label: "↺ 처음부터",
+            disabled: !running && !result,
+            onClick: async () => {
+              if (
+                !running ||
+                (await askConfirm({
+                  title: "이번 도전을 끝낼까요?",
+                  description: "현재 진행 중인 기록은 저장되지 않고 처음으로 돌아갑니다.",
+                  confirmLabel: "끝내기",
+                  cancelLabel: "계속하기",
+                }))
+              ) {
+                reset();
+              }
+            },
+          }}
           main={{ label: running ? "🎯 도전 중…" : result ? "↻ 다시 도전" : "🎯 25초 시작", disabled: running, onClick: start }}
           right={match ? undefined : {
             label: "다음 차례",

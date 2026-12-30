@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import styles from "./timing.module.css";
 import { ActionBar, CopyResult, FieldLabel, GameLayout, Hint, Panel, PhaseBadge, Stage, StageHeader, StatusLine, showBoard } from "@/components/game-layout";
 import { PlayerPicker, selectNextPlayer } from "@/components/player-picker";
+import { askConfirm } from "@/components/confirm-dialog";
 import { RankingBoard } from "@/components/ranking-board";
 import { cn } from "@/lib/utils";
 import { randomInt } from "@/lib/random";
@@ -265,7 +266,23 @@ export default function TimingGame() {
           lockKey={running ? "run" : finished ? "done" : "idle"}
           immediate={running}
           tone={running ? "hot" : "accent"}
-          left={{ label: "↺ 처음부터", disabled: !running && lastScore === null, onClick: () => { if (!running || confirm("기록을 남기지 않고 이번 도전을 끝낼까요?")) reset(); } }}
+          left={{
+            label: "↺ 처음부터",
+            disabled: !running && lastScore === null,
+            onClick: async () => {
+              if (
+                !running ||
+                (await askConfirm({
+                  title: "이번 도전을 끝낼까요?",
+                  description: "현재 진행 중인 기록은 저장되지 않고 처음으로 돌아갑니다.",
+                  confirmLabel: "끝내기",
+                  cancelLabel: "계속하기",
+                }))
+              ) {
+                reset();
+              }
+            },
+          }}
           main={{
             label: running ? "✋ 지금 정지!" : lastScore === null ? "⏱️ 타이머 시작!" : "⏱️ 다시 도전",
             onClick: action,

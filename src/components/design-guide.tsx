@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CopyResult, Hint, HudGrid, PhaseBadge, StageHeader, StatusLine } from "@/components/game-layout";
 import { LiveBoard } from "@/components/live-board";
+import { askConfirm } from "@/components/confirm-dialog";
 import { THEMES, type ThemeId } from "@/lib/theme";
 import { setTheme, useTheme } from "@/lib/theme-store";
 import { cn } from "@/lib/utils";
@@ -109,6 +110,11 @@ const CONVENTIONS = [
     dontText: '기본 네이티브 <input type="checkbox"> 노출',
   },
   {
+    topic: "확인 대화상자",
+    doText: "askConfirm() / <ConfirmDialog> 네이티브 모달(위험 확인은 취소 autoFocus)",
+    dontText: "window.confirm() 호출, role=\"dialog\"·aria-modal 중복 지정",
+  },
+  {
     topic: "모달 <dialog>",
     doText: 'showModal() + closedby="any" + backdrop rect 폴백 + 포커스 복귀',
     dontText: "바깥 클릭 닫기 누락 또는 닫힌 뒤 포커스 소실",
@@ -153,6 +159,7 @@ const DEMO_MARKS = [
 export function DesignGuide() {
   const theme = useTheme();
   const [sampleChecked, setSampleChecked] = useState(true);
+  const [confirmResult, setConfirmResult] = useState<string>("아직 실행 전");
   const [resolved, setResolved] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -440,6 +447,48 @@ export function DesignGuide() {
             <StatusLine text="일반 상태 안내 문구입니다. (role=status)" className="mt-2" />
             <StatusLine text="오류/경고 상태 안내 문구입니다." error className="mt-2" />
             <Hint className="my-0">Hint 컴포넌트는 보조 규칙이나 조작 팁을 12px로 조용히 안내합니다.</Hint>
+            <div className="space-y-2 border-t border-border pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-extrabold">확인 모달 (askConfirm / ConfirmDialog)</span>
+                <span className="rounded-sm bg-secondary px-2 py-0.5 text-[11px] font-bold text-secondary-foreground">
+                  결과: {confirmResult}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="danger"
+                  className="min-h-10 px-3"
+                  onClick={async () => {
+                    const ok = await askConfirm({
+                      title: "이번 도전을 끝낼까요?",
+                      description: "현재 진행 중인 기록은 저장되지 않고 처음으로 돌아갑니다.",
+                      confirmLabel: "끝내기",
+                      cancelLabel: "계속하기",
+                      tone: "danger",
+                    });
+                    setConfirmResult(ok ? "위험 확인: 끝내기" : "위험 확인: 취소");
+                  }}
+                >
+                  위험 확인 모달
+                </Button>
+                <Button
+                  variant="outline"
+                  className="min-h-10 px-3"
+                  onClick={async () => {
+                    const ok = await askConfirm({
+                      title: "설정을 기본값으로 되돌릴까요?",
+                      description: "참가자 명단과 저장된 기록은 그대로 유지됩니다.",
+                      confirmLabel: "되돌리기",
+                      cancelLabel: "취소",
+                      tone: "default",
+                    });
+                    setConfirmResult(ok ? "일반 확인: 되돌리기" : "일반 확인: 취소");
+                  }}
+                >
+                  일반 확인 모달
+                </Button>
+              </div>
+            </div>
           </div>
 
           <div className="space-y-4">

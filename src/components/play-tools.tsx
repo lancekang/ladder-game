@@ -10,6 +10,7 @@ import { useRoster, useMasterRoster, addRosterMember, deleteMember, setPresent }
 import { copyText, cue, favorites, historyStore, sound } from "@/lib/play";
 import { GAMES } from "@/lib/content";
 import { toast } from "sonner";
+import { askConfirm } from "./confirm-dialog";
 
 export function SoundButton({ compact = false }: { compact?: boolean }) {
   const enabled = useStore(sound);
@@ -90,8 +91,14 @@ export function Attendance() {
               type="button"
               disabled={all.length <= 2}
               key={n}
-              onClick={() => {
-                if (confirm(n + " 님을 전체 명단에서 삭제할까요?")) deleteMember(n);
+              onClick={async () => {
+                const ok = await askConfirm({
+                  title: `${n} 님을 삭제할까요?`,
+                  description: "전체 공통 명단에서 제거되며 모든 게임 목록에 반영됩니다.",
+                  confirmLabel: "삭제",
+                  cancelLabel: "취소",
+                });
+                if (ok) deleteMember(n);
               }}
             >
               {n} 삭제
