@@ -1,11 +1,14 @@
 "use client";
 import {useMatch,useReport,useGameOption,marksFor,describe,cue} from "@/lib/play";
-import { celebrate, flashScreen, shake, shockwave } from "@/lib/celebrate";
+import { celebrate, flashScreen, shake } from "@/lib/celebrate";
 
 import { LiveBoard } from "@/components/live-board";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ActionBar, GameLayout, Panel, Stage, StageOverlay } from "@/components/game-layout";
+import { ActionBar, CopyResult, GameLayout, Panel, Stage } from "@/components/game-layout";
+import { Hand, TriangleAlert, Zap, Trophy } from "lucide-react";
+import reaction from "./reaction.module.css";
+import croc from "./croc.module.css";
 import { RosterBox } from "@/components/roster-box";
 import { Button } from "@/components/ui/button";
 import { useRoster } from "@/lib/roster";
@@ -90,14 +93,14 @@ export default function PassGame({ game }: { game: Game }) {
         </Panel>
       }
     >
-      <div ref={stage} className="pass-stage flex min-w-0 flex-col scroll-mt-2 scroll-mb-3">
+      <div ref={stage} className={`pass-stage flex min-w-0 flex-col scroll-mt-2 scroll-mb-3 ${game === "croc" && playing && !match ? croc.playing : ""}`}>
         <Stage className="flex-1 text-center [overflow-wrap:anywhere]">
           {playing ? (
             <Play key={round} players={players} triple={triple} restart={start} quit={quit} />
           ) : (
             <>
-              <div className="my-auto space-y-4 py-4">
-                <div aria-hidden className="text-6xl">{game === "croc" ? "🐊" : "🚦"}</div>
+              <div className={game === "croc" ? "space-y-4 py-4" : "my-auto space-y-4 py-4"}>
+                {game === "croc" ? <CrocFace mood="ready" /> : <Signals light="demo" />}
                 <h2 className="text-xl font-black">{game === "croc" ? "물리기 전에 손을 떼세요!" : "초록불이 켜지면 탭!"}</h2>
                 <p className="mx-auto max-w-md text-sm leading-relaxed text-subtle">{rules[game]}</p>
                 <div className="flex flex-wrap justify-center gap-2">
@@ -118,6 +121,16 @@ export default function PassGame({ game }: { game: Game }) {
         </Stage>
       </div>
     </GameLayout>
+  );
+}
+
+function Signals({ light }: { light: "demo" | "ready" | "wait" | "fake" | "go" }) {
+  return (
+    <span aria-hidden className={reaction.lights} data-light={light}>
+      <span><Hand /></span>
+      <span><TriangleAlert /></span>
+      <span><Zap /></span>
+    </span>
   );
 }
 
@@ -158,7 +171,6 @@ function Reaction({ players, triple, restart, quit }: Round) {
         () => {
           flash(false);signal.current = performance.now();
           cue("bell");
-          shockwave(padRef.current, "#4ade80", 170);
           change("go");
         },
         1500 + randomInt(3001),
@@ -195,43 +207,65 @@ function Reaction({ players, triple, restart, quit }: Round) {
   const best = Math.min(...times);
   const done = times.length === players.length;
   const summary = done ? describe(marksFor(players, times, true), "ms") : "";
+  const light = phase === "wait" && fake ? "fake" : phase;
+  const instructions = {
+    ready: penalty ? "다시 준비" : "준비되면 탭",
+    wait: "기다려요…",
+    fake: "아직이에요!",
+    go: "지금!",
+  };
+  const last = records.at(-1);
+  const winners = players.filter((_, i) => times[i] === best).join(" · ");
   return (
     <div className="grid flex-1 gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
       <div className={BOARD}>
-        {done && !match && (
-          <StageOverlay
-            title={"🏆 " + players.filter((_, i) => times[i] === best).join(" · ") + " 승리!"}
-            description={best + "ms"}
-            copy={summary}
-          />
-        )}
-        <h2 className="grid min-h-9 place-items-center text-lg font-black">
-          {done ? "모든 도전 완료!" : `${players[times.length]} 님 차례 · ${times.length + 1}/${players.length}`}
+        <h2 className={reaction.heading}>
+          <span>{done ? "최종 결과" : `${players[times.length]} 님 차례`}</span>
+          <small>{done ? (triple ? "3회 평균" : "단판") : `${times.length + 1} / ${players.length}명`}</small>
         </h2>
-        <button
-          ref={padRef}
-          disabled={done}
-          className={
-            "signal-pad min-h-56 w-full flex-1 touch-manipulation rounded-2xl border-2 border-ink text-3xl font-black " +
-            (phase === "go"
-              ? "bg-green-400 text-black"
-              : phase === "wait"
-                ? fake?"bg-yellow-400 text-black":"bg-red-800 text-white"
-                : "bg-primary text-primary-foreground")
-          }
-          aria-live="polite"
-          onPointerDown={(e) => {
-            if (!done && e.isPrimary && e.button === 0) tap(performance.now());
-          }}
-          onClick={(e) => {
-            if (!done && !e.detail) tap(performance.now());
-          }}
-        >
-          {done ? "🏆 " + players.filter((_, i) => times[i] === best).join(" · ") + " " + best + "ms" : phase === "ready" ? "준비되면 탭" : phase === "wait" ? fake?"아직이에요!":"기다려요…" : "지금!"}
-        </button>
-        <p role="status" className="min-h-6 text-sm">
-          {done ? "" : [triple && `${samples.length + 1}/3회 ${samples.map((v) => v + "ms").join(" · ")}`, penalty > 0 && `너무 빨랐어요! 누적 페널티 +${penalty}ms`].filter(Boolean).join(" · ")}
-        </p>
+        {done ? (
+          <div className={reaction.finish} role="status">
+            <Trophy aria-hidden size={34} />
+            <strong>{winners}</strong>
+            <span>{best} ms</span>
+            {!match && <CopyResult text={summary} tone="arena" />}
+          </div>
+        ) : (
+          <button
+            ref={padRef}
+            type="button"
+            className={reaction.pad}
+            data-light={light}
+            aria-live="polite"
+            onPointerDown={(e) => {
+              if (!done && e.isPrimary && e.button === 0) tap(performance.now());
+            }}
+            onClick={(e) => {
+              if (!done && !e.detail) tap(performance.now());
+            }}
+          >
+            <Signals light={light} />
+            <strong>{instructions[light]}</strong>
+            <span>{light === "go" ? "화면을 누르세요" : light === "fake" ? "노란불은 가짜 신호예요" : "초록불에만 누르세요"}</span>
+          </button>
+        )}
+        {!done && (
+          <div className={reaction.feedback}>
+            {triple && <ol aria-label="회차별 기록">
+              {[0, 1, 2].map(i => (
+                <li key={i} aria-current={samples.length === i ? "step" : undefined}>
+                  {i + 1}차 <b>{samples[i] === undefined ? "—" : `${samples[i]}ms`}</b>
+                </li>
+              ))}
+            </ol>}
+            <p role="status" aria-live="polite">
+              {penalty > 0 ? <strong>조기 입력 · 이번 시도 +{penalty}ms</strong>
+                : samples.length > 0 ? <span>직전 기록 · {samples.at(-1)}ms</span>
+                : last ? <span>{last.name} 님 {triple ? "평균" : "기록"} · {last.value}ms</span>
+                : <span>미리 누르면 500ms가 추가돼요.</span>}
+            </p>
+          </div>
+        )}
       </div>
       <ActionBar
         guardMount
@@ -242,7 +276,8 @@ function Reaction({ players, triple, restart, quit }: Round) {
           done
             ? { label: "↻ 한 판 더", onClick: restart }
             : {
-                label: phase === "ready" ? "준비되면 탭" : phase === "wait" ? "기다려요…" : "지금!",
+                label: instructions[light],
+                className: light === "go" ? reaction.goButton : undefined,
                 onPointerDown: (e) => {
                   if (e.isPrimary && e.button === 0) tap(performance.now());
                 },
@@ -258,6 +293,82 @@ function Reaction({ players, triple, restart, quit }: Round) {
   );
 }
 
+function CrocFace({ mood, elapsed = 0, feint = 0, preview = true }: {
+  mood: "ready" | "hold" | "blink" | "danger" | "bite" | "safe";
+  elapsed?: number;
+  feint?: number;
+  preview?: boolean;
+}) {
+  const uid = useId().replace(/:/g, "");
+  const scalesId = `${uid}-scales`;
+  const fangId = `${uid}-fang`;
+  const gulletId = `${uid}-gullet`;
+  const toothId = `${uid}-tooth`;
+  // The bluff and approach use elapsed time only, never the hidden bite deadline.
+  const bluff = mood === "blink" ? Math.sin(Math.PI * (elapsed - feint) / 190) : 0;
+  const approach = mood === "safe" ? 0 : 1 - Math.exp(-elapsed / 1450);
+  const tremor = approach * (Math.sin(elapsed / 54) * 3 + Math.sin(elapsed / 93) * 4);
+  const grip = mood === "bite" ? 56 : 34 * approach + 17 * bluff + tremor;
+  const depth = 106 * approach + 22 * bluff;
+  return (
+    <div aria-hidden className={croc.scene} data-mood={mood} data-preview={preview}>
+      <div className={croc.face} style={{
+        "--depth": `${depth}px`, "--gap": 1 - grip / 85, "--grip": `${grip / 3}%`,
+      } as React.CSSProperties}>
+        <svg viewBox="0 0 340 300" width="100%" height="100%" overflow="visible">
+          <defs>
+            <linearGradient id={scalesId} x2="0" y2="1">
+              <stop stopColor="#9ccf65"/><stop offset=".25" stopColor="#359873"/>
+              <stop offset=".8" stopColor="#136353"/><stop offset="1" stopColor="#093832"/>
+            </linearGradient>
+            <linearGradient id={fangId} x2=".25" y2="1">
+              <stop stopColor="#b59466"/><stop offset=".38" stopColor="#fff8da"/><stop offset="1" stopColor="#f4bf71"/>
+            </linearGradient>
+            <radialGradient id={gulletId}>
+              <stop stopColor="#0b0517"/><stop offset=".7" stopColor="#350b26"/><stop offset="1" stopColor="#a22740"/>
+            </radialGradient>
+            <g id={toothId}>
+              <path d="M-12 0 Q-11 27 3 40 Q4 15 12 0Z" fill={`url(#${fangId})`} stroke="#371c23" strokeWidth="2"/>
+              <path d="M-8 6 Q-7 19 0 30 L-4 6Z" fill="#fff" opacity=".8"/>
+            </g>
+          </defs>
+          <rect className={croc.throat} x="28" y="91" width="284" height="171" rx="65" fill={`url(#${gulletId})`} stroke="#102c2e" strokeWidth="10"/>
+          <g className={croc.lower}>
+            <path d="M36 223Q170 276 304 223L293 262Q276 297 170 296T47 262Z" fill={`url(#${scalesId})`} stroke="#061d26" strokeWidth="6"/>
+            <path d="M48 244Q170 286 292 244Q255 284 170 283T48 244" fill="#adce65"/>
+            {Array.from({length:9},(_,i)=><use key={i} href={`#${toothId}`} transform={`translate(${58+i*28} ${256-Math.abs(i-4)**2}) rotate(180) scale(1 ${i===1||i===7?1.35:.75})`}/>)}
+          </g>
+          <g className={croc.upper}>
+            <path d="M22 98L30 45L15 5L101 22L136 12L170 26L204 12L239 22L325 5L310 45L318 98Z" fill={`url(#${scalesId})`} stroke="#061d26" strokeWidth="6" strokeLinejoin="round"/>
+            {[0,1].map(side=><g key={side} transform={side?"translate(340 0) scale(-1 1)":undefined}>
+              <path d="M32 18L149 56Q61 119 32 18Z" fill="#05131c"/>
+              <g className={croc.iris}>
+                <path d="M48 32L133 58Q73 97 48 32Z" fill="currentColor"/>
+                <path d="M91 44Q105 58 92 71Q79 54 91 44" fill="#150e18"/>
+                <circle cx="84" cy="51" r="4" fill="white"/>
+              </g>
+              <path d="M25 9L140 46L66 13Z" fill="#cced79"/>
+            </g>)}
+            {Array.from({length:10},(_,i)=><use key={i} href={`#${toothId}`} transform={`translate(${44+i*28} ${109-Math.abs(i-4.5)}) scale(1 ${i===1||i===8?1.6:.85})`}/>)}
+            <path d="M14 106Q1 71 47 65L119 70Q170 48 221 70L293 65Q339 71 326 106Q309 122 280 111Q170 122 60 111Q31 122 14 106Z" fill={`url(#${scalesId})`} stroke="#051e26" strokeWidth="6"/>
+            <path d="M25 85Q32 65 115 76L41 80ZM315 85Q308 65 225 76L299 80Z" fill="#aeec8b"/>
+            {[0,1].map(side=><g key={side} transform={side?"translate(340 0) scale(-1 1)":undefined}>
+              <ellipse cx="137" cy="90" rx="16" ry="8" transform="rotate(19 137 90)" fill="#061e20" stroke="#679a55" strokeWidth="3"/>
+              <path d="M44 92l10-7 10 7-10 6ZM70 97l7-5 7 5-7 5ZM87 86l6-4 6 4-6 4Z" fill="#0d463f"/>
+            </g>)}
+          </g>
+        </svg>
+      </div>
+      {mood === "bite" && Array.from({ length: 18 }, (_, i) => (
+        <i key={i} className={croc.drop} style={{
+          "--drift": `${(i % 2 ? 1 : -1) * (24 + i * 4)}px`,
+          "--rise": `${60 + (i * 41) % 112}px`,
+          animationDelay: `${i * 5}ms`,
+        } as React.CSSProperties} />
+      ))}
+    </div>
+  );
+}
 function Croc({ players, restart, quit }: Round) {
   const report = useReport("croc");
   const match = useMatch();
@@ -287,9 +398,7 @@ function Croc({ players, restart, quit }: Round) {
     show(score);
     if (score === 0) {
       cue("bell");
-      flashScreen("boom");
-      shake(jawRef.current, 1.7);
-      celebrate(jawRef.current, "boom");
+      shake(jawRef.current?.firstElementChild, 1.2);
     } else {
       cue("tap");
       celebrate(jawRef.current, "spark");
@@ -297,7 +406,7 @@ function Croc({ players, restart, quit }: Round) {
     const next=[...scores,score];save(next);
     if(next.length===players.length){
       const bestScore=Math.max(...next);
-      if(bestScore>0)celebrate(jawRef.current,"fireworks");
+      if(bestScore>0 && score>0)celebrate(jawRef.current,"fireworks");
       const marks=marksFor(players,next);report(describe(marks,"점"),marks)
     }
   }
@@ -329,55 +438,39 @@ function Croc({ players, restart, quit }: Round) {
   const summary = done ? describe(marksFor(players, scores), unit) : "";
   const player = players[scores.length - (result === null ? 0 : 1)];
   const bitten = result === 0;
+  const mood = result !== null ? (bitten ? "bite" : "safe")
+    : elapsed === 0 ? "ready"
+    : elapsed >= feint && elapsed < feint + 190 ? "blink"
+    : elapsed >= 1200 ? "danger" : "hold";
   return (
     <div className="grid flex-1 gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
       <div className={BOARD}>
-        <h2 className="grid min-h-9 place-items-center text-lg font-black">
-          {player} 님 · {result === null ? "도전 차례" : bitten ? "물렸어요! 0점" : result + unit}
+        <h2 className={croc.heading}>
+          <span>{player} 님</span>
+          <small>{scores.length + Number(result === null)} / {players.length}번째</small>
         </h2>
-        <div ref={jawRef} data-jaw={bitten?"bite":elapsed>1200 && result===null?"danger":"idle"} className="croc-frame relative flex min-h-[286px] flex-1 flex-col justify-center overflow-hidden rounded-2xl bg-emerald-900 p-4 text-white">
-          <div className="text-4xl">{bitten ? "😈" : elapsed>=feint&&elapsed<feint+190&&result===null&&elapsed>0?"😬":elapsed>2200?"😡":elapsed > 1200 ? "👀" : "🐊"}</div>
-          <div className="mx-auto w-full max-w-sm overflow-hidden rounded-2xl border-8 border-emerald-500 bg-rose-950">
-            <div className="flex justify-around text-[clamp(20px,7vw,30px)]">
-              {Array.from({ length: 7 }, (_, i) => (
-                <span key={i}>▼</span>
-              ))}
-            </div>
-            <div
-              className="overflow-hidden text-3xl font-black tabular-nums"
-              style={{
-                height: bitten ? 0 : 112 - Math.min(elapsed / 65, 60),
-                lineHeight: 112 - Math.min(elapsed / 65, 60) + "px",
-              }}
-            >
-              {result ?? Math.floor(elapsed / 10)}점
-            </div>
-            <div className="flex justify-around text-[clamp(20px,7vw,30px)]">
-              {Array.from({ length: 7 }, (_, i) => (
-                <span key={i}>▲</span>
-              ))}
-            </div>
+        <div ref={jawRef} className={croc.board} data-mood={mood} data-tense={elapsed >= 1200 && result === null}>
+          <CrocFace mood={mood} elapsed={elapsed} feint={feint} preview={false} />
+          {bitten && <span aria-hidden className={croc.snap}>콱!</span>}
+          <div className={croc.score}>
+            <strong>{result ?? Math.floor(elapsed / 10)}점</strong>
+            <small>{scores.length ? `현재 최고 ${best}점` : "0.1초마다 10점"}</small>
           </div>
-          <p className="mt-3 font-bold">
+          <p role="status">
             {result !== null
               ? bitten
-                ? "콱!"
-                : "무사히 탈출!"
+                ? "콱! 물렸어요 · 0점"
+                : `무사히 탈출! ${result}점 확정`
               : elapsed >= 1200
-                ? "언제든 닫힐 수 있어요!"
-                : "오래 버틸수록 높은 점수"}
+                ? "조심! 언제든 입이 닫혀요"
+                : elapsed ? "지금 떼면 점수 확정!" : "아래 버튼을 길게 누르세요"}
           </p>
         </div>
         {done && !match && (
-          <StageOverlay
-            title={
-              best === 0
-                ? "모두 물렸어요! 재도전!"
-                : "🏆 " + players.filter((_, i) => scores[i] === best).join(" · ") + " 승리!"
-            }
-            description={best + "점"}
-            copy={summary}
-          />
+          <div className={croc.result} role="status">
+            <strong>{best === 0 ? "모두 물렸어요!" : `🏆 ${players.filter((_, i) => scores[i] === best).join(" · ")} · ${best}점`}</strong>
+            <CopyResult text={summary} />
+          </div>
         )}
       </div>
       <ActionBar
@@ -398,7 +491,7 @@ function Croc({ players, restart, quit }: Round) {
                 }
               : {
                   label: elapsed ? "떼면 점수 확정!" : "길게 누르기",
-                  className: "bar-hold touch-none select-none",
+                  className: `bar-hold touch-none select-none ${croc.hold}`,
                   onContextMenu: (e) => e.preventDefault(),
                   onPointerDown: (e) => {
                     if (!e.isPrimary || e.button !== 0) return;

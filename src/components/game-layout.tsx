@@ -191,9 +191,25 @@ export function StageOverlay({
   );
 }
 
-export function CopyResult({ text }: { text: string }) {
+export function CopyResult({
+  text,
+  tone = "default",
+  className,
+}: {
+  text: string;
+  tone?: "default" | "arena";
+  className?: string;
+}) {
   return (
-    <button type="button" className="min-h-10 px-3 text-xs font-bold text-foreground underline underline-offset-4" onClick={() => copyText(text)}>
+    <button
+      type="button"
+      className={cn(
+        "min-h-10 px-3 text-xs font-bold underline underline-offset-4",
+        tone === "arena" ? "text-(--arena-ink)" : "text-foreground",
+        className,
+      )}
+      onClick={() => copyText(text)}
+    >
       결과 복사
     </button>
   );

@@ -4,7 +4,9 @@ import {useReport, cue} from "@/lib/play";
 import { useRef, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ActionBar, GameLayout, Hint, Panel, PhaseBadge, Stage, StageHeader, StageOverlay, StatusLine } from "@/components/game-layout";
+import { ActionBar, CopyResult, GameLayout, Hint, Panel, PhaseBadge, Stage, StageHeader, StatusLine } from "@/components/game-layout";
+import { mascotAt } from "@/lib/constants";
+import styles from "./bomb.module.css";
 import { RosterBox } from "@/components/roster-box";
 import { cn } from "@/lib/utils";
 import { celebrate, flashScreen, shake, shockwave } from "@/lib/celebrate";
@@ -30,6 +32,7 @@ interface Board {
   opened: Map<number, "safe" | "boom">;
   players: string[];
   turn: number;
+  lastPick?: number;
   losers: { who: string; tile: number }[];
   ended: boolean;
   /** Unopened bombs shown once every safe tile is gone. */
@@ -85,7 +88,7 @@ export default function BombGame() {
     if (board.ended || board.opened.has(i)) return;
     const who = whoseTurn(board) ?? "도전자";
     const opened = new Map(board.opened);
-    const next: Board = { ...board, opened };
+    const next: Board = { ...board, opened, lastPick: i };
     if (board.bombs.has(i)) {
       opened.set(i, "boom");
       next.losers = [...board.losers, { who, tile: i }];
@@ -143,6 +146,7 @@ export default function BombGame() {
   const left = board.tiles - board.opened.size;
   const remBombs = remainingBombs(board);
   const current = whoseTurn(board);
+  const odds = ((remBombs / Math.max(1, left)) * 100).toFixed(1);
   const uniqueLosers = [...new Set(board.losers.map((l) => l.who))];
   const endSummary =
     settings.mode === "survival"
@@ -189,33 +193,52 @@ export default function BombGame() {
     >
       <Stage>
         <StageHeader
-          title="폭탄을 피해 눌러보세요!"
+          title={board.ended ? "이번 판 결과" : "폭탄을 피해 눌러보세요!"}
           aside={<PhaseBadge>{phase}</PhaseBadge>}
         />
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-lg bg-primary-soft px-3.5 py-3 text-sm">
-          <span>{current ? <>현재 차례: <strong>{current}</strong></> : "자유 모드 (참가자 없음)"}</span>
-          <span>
-            남은 폭탄 {remBombs}개 / {left}칸 ({left > 0 ? ((remBombs / left) * 100).toFixed(1) : "0.0"}%)
-          </span>
+        <div className={styles.panel} data-phase={phase}>
+          {board.ended ? (
+            <>
+              <div className={styles.turn} role="status" aria-live="polite">
+                <span aria-hidden>{settings.mode === "survival" || !uniqueLosers.length ? "🏆" : "💥"}</span>
+                <div><small>마지막 선택 · {(board.lastPick ?? 0) + 1}번</small><strong>{endSummary}</strong></div>
+              </div>
+              <CopyResult text={endSummary} tone="arena" />
+            </>
+          ) : (
+            <>
+              <div className={styles.turn}>
+                <span aria-hidden>{current ? mascotAt(roster.indexOf(current)) : "🎲"}</span>
+                <div>
+                  <small>{settings.mode === "survival" ? `생존 ${board.players.length}명` : settings.mode === "chain" ? "연쇄 모드" : "일반 모드"}</small>
+                  <strong>{current ? `${current} 차례` : "자유 선택"}</strong>
+                </div>
+              </div>
+              <div className={styles.odds}>
+                <small>폭탄 {remBombs}개 / {left}칸</small>
+                <strong>💣 {odds}%</strong>
+                <div aria-hidden><i style={{ width: odds + "%" }} /></div>
+              </div>
+            </>
+          )}
         </div>
 
-        <div ref={gridRef} className="relative mt-4 grid flex-1 auto-rows-fr grid-cols-4 gap-2.5">
-          {board.ended && (
-            <StageOverlay
-              title={phase === "CLEAR!" ? "🎉 클리어!" : "💥 게임 종료!"}
-              description={endSummary}
-              copy={endSummary}
-            />
-          )}
+        <div ref={gridRef} className={cn(styles.grid, "relative mt-4 grid flex-1 auto-rows-fr grid-cols-4 gap-2.5")}>
           {Array.from({ length: board.tiles }, (_, i) => {
             const state = board.opened.get(i);
             const hiddenBomb = !state && board.revealBombs && board.bombs.has(i);
             const disabled = board.ended || Boolean(state);
+            const last = board.lastPick === i;
+            const label = state === "safe" ? "안전" : state === "boom" ? "폭발" : hiddenBomb ? "남은 폭탄" : "미개봉";
             return (
               <button
                 key={i}
                 type="button"
                 disabled={disabled}
+                aria-label={`${i + 1}번 ${label}${last ? ", 마지막 선택" : ""}`}
+                data-last={last}
+                data-state={state ?? (hiddenBomb ? "hidden" : board.ended ? "closed" : "ready")}
+                style={state === "boom" && settings.mode === "chain" ? { animationDelay: Math.min(5, Math.abs(i - (board.lastPick ?? i))) * 60 + "ms" } : undefined}
                 onClick={(e) => press(i, e.currentTarget)}
                 className={cn(
                   state==="safe" && "tile-safe",state==="boom" && "tile-boom",
@@ -228,14 +251,14 @@ export default function BombGame() {
                     "border-ink bg-card shadow-[0_4px_0_var(--color-ink-shadow)] enabled:hover:-translate-y-0.5 disabled:cursor-default",
                 )}
               >
-                {state === "safe" ? "🍀" : state === "boom" ? "💥" : hiddenBomb ? "💣" : "🎁"}
+                <span aria-hidden className={styles.icon}>{state === "safe" ? "🍀" : state === "boom" ? "💥" : hiddenBomb ? "💣" : "🎁"}</span>
                 <span
                   className={cn(
                     "text-[11px] font-extrabold",
                     state === "safe" ? "text-success" : state === "boom" ? "text-danger" : "text-subtle",
                   )}
                 >
-                  {state === "safe" ? "세이프" : state === "boom" ? "당첨!" : hiddenBomb ? "폭탄" : `${i + 1}번`}
+                  {i + 1}번{state === "safe" ? " 안전" : state === "boom" ? " 폭발" : hiddenBomb ? " 폭탄" : ""}
                 </span>
               </button>
             );
@@ -251,7 +274,7 @@ export default function BombGame() {
               : { label: current ? `${current} 님, 칸을 고르세요` : "칸을 고르세요", hint: true }
           }
         />
-        <StatusLine text={status.text} error={status.error} />
+        {!board.ended && <StatusLine text={status.text} error={status.error} />}
         {board.losers.length > 0 && (
           <div className="mt-3.5 flex flex-wrap gap-2" aria-live="polite">
             {board.losers.map((l) => (

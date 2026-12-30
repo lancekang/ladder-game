@@ -145,7 +145,7 @@ export default function TimingGame() {
         <button disabled={optionsDisabled} onClick={() => chooseTarget(2000 + randomInt(701) * 10)}>🎲 랜덤 목표</button>
         <button disabled={optionsDisabled} aria-pressed={hard} onClick={() => setHard(!hard)}>처음부터 가리기</button>
       </div>
-      <FieldLabel>목표 시간 선택</FieldLabel>
+      <FieldLabel className="mt-3">목표 시간 선택</FieldLabel>
       <div className="mt-2 grid grid-cols-4 gap-1.5">
         {TARGETS.map((ms) => (
           <Button
@@ -190,20 +190,20 @@ export default function TimingGame() {
     >
       <Stage>
         <StageHeader step={hard ? "처음부터 가리기" : "목표 시간의 40%부터 가리기"} title={"목표 " + sec(targetMs) + "초"} aside={<PhaseBadge>{phase}</PhaseBadge>} />
-        <div ref={boardRef} className="relative mt-4 flex flex-1 flex-col justify-center scroll-mt-4 scroll-mb-3 rounded-2xl border-2 border-ink bg-well px-4 py-6 text-center">
+        <div ref={boardRef} className="relative mt-4 flex flex-1 flex-col justify-center scroll-mt-4 scroll-mb-3 rounded-2xl border-2 border-ink bg-well px-4 py-4 text-center">
           <div
             ref={clockRef}
             className={cn(
-              "timer-screen mt-2.5 mb-2 text-[clamp(42px,8vw,64px)] font-black tracking-[-2px] tabular-nums",
+              "timer-screen mt-1 mb-2 text-[clamp(42px,8vw,64px)] font-black tracking-[-2px] tabular-nums",
               finished && "score-arrival",
-              clock.blind ? "text-primary" : "text-foreground",
+              clock.blind ? "text-(--arena-muted)" : "text-(--arena-ink)",
             )}
           >
             {finished ? (
               <div role="status" className="space-y-1 tracking-normal">
-                <p className="text-sm font-bold">{personalBest ? "🏆 개인 최고 기록 갱신!" : "도전 완료"}</p>
-                <p className="text-primary leading-tight">{lastScore.toLocaleString()}점</p>
-                <p className="text-base">{sub}</p>
+                <p className="text-sm font-bold text-(--arena-muted)">{personalBest ? "🏆 개인 최고 기록 갱신!" : "도전 완료"}</p>
+                <p className="leading-tight text-(--arena-gold)">{lastScore.toLocaleString()}점</p>
+                <p className="text-base text-(--arena-ink)">{sub}</p>
               </div>
             ) : clock.text}
           </div>

@@ -53,5 +53,6 @@ export function colorAt(i: number): string {
 }
 
 export function mascotAt(i: number): string {
-  return MASCOTS[i % MASCOTS.length];
+  const n = MASCOTS.length;
+  return MASCOTS[((i % n) + n) % n];
 }

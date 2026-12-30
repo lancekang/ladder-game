@@ -421,7 +421,8 @@ export default function TargetGame() {
           ref={arenaRef}
           aria-label="표적 터치 경기장"
           className={cn(
-            "dot-grid relative min-h-[310px] flex-1 scroll-mt-4 scroll-mb-3 touch-manipulation overflow-hidden rounded-2xl border-2 border-ink bg-well select-none sm:min-h-[360px]",
+            styles.arena,
+            "relative min-h-[280px] flex-1 scroll-mt-4 scroll-mb-3 touch-manipulation overflow-hidden select-none sm:min-h-[316px]",
             phase.includes("피버") && "fever-ring",
           )}
         >
@@ -442,7 +443,7 @@ export default function TargetGame() {
               className={styles.target}
               style={{ left: t.x, top: t.y, width: KIND[t.kind].size, height: KIND[t.kind].size }}
             >
-              {t.armor?<span className="grid size-full place-items-center rounded-full border-2 border-amber-900 bg-amber-300 text-xs font-black text-black">👑 보스<br/>{t.armor}회</span>:<Token kind={t.kind} />}
+              {t.armor?<span className="grid size-full place-items-center rounded-full border-2 border-(--arena-gold-ink) bg-(--arena-gold) text-xs font-black text-(--arena-gold-ink)">👑 보스<br/>{t.armor}회</span>:<Token kind={t.kind} />}
             </button>
           ))}
           {floats.map((f) => (
@@ -450,6 +451,7 @@ export default function TargetGame() {
           ))}
           {!running && (
             <StageOverlay
+              className="bg-(--arena-well)/55"
               title={result ? "🏁 챌린지 완료!" : `${activePlayer} 님 차례`}
               description={
                 result ?? (
@@ -497,7 +499,7 @@ export default function TargetGame() {
   );
 }
 
-const TONE = { good: "text-success", gold: "text-warn-ink", bad: "text-danger" } as const;
+const TONE = { good: "text-[#7bf0a8]", gold: "text-(--arena-gold)", bad: "text-[#ff8f85]" } as const;
 
 function FloatText({ float, onDone }: { float: Float; onDone: (id: number) => void }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -528,7 +530,7 @@ function FloatText({ float, onDone }: { float: Float; onDone: (id: number) => vo
     <span
       ref={ref}
       className={cn(
-        "pointer-events-none absolute z-[4] whitespace-nowrap text-[15px] font-black [text-shadow:0_2px_0_var(--stage)]",
+        "pointer-events-none absolute z-[4] whitespace-nowrap text-[15px] font-black [text-shadow:0_2px_4px_#000b]",
         TONE[float.tone],
         styles.burst,
       )}

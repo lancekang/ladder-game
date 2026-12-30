@@ -265,7 +265,7 @@ function Circuit({
         : lead.progress === 1
           ? "결승선"
           : finalLap
-            ? "🔔 FINAL LAP"
+            ? `남은 거리 ${Math.ceil((1 - lead.progress) * distance)}m`
             : Math.floor(lead.progress * laps) + 1 + " / " + laps + " 바퀴";
   const display = !course
     ? "1 · 2 · 4 바퀴"
@@ -344,13 +344,14 @@ function Circuit({
             {done && <AwardLights />}
             {done ? (
               <ol aria-label="시상대" aria-live="polite" className={styles.podium}>
-                {rows.slice(0, 3).map(({ name, animal }, index) => (
-                  <li key={name} aria-label={`${index + 1}위 ${name}`}>
+                {rows.slice(0, 3).map(({ name, animal, time }, index) => (
+                  <li key={name} aria-label={`${index + 1}위 ${name} ${(time / 1000).toFixed(2)}초`}>
                     <span aria-hidden="true">
                       {MASCOTS[animal]}
                       {index === 0 && <i>👑</i>}
                     </span>
                     <b title={name}>{name}</b>
+                    <small>{(time / 1000).toFixed(2)}초</small>
                     <div className={styles.plinth} aria-hidden="true">
                       <svg viewBox="0 0 90 34">
                         {[false, true].map((mirror) => (
@@ -413,7 +414,7 @@ function Circuit({
                 />
               )}
               <b>{i + 1}</b>
-              {cue && <em aria-hidden="true">{cue.split(" ")[0]}</em>}
+              {cue && index === 0 && <em aria-hidden="true">{cue.split(" ")[0]}</em>}
             </span>
           );
         })}
@@ -437,46 +438,62 @@ function Circuit({
         </span>
       </div>
       <ol className={styles.list}>
-        {rows.map(({ name, i, animal, progress, time, plan, cue }, rank) => (
-          <li key={name} className={cn(styles.entry, started && styles.ranked, started && !rank && styles.first)}>
-            {started && <span className={styles.rank}>{MEDALS[rank] ?? rank + 1 + "위"}</span>}
-            <span className={styles.bib} style={{ borderColor: COLORS[i] }}>
-              {i + 1}
-            </span>
-            <span className={styles.name}>
-              <span>{MASCOTS[animal]}</span>
-              {name}
-            </span>
-            {started && (
-              <span className={styles.record}>
-                {!done && <small className={styles.cue}>{cue}</small>}
-                {progress === 1 ? (time / 1000).toFixed(2) + "초" : Math.floor(progress * distance) + "m"}
+        {rows.map(({ name, i, animal, progress, time, plan, cue, passed }, rank) => {
+          const row = (
+            <>
+              {started && (
+                <span className={styles.rank}>
+                  <span aria-hidden="true">{done && MEDALS[rank] ? MEDALS[rank] : rank + 1 + "위"}</span>
+                  <span className="sr-only">{rank + 1}위</span>
+                </span>
+              )}
+              <span className={styles.bib} style={{ borderColor: COLORS[i] }}>
+                {i + 1}
               </span>
-            )}
-            {started && !done && (
-              <span className={styles.meter} style={{ width: progress * 100 + "%", background: COLORS[i] }} />
-            )}
-            {done && heat && plan && (
-              <span className={styles.stats}>
-                <span className={styles.trait}>
-                  {plan.personality.emoji} {plan.personality.label} · {plan.personality.note}
-                </span>
-                <span>
-                  거리 적성 <b>{bonus(traits[animal][heat.course])}</b>
-                </span>
-                <span>
-                  컨디션 <b>{bonus(plan.condition)}</b>
-                </span>
-                <span>
-                  {plan.skill.name}{" "}
-                  <b>
-                    {plan.power}P · +{plan.power * boostPerPoint}%
-                  </b>
-                </span>
+              <span className={styles.name}>
+                <span>{MASCOTS[animal]}</span>
+                {name}
               </span>
-            )}
-          </li>
-        ))}
+              {started && (
+                <span className={styles.record}>
+                  {!done && <small className={styles.cue}>{passed ? "↑ 추월" : cue}</small>}
+                  {progress === 1 ? (time / 1000).toFixed(2) + "초" : Math.floor(progress * distance) + "m"}
+                </span>
+              )}
+              {started && !done && (
+                <span className={styles.meter} style={{ width: progress * 100 + "%", background: COLORS[i] }} />
+              )}
+            </>
+          );
+          return (
+            <li key={name} className={cn(styles.entry, started && !rank && styles.first)}>
+              {done && heat && plan ? (
+                <details>
+                  <summary className={cn(styles.row, styles.ranked)}>{row}</summary>
+                  <span className={styles.stats}>
+                    <span className={styles.trait}>
+                      {plan.personality.emoji} {plan.personality.label} · {plan.personality.note}
+                    </span>
+                    <span>
+                      거리 적성 <b>{bonus(traits[animal][heat.course])}</b>
+                    </span>
+                    <span>
+                      컨디션 <b>{bonus(plan.condition)}</b>
+                    </span>
+                    <span>
+                      {plan.skill.name}{" "}
+                      <b>
+                        {plan.power}P · +{plan.power * boostPerPoint}%
+                      </b>
+                    </span>
+                  </span>
+                </details>
+              ) : (
+                <div className={cn(styles.row, started && styles.ranked)}>{row}</div>
+              )}
+            </li>
+          );
+        })}
       </ol>
     </>
   );
@@ -509,10 +526,10 @@ export default function RaceGame() {
   function finish() {
     setDone(true);
     const times = heat?.plans.map((p) => p.finish).sort((a, b) => a - b) ?? [];
-    if (times.length >= 2 && times[1] - times[0] <= 350) {
+    if (!heat?.reduced && times.length >= 2 && times[1] - times[0] <= 350) {
       flashScreen("white");
     }
-    celebrate(board.current, "fireworks");
+    if (!heat?.reduced) celebrate(board.current, "fireworks");
     if (heat && !replay) {
       const marks = marksFor(
         heat.field.map((r) => r.name),

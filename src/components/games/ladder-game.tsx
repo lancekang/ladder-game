@@ -1,8 +1,11 @@
 "use client";
 import {useReport, cue} from "@/lib/play";
+import { Crown, Trophy, X } from "lucide-react";
+import styles from "./ladder-awards.module.css";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ActionBar, CopyResult, GameLayout, FieldLabel, Hint, Panel, Stage, StageHeader, StageOverlay, StatusLine, showBoard } from "@/components/game-layout";
 import { RosterBox } from "@/components/roster-box";
 import { cn } from "@/lib/utils";
@@ -124,7 +127,10 @@ export default function LadderGame() {
   const [initial] = useState(() => buildLadder(rosterStore.get(), "winner", DEFAULT_CUSTOM));
   const [ladder, setLadder] = useState<Ladder | null>(initial.ok ? initial.ladder : null);
   const [reveals, setReveals] = useState<Reveal[]>([]);
-  const [routes, setRoutes] = useState<{ i: number; points: string; animate: boolean }[]>([]);
+  const [routes, setRoutes] = useState<{ i: number; points: Point[]; duration: number }[]>([]);
+  const [active, setActive] = useState<number | null>(null);
+  const [fast, setFast] = useState(false);
+  const [overflow, setOverflow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [status, setStatus] = useState({ text: initial.ok ? READY_MSG : initial.msg, error: !initial.ok });
@@ -162,7 +168,7 @@ export default function LadderGame() {
       say(built.msg, true);
       return;
     }
-    outcomeRefs.current = [];
+    setActive(null);
     setLadder(built.ladder);
     setReveals([]);
     setRoutes([]);
@@ -174,36 +180,60 @@ export default function LadderGame() {
   // A roster change in another tab: rebuild so the board matches the roster.
   useRosterChangedElsewhere(() => rebuild());
 
+  useEffect(() => {
+    const board = boardRef.current;
+    if (!board) return;
+    const observer = new ResizeObserver(() => setOverflow(board.scrollWidth > board.clientWidth));
+    observer.observe(board);
+    return () => observer.disconnect();
+  }, [ladder]);
+
+  function inspect({ i, end }: Reveal) {
+    if (!ladder || busyRef.current || dirty) return;
+    setActive(i);
+    say(`${ladder.names[i]} → ${ladder.prizes[end]}`);
+    outcomeRefs.current[end]?.scrollIntoView({
+      block: "nearest", inline: "center", behavior: prefersReducedMotion() ? "instant" : "smooth",
+    });
+  }
+
   async function reveal(i: number, group = false) {
     if (!ladder || (busyRef.current && !group) || dirty || revealedRef.current.has(i)) return;
     if (!group) lock(true);
     revealedRef.current.add(i);
+    setActive(i);
     if (!group) cue("tap");
     const route = trace(i, ladder.rows);
     const animate = !prefersReducedMotion();
     say(`${ladder.names[i]} 님의 사다리를 따라가는 중…`);
     await new Promise<void>((resolve) => {
       resolvers.current.set(i, resolve);
-      setRoutes((r) => [...r, { i, points: route.points.map(([c, y]) => `${x(c)},${y}`).join(" "), animate }]);
+      const duration = !animate ? 0 : fast ? 350 : 1600;
+      setRoutes((r) => [...r, { i, points: route.points, duration }]);
     });
     if (!mountedRef.current) return;
     setReveals((r) => [...r, { i, end: route.end }]);
     const prize = ladder.prizes[route.end];
-    say(`🎉 ${ladder.names[i]} → ${prize}`);
+    const won = mode === "winner" && prize === "당첨";
+    say(`${won ? "🎉 " : ""}${ladder.names[i]} → ${prize}`);
     const outcome = outcomeRefs.current[route.end];
     const allDone = revealedRef.current.size === ladder.names.length;
-    if (allDone) outcome?.scrollIntoView({ block: "nearest", inline: "center" });
+    if (!group || allDone) outcome?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
     if (outcome && animate) {
-      outcome.animate([{ transform: "rotateY(90deg) scale(.8)" }, { transform: "rotateY(0) scale(1)" }], {
-        duration: 450,
+      const flip = outcome.animate([{ transform: "rotateY(90deg) scale(.8)" }, { transform: "rotateY(0) scale(1)" }], {
+        duration: fast ? 180 : 350,
         easing: "ease-out",
       });
-      shockwave(outcome, colorAt(i), 120);
-      if (allDone) {
+      if (won) shockwave(outcome, "#fbbf24", 120);
+      if (allDone && mode !== "winner") {
         flashScreen("gold");
         celebrate(outcome, "fireworks");
-      } else {
+      } else if (won && !allDone) {
         celebrate(outcome, "confetti");
+      }
+      if ((group && !fast && !allDone) || (allDone && mode === "winner")) {
+        await flip.finished.catch(() => undefined);
+        if (!mountedRef.current) return;
       }
     }
     if(revealedRef.current.size===ladder.names.length)report(ladder.names.map((name,k)=>name+" → "+ladder.prizes[trace(k,ladder.rows).end]).join(" · "));
@@ -302,10 +332,23 @@ export default function LadderGame() {
     >
       <Stage>
         <StageHeader
-          title={allRevealed ? "🎉 모든 결과 공개!" : busy ? "사다리 타는 중…" : "내 말을 눌러 출발!"}
+          title={allRevealed ? "🎉 모든 결과 공개!" : busy && active !== null ? `${ladder?.names[active]} 출발!` : "내 말을 눌러 출발!"}
           aside={allRevealed ? <CopyResult text={summaryText}/> : undefined}
         />
 
+        {ladder && !dirty && (
+          <div className="mt-2 flex min-h-11 items-center gap-3 text-sm font-bold">
+            <span>공개 {reveals.length}/{n}</span>
+            <div className="flex flex-1 gap-1" aria-hidden>
+              {ladder.names.map((_, i) => <span key={i} className={cn("h-1.5 flex-1 rounded-full", i < reveals.length ? "bg-primary" : "bg-border")} />)}
+            </div>
+            {!allRevealed && <label className="flex min-h-11 cursor-pointer items-center gap-2">
+              <Checkbox disabled={busy} checked={fast} onCheckedChange={v => setFast(v === true)} />
+              빠르게 보기
+            </label>}
+          </div>
+        )}
+        {ladder && overflow && <Hint>↔ 좌우로 밀어 다른 참가자도 확인하세요.</Hint>}
         {ladder && (
           <div ref={boardRef} className="dot-grid relative mt-3 scroll-mt-4 scroll-mb-3 overflow-x-auto rounded-2xl border border-border bg-well">
             {dirty && (
@@ -315,7 +358,7 @@ export default function LadderGame() {
               />
             )}
             <div
-              className="min-w-[calc(var(--n)*58px)] px-1 py-[18px] md:min-w-[max(460px,calc(var(--n)*85px))] md:px-2"
+              className="min-w-[calc(var(--n)*50px+8px)] px-1 py-[18px] md:min-w-[calc(var(--n)*72px+16px)] md:px-2"
               style={{ "--n": n } as React.CSSProperties}
             >
               <div className="grid text-center" style={{ gridTemplateColumns: `repeat(${n},1fr)` }}>
@@ -324,8 +367,13 @@ export default function LadderGame() {
                     key={name + i}
                     type="button"
                     disabled={busy || dirty}
-                    onClick={() => reveal(i)}
-                    className="group mx-0.5 min-w-0 px-0.5 pb-2 text-[13px] md:mx-1 md:px-1 font-bold break-words text-foreground disabled:cursor-not-allowed disabled:opacity-45"
+                    aria-pressed={active === i}
+                    onClick={() => {
+                      const result = reveals.find(r => r.i === i);
+                      if (result) inspect(result);
+                      else void reveal(i);
+                    }}
+                    className={cn("group mx-0.5 min-w-0 rounded-lg px-0.5 pb-2 text-[13px] md:mx-1 md:px-1 font-bold break-words text-foreground disabled:cursor-not-allowed", busy && active !== i && "opacity-50", active === i && "bg-primary-soft ring-2 ring-(--player)")}
                     style={{ "--player": colorAt(i) } as React.CSSProperties}
                   >
                     <span
@@ -368,7 +416,7 @@ export default function LadderGame() {
                   )),
                 )}
                 {routes.map((r) => (
-                  <AnimatedRoute key={r.i} id={r.i} points={r.points} color={colorAt(r.i)} animate={r.animate} onDone={routeDone} />
+                  <AnimatedRoute key={r.i} id={r.i} points={r.points} color={colorAt(r.i)} duration={r.duration} active={active === r.i} onDone={routeDone} />
                 ))}
               </svg>
 
@@ -383,6 +431,8 @@ export default function LadderGame() {
                         outcomeRefs.current[j] = el;
                       }}
                       className={cn(
+                        opened && owner === active && "ring-2 ring-(--player) ring-offset-2 ring-offset-well",
+                        opened && mode === "winner" && prize === "당첨" && "ring-2 ring-(--warn-line)",
                         "mx-0.5 flex min-h-[57px] min-w-0 items-center justify-center rounded-lg px-0.5 py-2.5 md:mx-1 md:px-1 break-words whitespace-pre-wrap",
                         opened
                           ? "border-2 border-(--player) bg-field text-[13px] font-bold text-foreground shadow-[0_3px_0_var(--player)]"
@@ -411,22 +461,160 @@ export default function LadderGame() {
         />
         <StatusLine text={status.text} error={status.error} />
 
-        {ladder && reveals.length > 0 && (
-          <div className="mt-[18px] grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-2.5" aria-live="polite">
-            {reveals.map((r) => (
-              <div
-                key={r.i}
-                className="rounded-lg border-l-4 bg-well p-3.5 text-xs break-words"
-                style={{ borderColor: colorAt(r.i) }}
-              >
-                {ladder.names[r.i]} →<strong className="mt-1.5 block text-[15px]">{ladder.prizes[r.end]}</strong>
-              </div>
-            ))}
-          </div>
+        {ladder && allRevealed && mode === "winner" ? (
+          <Awards
+            ladder={ladder}
+            results={reveals}
+            summary={summaryText}
+            onInspect={result => {
+              boardRef.current?.querySelectorAll("button")[result.i]?.focus({ preventScroll: true });
+              inspect(result);
+            }}
+            onReplay={() => {
+              rebuild();
+              requestAnimationFrame(() => boardRef.current?.querySelector("button")?.focus());
+            }}
+          />
+        ) : ladder && !dirty && reveals.length > 0 && (
+          <section className="mt-5">
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
+              <h3 className="font-bold">{mode === "host" ? "호스트 일정" : "참가자별 결과"}</h3>
+              <span className="text-xs text-muted-foreground">이름을 눌러 경로 보기</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" aria-live="polite">
+              {reveals.map((r) => {
+                const prize = ladder.prizes[r.end];
+                const won = mode === "winner" && prize === "당첨";
+                return (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-pressed={active === r.i}
+                    onClick={() => inspect(r)}
+                    key={r.i}
+                    className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border border-border bg-field p-3 text-center text-sm enabled:hover:bg-well aria-pressed:border-primary aria-pressed:bg-primary-soft"
+                  >
+                    <span aria-hidden className="relative grid size-9 shrink-0 place-items-center rounded-full text-xl"
+                      style={{ backgroundColor: `color-mix(in srgb, ${colorAt(r.i)} 16%, transparent)` }}>
+                      {mascotAt(r.i)}
+                      {active === r.i && <span className="absolute right-0 bottom-0 size-2.5 rounded-full bg-primary ring-2 ring-field" />}
+                    </span>
+                    <span className="min-w-0 flex-1 font-bold [overflow-wrap:anywhere]">{ladder.names[r.i]}</span>
+                    <strong className={cn(
+                      "max-w-full [overflow-wrap:anywhere]",
+                      mode === "winner" && "rounded-full px-3 py-1 text-[13px]",
+                      mode === "winner" && !won && "bg-muted text-muted-foreground",
+                      won && "bg-warn-soft text-warn-ink ring-1 ring-warn-line",
+                    )}>
+                      {won && "🏆 "}{prize}
+                    </strong>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
         )}
 
       </Stage>
     </GameLayout>
+  );
+}
+
+function Awards({ ladder, results, summary, onInspect, onReplay }: {
+  ladder: Ladder;
+  results: Reveal[];
+  summary: string;
+  onInspect: (result: Reveal) => void;
+  onReplay: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const summaryRef = useRef<HTMLDivElement>(null);
+  const winner = results.find(r => ladder.prizes[r.end] === "당첨")!;
+  const others = results.filter(r => r !== winner);
+
+  useEffect(() => {
+    const modal = dialog.current!;
+    modal.showModal();
+    return () => modal.close();
+  }, []);
+
+  function close() {
+    dialog.current?.close();
+    summaryRef.current?.querySelector("button")?.focus({ preventScroll: true });
+  }
+
+  function review(result: Reveal) {
+    if (dialog.current?.open) close();
+    onInspect(result);
+  }
+
+  const ceremony = (
+    <>
+      <button type="button" className={styles.stage} onClick={() => review(winner)}
+        aria-label={`당첨자 ${ladder.names[winner.i]} 경로 보기`}>
+        <span className={styles.mascot} aria-hidden>
+          <Crown className={styles.crown} size={24} fill="#ffce42" strokeWidth={1.6} />
+          {mascotAt(winner.i)}
+        </span>
+        <span className={styles.caption}>
+          <span className={styles.label}><Trophy size={14}/> 오늘의 당첨자</span>
+          <strong className={styles.name}>
+            {ladder.names[winner.i]}
+          </strong>
+        </span>
+      </button>
+      <div className={styles.roster}>
+        <h3 className="mb-1.5 flex justify-between gap-1 text-xs text-(--arena-muted)">
+          <strong>함께한 참가자 {others.length}명</strong>
+          <span>눌러서 경로 보기</span>
+        </h3>
+        <div className={styles.players}>
+          {others.map((r, index) => (
+            <button type="button" key={r.i} onClick={() => review(r)}
+              aria-label={`${ladder.names[r.i]} 꽝, 경로 보기`}
+              className={styles.player} style={{ animationDelay: `${120 + index * 25}ms` }}>
+              <span className={styles.avatar}>{mascotAt(r.i)}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{ladder.names[r.i]}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+
+  return (
+    <section className="mt-4">
+      <div ref={summaryRef} className={cn(styles.frame, styles.summary)}>
+        {ceremony}
+      </div>
+      <dialog ref={dialog} className={cn(styles.frame, styles.modal)}
+        {...({ closedby: "any" } as Record<string, string>)}
+        aria-label={`시상식 · 오늘의 당첨자 ${ladder.names[winner.i]}`}
+        onClick={event => {
+          const modal = dialog.current;
+          if (!modal || "closedBy" in HTMLDialogElement.prototype || event.target !== modal) return;
+          const rect = modal.getBoundingClientRect();
+          const inside =
+            rect.top <= event.clientY &&
+            event.clientY <= rect.top + rect.height &&
+            rect.left <= event.clientX &&
+            event.clientX <= rect.left + rect.width;
+          if (!inside) close();
+        }}
+        onCancel={event => { event.preventDefault(); close(); }}>
+        <button type="button" className={styles.close} aria-label="시상식 닫기" onClick={close}><X size={20}/></button>
+        <div aria-hidden className={styles.confetti}>
+          {Array.from({ length: 12 }, (_, i) => (
+            <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${60 + i * 12}ms` }} />
+          ))}
+        </div>
+        {ceremony}
+        <div className={styles.actions}>
+          <CopyResult text={summary} tone="arena" />
+          <Button onClick={() => { close(); onReplay(); }}>다시 하기</Button>
+        </div>
+      </dialog>
+    </section>
   );
 }
 
@@ -435,42 +623,74 @@ function AnimatedRoute({
   id,
   points,
   color,
-  animate,
+  duration,
+  active,
   onDone,
 }: {
   id: number;
-  points: string;
+  points: Point[];
   color: string;
-  animate: boolean;
+  duration: number;
+  active: boolean;
   onDone: (id: number) => void;
 }) {
   const pathRef = useRef<SVGPolylineElement>(null);
-  const markerRef = useRef<SVGCircleElement>(null);
+  const markerRef = useRef<SVGGElement>(null);
   const finish = useEffectEvent(() => onDone(id));
 
   useEffect(() => {
     const path = pathRef.current;
     const marker = markerRef.current;
-    if (!path || !animate) {
+    if (!path || !duration) {
       finish();
       return;
     }
-    const viewport=path.closest<HTMLElement>(".dot-grid");
-    const len = path.getTotalLength();
-    path.style.strokeDasharray = String(len);
-    path.style.strokeDashoffset = String(len);
+    const viewport = path.closest<HTMLElement>(".dot-grid");
+    // Measure in screen pixels, then draw a solid line ending exactly at the mascot.
+    const matrix = path.getScreenCTM();
+    const segments: Array<{
+      prefix: string;
+      left: number;
+      y: number;
+      dx: number;
+      dy: number;
+      start: number;
+      length: number;
+    }> = [];
+    let total = 0;
+    let prefix = `${x(points[0][0])},${points[0][1]}`;
+    for (let i = 1; i < points.length; i++) {
+      const [c, y] = points[i - 1];
+      const [next, bottom] = points[i];
+      const dx = x(next) - x(c);
+      const dy = bottom - y;
+      const length = Math.hypot(dx * (matrix?.a || 1), dy * (matrix?.d || 1));
+      if (!length) continue;
+      segments.push({ prefix, left: x(c), y, dx, dy, start: total, length });
+      total += length;
+      prefix += ` ${x(next)},${bottom}`;
+    }
+    let index = 0;
     const start = performance.now();
     let raf = 0;
     const frame = (now: number) => {
-      const progress = Math.min(1, (now - start) / 1500);
-      const p = path.getPointAtLength(len * progress);
-      path.style.strokeDashoffset = String(len * (1 - progress));
-      marker?.setAttribute("cx", String(p.x));
-      marker?.setAttribute("cy", String(p.y));
-      if(viewport && marker && viewport.scrollWidth>viewport.clientWidth){
+      const progress = Math.max(0, Math.min(1, (now - start) / duration));
+      const distance = total * progress;
+      while (index + 1 < segments.length && segments[index + 1].start <= distance) index++;
+      const segment = segments[index];
+      const t = (distance - segment.start) / segment.length;
+      const p = { x: segment.left + segment.dx * t, y: segment.y + segment.dy * t };
+      path.setAttribute("points", `${segment.prefix} ${p.x},${p.y}`);
+      const svg = path.ownerSVGElement;
+      const scale = svg?.getScreenCTM();
+      if (scale) marker?.setAttribute("transform", `translate(${p.x} ${p.y}) scale(${1 / scale.a} ${1 / scale.d})`);
+      if(viewport && scale && viewport.scrollWidth>viewport.clientWidth){
         const bounds=viewport.getBoundingClientRect();
-        const offset=marker.getBoundingClientRect().left-bounds.left;
-        if(offset<32 || offset>bounds.width-32)viewport.scrollLeft+=offset-bounds.width/2;
+        const center = scale.e + p.x * scale.a - bounds.left;
+        const margin = 48;
+        if (center < margin || center > bounds.width - margin) {
+          viewport.scrollLeft += (center - bounds.width / 2) * (progress === 0 ? 1 : 0.18);
+        }
       }
       if (progress < 1) raf = requestAnimationFrame(frame);
       else {
@@ -480,20 +700,26 @@ function AnimatedRoute({
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [animate]);
+  }, [duration, points]);
 
   return (
     <>
       <polyline
         ref={pathRef}
-        points={points}
+        points={duration ? undefined : points.map(([c, y]) => `${x(c)},${y}`).join(" ")}
         fill="none"
         stroke={color}
-        strokeWidth={5}
+        strokeWidth={active ? 6 : 4}
+        vectorEffect="non-scaling-stroke"
+        opacity={active ? 1 : 0.27}
+        style={{ filter: active ? `drop-shadow(0 0 3px ${color})` : undefined }}
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-      {animate && <circle ref={markerRef} r={7} fill={color} stroke="var(--stage)" strokeWidth={3} cx={-100} cy={-100} />}
+      {duration > 0 && <g ref={markerRef} transform="translate(-100 -100)" aria-hidden>
+        <circle r={15} fill="var(--stage)" stroke={color} strokeWidth={3} />
+        <text textAnchor="middle" y={7} fontSize={20}>{mascotAt(id)}</text>
+      </g>}
     </>
   );
 }

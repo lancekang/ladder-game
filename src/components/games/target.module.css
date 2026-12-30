@@ -1,3 +1,15 @@
+.arena {
+  border: 2px solid var(--arena-line);
+  border-radius: var(--panel-radius);
+  background:
+    repeating-radial-gradient(circle at 50% 50%, transparent 0 28px, color-mix(in srgb, var(--arena-ink) 6%, transparent) 28px 29px),
+    radial-gradient(ellipse at 50% 32%, color-mix(in srgb, var(--arena-glow) 44%, transparent), transparent 72%),
+    linear-gradient(155deg, var(--arena-top), var(--arena));
+  box-shadow:
+    inset 0 0 0 4px var(--arena-well),
+    inset 0 0 0 5px color-mix(in srgb, var(--arena-muted) 20%, transparent),
+    inset 0 6px 24px #0008;
+}
 .orb {
   position: absolute;
   inset: 18% 10% 2%;

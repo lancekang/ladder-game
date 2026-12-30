@@ -39,11 +39,11 @@
   /* Compact fields, softer game boards and larger cards. */
   --radius-sm: 6px;
   --radius-md: 8px;
-  --radius-lg: 8px;
-  --radius-xl: 8px;
-  --radius-2xl: 12px;
-  --radius-3xl: 12px;
-  --radius-4xl: 12px;
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+  --radius-2xl: var(--panel-radius);
+  --radius-3xl: var(--panel-radius);
+  --radius-4xl: var(--panel-radius);
 
   /* Project role tokens */
   --color-stage: var(--stage);
@@ -79,6 +79,7 @@
   --font-sans:
     "Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
   --radius: 8px;
+  --panel-radius: 12px;
 }
 
 /* Theme 1 · 라벤더 (default): liquid lilac, violet selection, lime action */
@@ -127,6 +128,15 @@
   --ring: #cf8a30;
   --dot: #d6d0ed;
   --control: #8578a0;
+  --arena: #1c1738;
+  --arena-top: #4b3d86;
+  --arena-line: #584682;
+  --arena-ink: #ffffff;
+  --arena-muted: #e2def7;
+  --arena-gold: #ffdc81;
+  --arena-gold-ink: #472306;
+  --arena-well: #140f2c;
+  --arena-glow: #6550a0;
 }
 
 /* Theme 2 · 소다: cool aqua, teal selection, peach action */
@@ -174,6 +184,15 @@
   --ring: #e57a1f;
   --dot: #c7dfe0;
   --control: #5b8792;
+  --arena: #0c2b38;
+  --arena-top: #1a586e;
+  --arena-line: #2d6f86;
+  --arena-ink: #f4fcff;
+  --arena-muted: #cfeaf2;
+  --arena-gold: #ffcf7a;
+  --arena-gold-ink: #3f2205;
+  --arena-well: #071e28;
+  --arena-glow: #2885a1;
 }
 
 /* Theme 3 · 나이트: dark board, light ink lines, glowing lime action */
@@ -221,6 +240,15 @@
   --ring: #f0b35a;
   --dot: #2a2633;
   --control: #8b7fa8;
+  --arena: #19152b;
+  --arena-top: #3e3369;
+  --arena-line: #53467d;
+  --arena-ink: #f7f4ff;
+  --arena-muted: #dbd3f2;
+  --arena-gold: #ffe07d;
+  --arena-gold-ink: #3d2404;
+  --arena-well: #110e1f;
+  --arena-glow: #6250a3;
 }
 
 @layer base {
@@ -366,7 +394,7 @@ header nav {padding-inline:2px}
  .game-orb{width:44px;height:44px;font-size:24px}
 }
 [data-variant="cta"],button.border-ink.touch-manipulation,button.border-ink.touch-none,
-.glass-piece,.croc-frame {
+.glass-piece {
  border-width:1px;
  border-color:var(--control);
  background-image:linear-gradient(175deg,#ffffff38,transparent 44%,#1006280d);
@@ -377,19 +405,17 @@ header nav {padding-inline:2px}
  box-shadow:inset 0 4px 12px var(--shade),0 1px 1px var(--glint);
 }
 .timer-screen {
- background:linear-gradient(165deg,var(--field),var(--well));
- border-radius:8px;
- padding:12px 0;
- box-shadow:inset 0 4px 10px var(--shade),0 2px 0 var(--glint);
- text-shadow:0 2px var(--glint),0 4px 6px var(--shade);
+ background:
+   radial-gradient(ellipse at 50% 25%, color-mix(in srgb, var(--arena-glow) 40%, transparent), transparent 72%),
+   linear-gradient(160deg, var(--arena-top), var(--arena) 80%);
+ border: 2px solid var(--arena-line);
+ border-radius: var(--panel-radius);
+ padding: 18px 12px;
+ color: var(--arena-ink);
+ box-shadow: inset 0 0 0 4px var(--arena-well), inset 0 0 0 5px color-mix(in srgb, var(--arena-ink) 18%, transparent), inset 0 6px 20px #0006;
+ text-shadow: 0 2px 6px #0007;
 }
 .ladder-rails line {filter:drop-shadow(0 2px 1px var(--shade));stroke:color-mix(in srgb,var(--well-line),var(--foreground) 18%)}
-.croc-frame>div:nth-child(2) {box-shadow:inset 0 12px 24px #130614aa,0 2px 0 #ffffff60}
-.croc-frame>div:first-child {filter:drop-shadow(0 4px 3px #081b12aa)}
-button.signal-pad.touch-manipulation {
- background-image:radial-gradient(ellipse at 50% 0%,#ffffff35,transparent 60%),linear-gradient(165deg,#fff1,transparent 50%,#0002);
- box-shadow:inset 0 4px 6px #ffffff58,inset 0 -8px 16px #0003,0 7px 0 var(--shade);
-}
 .gift-tile {
  border-color:var(--control);
   --t-rim: #0004;
@@ -445,13 +471,10 @@ button.signal-pad.touch-manipulation {
 @media (prefers-reduced-motion:no-preference) {
   [data-arrived="true"], .score-arrival {animation: prize-in .32s ease-out}
   .tile-safe {animation: tile-press .23s ease-out}
-  .tile-boom, [data-jaw="bite"] {animation: impact .32s ease-out}
-  [data-jaw="danger"]>div:first-child {animation: rumble .12s infinite alternate}
-  [data-jaw="danger"]>div:nth-child(2) {box-shadow:0 0 12px #ffce62}
+  .tile-boom {animation: impact .32s ease-out}
   @keyframes prize-in {0%{transform:scale(.86);opacity:.45}70%{transform:scale(1.025)}}
   @keyframes tile-press {40%{transform:scale(.89)}}
   @keyframes impact {20%{transform:translateX(-3px)}50%{transform:translateX(3px);box-shadow:0 0 0 5px var(--danger-line)}80%{transform:translateX(-1px)}}
-  @keyframes rumble {from{transform:translateX(-2px)}to{transform:translateX(2px)}}
 }
 :root[data-theme=neon]{
   color-scheme:dark;
@@ -500,6 +523,15 @@ button.signal-pad.touch-manipulation {
   --info:#8fc0ff;
   --ring:#ffd84d;
   --dot:#152040;
+  --arena:#091224;
+  --arena-top:#163354;
+  --arena-line:#2a5680;
+  --arena-ink:#eef6ff;
+  --arena-muted:#bfd8f5;
+  --arena-gold:#ffde6a;
+  --arena-gold-ink:#332000;
+  --arena-well:#050a16;
+  --arena-glow:#22f3e6;
 }
 
 :root[data-theme=sakura]{
@@ -549,6 +581,15 @@ button.signal-pad.touch-manipulation {
   --info:#4460b0;
   --ring:#c2701c;
   --dot:#efd6e1;
+  --arena:#2c162b;
+  --arena-top:#632f58;
+  --arena-line:#7a426d;
+  --arena-ink:#fff6fa;
+  --arena-muted:#f0d7e6;
+  --arena-gold:#ffd982;
+  --arena-gold-ink:#472006;
+  --arena-well:#1d0e1d;
+  --arena-glow:#c93870;
 }
 
 :root[data-theme=midnight]{
@@ -598,6 +639,15 @@ button.signal-pad.touch-manipulation {
   --info:#93bdff;
   --ring:#f5b942;
   --dot:#14213f;
+  --arena:#0a1428;
+  --arena-top:#1d3664;
+  --arena-line:#2f5188;
+  --arena-ink:#f0f6ff;
+  --arena-muted:#c6d8f5;
+  --arena-gold:#ffda72;
+  --arena-gold-ink:#3b2202;
+  --arena-well:#060d1b;
+  --arena-glow:#3b82f6;
 }
 
 .game-shell[data-game=ladder] .bg-stage.ink-box{
@@ -707,13 +757,6 @@ body:has(.focus-play)>:is(header,footer),body:has(.focus-play) main>:not(:has(.f
 }
 .game-orb {
   transition: transform 0.22s ease-out;
-}
-
-/* Crocodile tension vignette */
-.croc-frame[data-jaw="danger"] {
-  box-shadow:
-    inset 0 0 36px rgba(255, 65, 54, 0.5),
-    0 0 14px rgba(255, 80, 60, 0.25);
 }
 
 /* Animal race weather overlays (static/opacity only so track never jitters) */
@@ -856,6 +899,7 @@ body:has(.action-bar) {
 .play-grid { gap: 12px; }
 @media (min-width: 768px) {
   .play-grid { grid-template-columns: 280px minmax(0,1fr); gap: 16px; }
+  .play-grid:has(.pass-stage) > section:first-child { align-self: start; }
   .play-grid .ranking-area { grid-column: 1 / -1; }
   .play-grid .bg-stage, .cup-stage .bg-stage { min-height: clamp(400px, calc(100dvh - 350px), 600px); }
 }

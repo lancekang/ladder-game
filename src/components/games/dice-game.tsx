@@ -37,10 +37,13 @@ const angles = [
 function Cube({ die }: { die: DieState }) {
   const [rx, ry] = angles[die.face - 1];
   return (
-    <div aria-hidden="true" className={styles.scene} data-rolling={die.state === "rolling"}>
+    <div aria-hidden="true" className={styles.scene} data-idle={die.state === "idle"} data-rolling={die.state === "rolling"}>
       <div className={styles.shadow} />
       <div className={styles.bounce}>
         <div className={styles.cube} style={{ "--rx": rx + "deg", "--ry": ry + "deg" } as CSSProperties}>
+          <div className={styles.core}>
+            {pips.map((_, i) => <div key={i} className={styles.face} data-value={i + 1} />)}
+          </div>
           {pips.map((dots, i) => (
             <div key={i} className={styles.face} data-value={i + 1}>
               {Array.from({ length: 9 }, (_, j) => (
@@ -56,7 +59,7 @@ function Cube({ die }: { die: DieState }) {
 type DieState = { face: number; label: string; state: "idle" | "rolling" | "done" };
 const freshDice = (): [DieState, DieState] => [
   { face: 1, label: "1번째", state: "idle" },
-  { face: 5, label: "2번째", state: "idle" },
+  { face: 1, label: "2번째", state: "idle" },
 ];
 
 export default function DiceGame() {
@@ -210,30 +213,48 @@ export default function DiceGame() {
     >
       <Stage>
         <StageHeader title={match ? "주사위 두 눈의 합계" : activePlayer + (sum === null ? " 님 차례" : " 님 결과")} aside={<PhaseBadge>{phase}</PhaseBadge>} />
-        <div ref={boardRef} className="relative mt-4 flex flex-1 flex-col justify-center scroll-mt-4 scroll-mb-3 rounded-2xl border-2 border-ink bg-well px-3 py-3 sm:px-4 sm:py-5 text-center">
-          <div className="mb-2 flex justify-evenly gap-3 pt-4 sm:pt-6">
+        <div ref={boardRef} className={styles.table}>
+          <div className={styles.pair}>
+            <span className={styles.plus} aria-hidden>+</span>
             {dice.map((d, i) => (
               <div
                 key={i}
                 ref={(el) => {
                   cardRefs.current[i] = el;
                 }}
-                className={cn("flex min-w-0 flex-col items-center gap-4", step === 1 && d.state === "idle" && "opacity-60")}
+                className={styles.slot}
+                data-state={d.state}
+                data-current={step === i}
               >
                 <Cube die={d} />
-                <span data-arrived={d.state==="done"} className="text-xs font-black text-subtle">{d.state === "idle" ? d.label + " 대기" : d.label}</span>
+                <span data-arrived={d.state==="done"} className={styles.points}>
+                  {d.state === "idle" ? d.label + (step === i ? " 준비" : " 대기") : d.label}
+                </span>
               </div>
             ))}
           </div>
-          <p className={cn("grid min-h-[72px] place-items-center text-sm text-subtle", sum !== null && "score-arrival rounded-2xl border border-warn-line bg-warn-soft px-2 py-2 text-xl font-black text-warn-ink sm:text-2xl")}>
-            {sum === null ? sub : <span role="status">{values[0] === values[1] ? "✨ 더블!" : "🎲 도전 완료"} <strong className="text-3xl">{sum}점</strong><small className="block text-sm">{values[0]} + {values[1]}</small></span>}
+          <p role="status" className={cn(styles.total, sum !== null && styles.final)}>
+            {sum !== null ? (
+              <><span>{values[0] === values[1] ? "✨ 더블!" : "합계"}</span>
+                <span>{values[0]} + {values[1]} = <strong>{sum}점</strong></span></>
+            ) : rolling ? (
+              step === 1 ? `${values[0]}점 + 두 번째 눈을 기다리는 중…` : "첫 번째 주사위를 굴리는 중…"
+            ) : sub}
           </p>
           {/* Reserve room for the reroll or copy action. */}
-          <div className={match ? "hidden" : "flex h-11 items-center justify-center"}>
+          <div className={match ? "hidden" : styles.extra}>
+            {step === 0 && !rolling && !risk && <span>같은 눈이 나오면 ✨ 더블!</span>}
             {sum !== null && !match ? (
-              <CopyResult text={`${activePlayer} · ${values[0]} + ${values[1]} = ${sum}점`} />
+              <CopyResult text={`${activePlayer} · ${values[0]} + ${values[1]} = ${sum}점`} tone="arena" />
             ) : (
-              !match && step===1 && !risk && !rolling && <button type="button" className="min-h-11 rounded-lg border border-control bg-field px-3 text-sm font-bold" onClick={()=>{roundOwner.current=null;setStep(0);setRisk(true);setDice(freshDice());setValues([null,null]);setSub("첫 눈을 포기했어요. 한 번만 다시 굴려요!");setPhase("RETRY")}}>첫 눈 포기 · 한 번 다시 굴리기</button>
+              !match && step === 1 && !risk && !rolling && (
+                <button type="button" onClick={() => {
+                  resetRound();
+                  setRisk(true);
+                  setSub("첫 눈을 포기했어요. 한 번만 다시 굴려요!");
+                  setPhase("RETRY");
+                }}>↻ 첫 눈 포기 · 다시 굴리기 (1회)</button>
+              )
             )}
           </div>
         </div>
