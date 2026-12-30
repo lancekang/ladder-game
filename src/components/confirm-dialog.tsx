@@ -176,22 +176,26 @@ export function ConfirmDialog({
           </div>
         </div>
 
-        <div className="mt-5 flex justify-end gap-2">
+        <div className="mt-5 grid grid-cols-2 gap-2.5">
           <Button
             type="submit"
             value="cancel"
-            variant="outline"
+            variant="secondary"
             autoFocus={tone === "danger"}
-            className="min-h-11 min-w-20 px-4 font-bold"
+            className="min-h-11 w-full px-4 font-bold"
           >
             {cancelLabel}
           </Button>
           <Button
             type="submit"
             value="confirm"
-            variant={tone === "danger" ? "danger" : "cta"}
+            variant="default"
             autoFocus={tone !== "danger"}
-            className="min-h-11 min-w-24 px-4 font-bold"
+            className={cn(
+              "min-h-11 w-full px-4 font-bold",
+              tone === "danger" &&
+                "bg-destructive text-white hover:bg-destructive/90 dark:text-background",
+            )}
           >
             {confirmLabel}
           </Button>
