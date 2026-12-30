@@ -324,16 +324,16 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
           current ? tone.cardFilled : tone.cardIdle,
         )}
       >
-        <div className="flex items-center justify-between gap-1.5">
-          <span className="text-xs font-black text-ink">🏢 {d.label}</span>
+        <div className="flex min-h-5 items-center justify-between gap-1.5">
+          <span className="whitespace-nowrap text-xs font-black text-ink tabular-nums">{d.label}</span>
           {effectiveFilter === "all" && hasCompanySquads && ownShort && (
             <span
               className={cn(
-                "inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[10px] leading-none font-extrabold",
+                "inline-flex shrink-0 items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[10px] leading-none font-extrabold whitespace-nowrap",
                 tone.badge,
               )}
             >
-              <span className={cn("size-1.5 rounded-full", tone.dot)} aria-hidden="true" />
+              <span className={cn("size-1.5 shrink-0 rounded-full", tone.dot)} aria-hidden="true" />
               {ownShort}
             </span>
           )}
@@ -654,23 +654,23 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
                 return (
                   <div key={group.key} className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <span className={cn("size-2.5 rounded-full", tone.dot)} aria-hidden="true" />
-                        <span className="text-xs font-black text-foreground">{group.title}</span>
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <span className={cn("size-2.5 shrink-0 rounded-full", tone.dot)} aria-hidden="true" />
+                        <span className="truncate text-xs font-black text-foreground">{group.title}</span>
                         <span
                           className={cn(
-                            "rounded-sm border px-1.5 py-0.5 text-[10px] leading-none font-extrabold tabular-nums",
+                            "shrink-0 rounded-sm border px-1.5 py-0.5 text-[10px] leading-none font-extrabold whitespace-nowrap tabular-nums",
                             tone.badge,
                           )}
                         >
                           {group.period}
                         </span>
                       </div>
-                      <span className="text-[11px] font-bold text-subtle tabular-nums">
+                      <span className="shrink-0 text-[11px] font-bold whitespace-nowrap text-subtle tabular-nums">
                         {groupFilled} / {group.items.length}일 배정
                       </span>
                     </div>
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(145px,1fr))] gap-2.5">
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(144px,1fr))] gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(164px,1fr))]">
                       {group.items.map(renderDayCard)}
                     </div>
                   </div>
@@ -678,7 +678,7 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
               })}
             </div>
           ) : (
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(145px,1fr))] gap-2.5">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(144px,1fr))] gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(164px,1fr))]">
               {visibleDays.map(renderDayCard)}
             </div>
           )}
