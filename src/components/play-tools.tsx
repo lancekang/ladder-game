@@ -117,12 +117,12 @@ export function HomeTools() {
   return (
     <section className="ink-box mb-4 rounded-2xl p-3 sm:p-4">
       <div className="play-actions">
-        <Link className="cup-link" href="/cup">
+        <Link className="cup-link" href="/cup" prefetch={false}>
           🏆 미니 올림픽
         </Link>
         <SoundButton />
         {GAMES.filter((g) => favs.includes(g.slug)).map((g) => (
-          <Link key={g.slug} href={g.href}>
+          <Link key={g.slug} href={g.href} prefetch={false}>
             ★ {g.title}
           </Link>
         ))}

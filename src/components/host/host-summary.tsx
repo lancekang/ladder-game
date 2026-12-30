@@ -15,6 +15,7 @@ export default function HostSummary() {
   return (
     <Link
       href="/host"
+      prefetch={false}
       className="ink-box flex h-full flex-col gap-3 rounded-2xl bg-primary-soft p-5 transition-transform"
     >
       <span className="text-xs font-extrabold tracking-[1px] text-subtle">

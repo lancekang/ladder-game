@@ -2,6 +2,8 @@
   border: 2px solid var(--arena-line);
   border-radius: var(--panel-radius);
   background:
+    linear-gradient(90deg, transparent calc(50% - 0.5px), color-mix(in srgb, var(--arena-ink) 10%, transparent) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(180deg, transparent calc(50% - 0.5px), color-mix(in srgb, var(--arena-ink) 10%, transparent) 50%, transparent calc(50% + 0.5px)),
     repeating-radial-gradient(circle at 50% 50%, transparent 0 28px, color-mix(in srgb, var(--arena-ink) 6%, transparent) 28px 29px),
     radial-gradient(ellipse at 50% 32%, color-mix(in srgb, var(--arena-glow) 44%, transparent), transparent 72%),
     linear-gradient(155deg, var(--arena-top), var(--arena));
@@ -9,6 +11,39 @@
     inset 0 0 0 4px var(--arena-well),
     inset 0 0 0 5px color-mix(in srgb, var(--arena-muted) 20%, transparent),
     inset 0 6px 24px #0008;
+}
+.arena::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    linear-gradient(var(--arena-gold), var(--arena-gold)) left top / 16px 2px no-repeat,
+    linear-gradient(var(--arena-gold), var(--arena-gold)) left top / 2px 16px no-repeat,
+    linear-gradient(var(--arena-gold), var(--arena-gold)) right top / 16px 2px no-repeat,
+    linear-gradient(var(--arena-gold), var(--arena-gold)) right top / 2px 16px no-repeat,
+    linear-gradient(var(--arena-gold), var(--arena-gold)) left bottom / 16px 2px no-repeat,
+    linear-gradient(var(--arena-gold), var(--arena-gold)) left bottom / 2px 16px no-repeat,
+    linear-gradient(var(--arena-gold), var(--arena-gold)) right bottom / 16px 2px no-repeat,
+    linear-gradient(var(--arena-gold), var(--arena-gold)) right bottom / 2px 16px no-repeat;
+  opacity: 0.45;
+}
+.boss {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  align-content: center;
+  gap: 1px;
+  border-radius: 50%;
+  border: 2px solid var(--arena-gold-ink);
+  background: radial-gradient(circle at 32% 24%, #fff6c9, var(--arena-gold) 58%, color-mix(in srgb, var(--arena-gold-ink) 55%, var(--arena-gold)));
+  color: var(--arena-gold-ink);
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.05;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--arena-gold) 65%, transparent), inset 0 1px 0 #fff9;
 }
 .orb {
   position: absolute;

@@ -36,7 +36,7 @@ export function SiteHeader() {
   return (
     <header className={cn("border-b border-border bg-background/80", playing && "max-md:hidden")}>
       <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-3 md:px-7 md:py-4">
-        <Link href="/" className="text-[22px] font-black tracking-tight">
+        <Link href="/" prefetch={false} className="text-[22px] font-black tracking-tight">
           🎲 한 칸의 운
         </Link>
         <div className="contents sm:flex sm:max-w-full sm:items-center sm:gap-2">
@@ -52,6 +52,7 @@ export function SiteHeader() {
                     <li key={cat}>
                       <Link
                         href={c.href}
+                        prefetch={false}
                         aria-current={current ? "page" : undefined}
                         className={tabClass(Boolean(current))}
                       >
@@ -73,7 +74,7 @@ export function SiteHeader() {
                       <DropdownMenuContent align="start" className="min-w-52">
                         {items.map((c) => (
                           <DropdownMenuItem key={c.slug} asChild className="min-h-10 text-sm font-bold">
-                            <Link href={c.href} aria-current={isActive(pathname, c) ? "page" : undefined}>
+                            <Link href={c.href} prefetch={false} aria-current={isActive(pathname, c) ? "page" : undefined}>
                               <span aria-hidden>{c.emoji}</span>
                               {c.title}
                               {isActive(pathname, c) && <span className="ml-auto text-xs text-subtle">현재</span>}

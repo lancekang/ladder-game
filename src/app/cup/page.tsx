@@ -127,7 +127,7 @@ const INDIVIDUAL=["timing","dice","target"];
 
 function CupHeader({onEnd}: {onEnd?: () => void}) {
  return <div className="flex min-h-11 items-center gap-1.5">
-   <Link href="/" className="grid size-11 place-items-center rounded-lg border border-control bg-card md:hidden" aria-label="홈으로"><ArrowLeft size={20}/></Link>
+   <Link href="/" prefetch={false} className="grid size-11 place-items-center rounded-lg border border-control bg-card md:hidden" aria-label="홈으로"><ArrowLeft size={20}/></Link>
    <h1 className="mr-auto text-base font-black md:text-2xl">🏆 미니 올림픽</h1>
    <div className="contents md:hidden"><ThemeMenu compact/></div>
    <SoundButton compact/>

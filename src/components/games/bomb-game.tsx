@@ -1,7 +1,7 @@
 "use client";
 import {useReport, cue} from "@/lib/play";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ActionBar, CopyResult, GameLayout, Hint, Panel, PhaseBadge, Stage, StageHeader, StatusLine } from "@/components/game-layout";
@@ -251,7 +251,9 @@ export default function BombGame() {
                     "border-ink bg-card shadow-[0_4px_0_var(--color-ink-shadow)] enabled:hover:-translate-y-0.5 disabled:cursor-default",
                 )}
               >
-                <span aria-hidden className={styles.icon}>{state === "safe" ? "🍀" : state === "boom" ? "💥" : hiddenBomb ? "💣" : "🎁"}</span>
+                <span aria-hidden className={styles.icon}>
+                  <TileArt kind={state ?? (hiddenBomb ? "hidden" : "ready")} />
+                </span>
                 <span
                   className={cn(
                     "text-[11px] font-extrabold",
@@ -290,6 +292,89 @@ export default function BombGame() {
 
       </Stage>
     </GameLayout>
+  );
+}
+
+function TileArt({ kind }: { kind: "ready" | "safe" | "boom" | "hidden" }) {
+  const uid = useId().replace(/:/g, "");
+  if (kind === "ready") {
+    return (
+      <svg viewBox="0 0 48 48" className="size-full drop-shadow-[0_2px_2px_#0002]">
+        <defs>
+          <linearGradient id={`${uid}-box`} x1="0" y1="0" x2="0" y2="1">
+            <stop stopColor="#ffe17d" />
+            <stop offset="1" stopColor="#f2a93b" />
+          </linearGradient>
+          <linearGradient id={`${uid}-rib`} x1="0" y1="0" x2="1" y2="1">
+            <stop stopColor="#ff6b7a" />
+            <stop offset="1" stopColor="#c92a42" />
+          </linearGradient>
+        </defs>
+        <path d="M24 14C19 5 11 7 14 14Z" fill={`url(#${uid}-rib)`} />
+        <path d="M24 14C29 5 37 7 34 14Z" fill={`url(#${uid}-rib)`} />
+        <rect x="8" y="20" width="32" height="22" rx="4" fill={`url(#${uid}-box)`} stroke="#9c5c12" strokeWidth="1.5" />
+        <rect x="6" y="13" width="36" height="9" rx="3" fill="#ffea99" stroke="#9c5c12" strokeWidth="1.5" />
+        <rect x="20.5" y="13" width="7" height="29" rx="1" fill={`url(#${uid}-rib)`} />
+        <rect x="10" y="15.5" width="8" height="2.5" rx="1.25" fill="#fff8d6" opacity="0.85" />
+      </svg>
+    );
+  }
+  if (kind === "safe") {
+    return (
+      <svg viewBox="0 0 48 48" className="size-full drop-shadow-[0_2px_2px_#0002]">
+        <defs>
+          <radialGradient id={`${uid}-leaf`} cx="40%" cy="35%">
+            <stop stopColor="#8ef0a8" />
+            <stop offset="1" stopColor="#2b8a4e" />
+          </radialGradient>
+        </defs>
+        <path d="M24 27C24 33 25 38 29 42" fill="none" stroke="#226e3d" strokeWidth="3.5" strokeLinecap="round" />
+        <circle cx="17.5" cy="17.5" r="8" fill={`url(#${uid}-leaf)`} />
+        <circle cx="30.5" cy="17.5" r="8" fill={`url(#${uid}-leaf)`} />
+        <circle cx="17.5" cy="28.5" r="8" fill={`url(#${uid}-leaf)`} />
+        <circle cx="30.5" cy="28.5" r="8" fill={`url(#${uid}-leaf)`} />
+        <circle cx="24" cy="23" r="4.5" fill="#a8f5bc" opacity="0.5" />
+        <circle cx="15" cy="14.5" r="2.2" fill="#e9fff0" opacity="0.7" />
+      </svg>
+    );
+  }
+  if (kind === "boom") {
+    return (
+      <svg viewBox="0 0 48 48" className="size-full drop-shadow-[0_2px_4px_#c92a2a55]">
+        <defs>
+          <radialGradient id={`${uid}-core`} cx="50%" cy="50%">
+            <stop stopColor="#fff6b8" />
+            <stop offset="0.55" stopColor="#ff922b" />
+            <stop offset="1" stopColor="#d92638" />
+          </radialGradient>
+        </defs>
+        <path
+          d="M24 3L29 14L41 9L35 20L46 25L34 29L39 41L28 35L24 46L19 35L8 41L13 29L2 24L13 19L7 8L19 14Z"
+          fill={`url(#${uid}-core)`}
+          stroke="#7a1122"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+        <path d="M24 13L27.5 21L35 24L27.5 27.5L24 35L20.5 27.5L13 24L20.5 21Z" fill="#fff9db" opacity="0.92" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 48 48" className="size-full drop-shadow-[0_2px_2px_#0003]">
+      <defs>
+        <radialGradient id={`${uid}-iron`} cx="35%" cy="32%">
+          <stop stopColor="#6c7587" />
+          <stop offset="0.55" stopColor="#262c3a" />
+          <stop offset="1" stopColor="#0f131c" />
+        </radialGradient>
+      </defs>
+      <path d="M28 14C29 8 34 7 37 9" fill="none" stroke="#8a6240" strokeWidth="2.8" strokeLinecap="round" />
+      <circle cx="38" cy="10" r="3.5" fill="#ffd43b" />
+      <circle cx="38" cy="10" r="1.6" fill="#fff9db" />
+      <rect x="19" y="12" width="8" height="5" rx="2" fill="#3a4254" stroke="#10141d" strokeWidth="1.2" />
+      <circle cx="23" cy="28" r="13.5" fill={`url(#${uid}-iron)`} stroke="#0c0f17" strokeWidth="1.5" />
+      <ellipse cx="18" cy="23" rx="4.2" ry="2.4" transform="rotate(-32 18 23)" fill="#ffffff" opacity="0.28" />
+    </svg>
   );
 }
 

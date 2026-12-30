@@ -9,7 +9,7 @@ export function PageIntro({ slug }: { slug: string }) {
   return (
     <>
       <div className="mb-2 flex min-h-11 min-w-0 items-center gap-2 pr-[142px] md:mb-3 md:pr-[440px]">
-        <Link href="/" aria-label="홈으로" className="grid size-11 shrink-0 place-items-center rounded-lg border border-control bg-card md:hidden">
+        <Link href="/" prefetch={false} aria-label="홈으로" className="grid size-11 shrink-0 place-items-center rounded-lg border border-control bg-card md:hidden">
           <ArrowLeft size={20} />
         </Link>
         <div className="min-w-0">

@@ -168,6 +168,7 @@ export function DesignGuide() {
           <div className="min-w-0 space-y-1.5">
             <Link
               href="/"
+              prefetch={false}
               className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-control bg-field px-3 text-xs font-bold hover:bg-muted"
             >
               <ArrowLeft className="size-3.5" aria-hidden />

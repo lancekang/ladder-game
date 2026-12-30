@@ -61,12 +61,7 @@
 
 .cube::before,
 .cube::after {
-  content: "";
-  position: absolute;
-  inset: 2%;
-  border-radius: var(--die-radius);
-  background: linear-gradient(145deg, #f1e7d4 0%, #ded0b7 55%, #cbb695 100%);
-  pointer-events: none;
+  display: none;
 }
 
 .cube::before {
@@ -87,7 +82,7 @@
   box-sizing: border-box;
   padding: calc(var(--size) * 0.145);
   gap: calc(var(--size) * 0.045);
-  border: 1px solid rgba(208, 188, 156, 0.45);
+  border: 1px solid rgba(235, 222, 198, 0.52);
   border-radius: var(--die-radius);
   background:
     radial-gradient(
@@ -472,9 +467,14 @@
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transform: scale3d(.982,.982,.982);
+  transform: scale3d(.992,.992,.992);
 }
-.core .face { background: #efe4cf; border-radius: calc(var(--die-radius) * .92); }
+.core .face {
+  border: 0;
+  box-shadow: none;
+  background: #dfd0b6;
+  border-radius: calc(var(--die-radius) * .86);
+}
 .core .face::before, .core .face::after { display: none; }
 .scene[data-idle="true"] .cube > .face[data-value="1"]::after {
   content: "?";

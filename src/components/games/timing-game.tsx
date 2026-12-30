@@ -2,7 +2,9 @@
 import {useReport, useMatch, useGameOption, cue} from "@/lib/play";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import styles from "./timing.module.css";
 import { ActionBar, CopyResult, FieldLabel, GameLayout, Hint, Panel, PhaseBadge, Stage, StageHeader, StatusLine, showBoard } from "@/components/game-layout";
 import { PlayerPicker, selectNextPlayer } from "@/components/player-picker";
 import { RankingBoard } from "@/components/ranking-board";
@@ -35,11 +37,13 @@ export default function TimingGame() {
   const [sub, setSub] = useState("버튼을 한 번 누르면 시작하고, 다시 누르면 멈춥니다.");
   const [personalBest, setPersonalBest] = useState(false);
   const [lastScore, setLastScore] = useState<number | null>(null);
+  const [lastRatio, setLastRatio] = useState<number | null>(null);
   const [status, setStatus] = useState({ text: "목표에 가까울수록 높은 점수를 받아요. 최대 1,000점!", error: false });
 
   const st = useRef({ running: false, player: "", startedAt: 0, raf: 0 });
   const boardRef = useRef<HTMLDivElement>(null);
   const clockRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
   useEffect(() => () => cancelAnimationFrame(st.current.raf), []);
 
   function stop() {
@@ -52,6 +56,8 @@ export default function TimingGame() {
   function reset(ms = targetMs) {
     stop();
     setLastScore(null);
+    setLastRatio(null);
+    if (barRef.current) barRef.current.style.transform = "scaleX(0)";
     setStatus({ text: "준비되면 타이머를 시작하세요.", error: false });
     setPhase("READY");
     setClock({ text: "0.00초", blind: false });
@@ -68,6 +74,8 @@ export default function TimingGame() {
       setRunning(true);
       showBoard(boardRef.current);
       setLastScore(null);
+      setLastRatio(null);
+      if (barRef.current) barRef.current.style.transform = "scaleX(0)";
       setPhase("RUNNING");
       setStatus({ text: `${player} 님 진행 중… 감으로 목표 시간에 멈추세요!`, error: false });
       setSub("잠시 후 숫자가 가려집니다…");
@@ -84,11 +92,14 @@ export default function TimingGame() {
         if (elapsed >= blindAt) {
           if (!blinded) {
             blinded = true;
-            setClock({ text: "🙈 ??.??초", blind: true });
+            setClock({ text: "??.??초", blind: true });
             setSub(`목표 ${sec(targetMs)}초! 마음속으로 세어 보세요.`);
           }
         } else {
           setClock({ text: sec(elapsed) + "초", blind: false });
+          if (barRef.current) {
+            barRef.current.style.transform = `scaleX(${Math.min(1, elapsed / (targetMs * 1.35))})`;
+          }
         }
         s.raf = requestAnimationFrame(tick);
       };
@@ -105,6 +116,7 @@ export default function TimingGame() {
     const badge = score === 1000 ? "🎯 신의 손!" : score >= 900 ? "🔥 초정밀!" : score >= 700 ? "👍 나이스!" : "😅 조금 아쉽네요!";
     setClock({ text: sec(elapsedMs) + "초", blind: false });
     setLastScore(score);
+    setLastRatio(Math.max(0, Math.min(1, elapsedMs / (targetMs * 1.35))));
     setPersonalBest(Boolean(saved?.isNewBest));
     setPhase(score >= 900 ? "PERFECT!" : "FINISH");
     setSub(`${badge} · 오차 ${sign}${diffMs}ms`);
@@ -205,7 +217,42 @@ export default function TimingGame() {
                 <p className="leading-tight text-(--arena-gold)">{lastScore.toLocaleString()}점</p>
                 <p className="text-base text-(--arena-ink)">{sub}</p>
               </div>
+            ) : clock.blind ? (
+              <span className="inline-flex items-center justify-center gap-2.5">
+                <EyeOff className="size-[0.72em] shrink-0 text-(--arena-gold)" aria-hidden />
+                <span>{clock.text}</span>
+              </span>
             ) : clock.text}
+            <div className={styles.dialWrap} aria-hidden>
+              <div className={styles.track}>
+                <div
+                  ref={barRef}
+                  className={styles.fill}
+                  style={finished && lastRatio !== null ? { transform: `scaleX(${lastRatio})` } : undefined}
+                />
+                <div className={styles.ticks} />
+                {clock.blind && (
+                  <div className={styles.blindMask}>
+                    <i /><i /><i /><i />
+                  </div>
+                )}
+              </div>
+              {!hard && <span className={`${styles.marker} ${styles.markerBlind}`} />}
+              <span className={`${styles.marker} ${styles.markerTarget}`} />
+              {finished && lastRatio !== null && (
+                <span
+                  className={styles.resultPin}
+                  data-grade={lastScore !== null && lastScore >= 900 ? "perfect" : "normal"}
+                  style={{ left: `${lastRatio * 100}%` }}
+                />
+              )}
+              <div className={styles.labels}>
+                <span className={styles.labelStart}>0초</span>
+                {!hard && <span className={styles.labelBlind}>가림</span>}
+                <span className={styles.labelTarget}>목표 {sec(targetMs)}초</span>
+                <span className={styles.labelEnd}>{sec(targetMs * 1.35)}초</span>
+              </div>
+            </div>
           </div>
           <p className="min-h-[22px] text-sm text-subtle">{finished ? "기록 " + clock.text : sub}</p>
           <div className={match ? "" : "h-11"}>

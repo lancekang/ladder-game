@@ -39,7 +39,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               : "입력한 이름, 결과 및 스코어 랭킹은 이 브라우저 안에서만 저장됩니다."}
           </p>
           <p className="mt-2">
-            <Link href="/design/" className="inline-flex min-h-8 items-center underline underline-offset-4 hover:text-foreground">
+            <Link href="/design/" prefetch={false} className="inline-flex min-h-8 items-center underline underline-offset-4 hover:text-foreground">
               디자인 시스템
             </Link>
           </p>

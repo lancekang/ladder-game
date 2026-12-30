@@ -2,6 +2,7 @@
 import {useReport, useMatch, cue} from "@/lib/play";
 
 import { useEffect, useRef, useState } from "react";
+import { Crown } from "lucide-react";
 import {
   ActionBar,
   GameLayout,
@@ -443,7 +444,7 @@ export default function TargetGame() {
               className={styles.target}
               style={{ left: t.x, top: t.y, width: KIND[t.kind].size, height: KIND[t.kind].size }}
             >
-              {t.armor?<span className="grid size-full place-items-center rounded-full border-2 border-(--arena-gold-ink) bg-(--arena-gold) text-xs font-black text-(--arena-gold-ink)">👑 보스<br/>{t.armor}회</span>:<Token kind={t.kind} />}
+              {t.armor?<span className={styles.boss}><Crown className="size-3.5 shrink-0" aria-hidden /><span>보스 {t.armor}회</span></span>:<Token kind={t.kind} />}
             </button>
           ))}
           {floats.map((f) => (
