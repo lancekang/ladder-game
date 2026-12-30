@@ -106,7 +106,7 @@
 | `Checkbox` | 네이티브 `<input type="checkbox">` 대신 항상 `@/components/ui/checkbox` 사용. |
 | `LiveBoard` | 여러 명이 순서대로 기록을 내는 게임의 실시간 순위판(`점` / `ms`). |
 | `Awards` `<dialog>` | `showModal()`로 열고 `closedby="any"` + 미지원 브라우저(Safari 등)용 `getBoundingClientRect()` backdrop 클릭 폴백 포함, 닫기 후 `focus({ preventScroll: true })`로 포커스 복귀. |
-| `ConfirmDialog` / `askConfirm` | 브라우저 기본 `window.confirm()` 대신 네이티브 모달 `<dialog>` 사용. `RootLayout`의 `<ConfirmHost />`가 전역 처리하며 `showModal()`, `closedby="any"` + `pointerdown`/`pointerup` 폴백, `overscroll-behavior: contain`, `returnValue` 초기화, 위험 확인 시 취소 버튼 `autoFocus`, 하단 1:1 수평 정렬 solid 버튼(`secondary` · `primary`/`destructive`) 적용. |
+| `ConfirmDialog` / `askConfirm` | 브라우저 기본 `window.confirm()` 대신 네이티브 모달 `<dialog>` 사용. `RootLayout`의 `<ConfirmHost />`가 전역 처리하며 `showModal()`, `closedby="any"` + `pointerdown`/`pointerup` 폴백, `overscroll-behavior: contain`, `returnValue` 초기화, 위험 확인 시 취소 버튼 `autoFocus`, 상단 아이콘·텍스트 수직 중앙 정렬, 하단 1:1 수평 정렬 solid 버튼(`secondary` · `primary`/`destructive`) 적용. |
 | `<Link prefetch={false}>` | Next 16 정적 export(`output: "export"`, `trailingSlash: true`)에서 RSC 프리페치 404와 aborted `HEAD` 요청을 방지하기 위해 모든 내부 링크에 `prefetch={false}` 지정. |
 | 게임별 아케이드 연출 | `bomb` `TileArt` 인라인 SVG(`useId()`), `timing` 크로노미터 눈금 게이지(`rAF` `scaleX` + `EyeOff` 블라인드 + 결과 핀), `target` 크로스헤어·코너 브래킷·`.boss` 배지, `cup` 최종 시상대(`--arena*`). |
 

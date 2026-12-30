@@ -142,7 +142,7 @@ export function ConfirmDialog({
         "shadow-[0_24px_64px_-12px_var(--shade)]",
       )}
     >
-      <form method="dialog" className="relative p-5">
+      <form method="dialog" className="relative p-5 pt-6">
         <button
           type="submit"
           value="cancel"
@@ -152,11 +152,11 @@ export function ConfirmDialog({
           <XIcon className="size-4" aria-hidden />
         </button>
 
-        <div className="flex items-start gap-3 pr-8">
+        <div className="flex flex-col items-center gap-3 text-center">
           <span
             aria-hidden
             className={cn(
-              "grid size-10 shrink-0 place-items-center rounded-lg border",
+              "grid size-11 place-items-center rounded-xl border",
               tone === "danger"
                 ? "border-danger-line bg-danger-soft text-danger"
                 : "border-primary-line bg-primary-soft text-primary",
