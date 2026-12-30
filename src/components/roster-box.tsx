@@ -1,37 +1,47 @@
 "use client";
 
 import { useState } from "react";
+import { SquadSwitcher } from "@/components/squad-switcher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { DEFAULT_PLAYERS, MAX_NAME_LENGTH, MIN_PLAYERS, mascotAt } from "@/lib/constants";
+import { MAX_NAME_LENGTH, MIN_PLAYERS, mascotAt } from "@/lib/constants";
 import {
   type ActionResult,
+  MIXED_SQUAD_ID,
   addRosterMember,
+  getActiveDefaultPlayers,
+  getActiveSquadLabel,
   isDefaultRoster,
   removeRosterMember,
   restoreDefaultRoster,
   rosterStore,
   useMasterRoster,
   useRoster,
+  useSquadState,
 } from "@/lib/roster";
 
 interface RosterBoxProps {
   /** Locks every control (e.g. while an animation is running). */
   disabled?: boolean;
-  /** Receives the result message of add / remove / restore. */
+  /** Receives the result message of add / remove / restore / switch. */
   onMessage: (msg: string, error: boolean) => void;
-  /** Called with the new roster after a successful change. */
+  /** Called with the new roster after a successful change or squad switch. */
   onChange?: (roster: string[]) => void;
   /** Replaces the default chip list (the race uses animal pickers instead). */
   children?: (helpers: { remove: (name: string) => void; canRemove: boolean }) => React.ReactNode;
 }
 
-/** Shared participant list with add / remove / restore controls. */
+/** Shared participant list with squad switcher and add / remove / restore controls. */
 export function RosterBox({ disabled = false, onMessage, onChange, children }: RosterBoxProps) {
+  const state = useSquadState();
   const roster = useRoster();
   const master = useMasterRoster();
   const [adding, setAdding] = useState(false);
   const canRemove = roster.length > MIN_PLAYERS && !disabled;
+  const squadLabel = getActiveSquadLabel(state);
+  const isMixed = state.activeSquadId === MIXED_SQUAD_ID;
+  const showRestore = !isMixed && !isDefaultRoster(master);
+  const defaultCount = getActiveDefaultPlayers().length;
 
   const handle = (r: ActionResult) => {
     onMessage(r.msg, !r.ok);
@@ -41,20 +51,39 @@ export function RosterBox({ disabled = false, onMessage, onChange, children }: R
 
   return (
     <div className="rounded-2xl border-[1.5px] border-well-line bg-well p-3">
+      <SquadSwitcher
+        disabled={disabled}
+        compact
+        className="mb-2.5"
+        onSwitch={(names, msg) => {
+          onMessage(msg, false);
+          onChange?.(names);
+        }}
+        onError={(msg) => onMessage(msg, true)}
+      />
+
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <strong className="text-[13px] text-foreground">참가자 ({roster.length}명)</strong>
+        <strong className="text-[13px] text-foreground">
+          {squadLabel} ({roster.length}명)
+        </strong>
         <div className="flex flex-wrap gap-1.5">
-          <Button variant="soft" className="h-9 px-3" disabled={disabled} onClick={() => setAdding((v) => !v)} aria-expanded={adding}>
+          <Button
+            variant="soft"
+            className="h-9 px-3"
+            disabled={disabled}
+            onClick={() => setAdding((v) => !v)}
+            aria-expanded={adding}
+          >
             {adding ? "닫기" : "+ 추가"}
           </Button>
-          {!isDefaultRoster(master) && (
+          {showRestore && (
             <Button
               variant="outline"
               disabled={disabled}
               onClick={() => handle(restoreDefaultRoster())}
               className="h-9 border-primary-line bg-field px-2.5 text-xs text-subtle"
             >
-              기본 {DEFAULT_PLAYERS.length}명
+              기본 {defaultCount}명
             </Button>
           )}
         </div>
@@ -78,12 +107,18 @@ export function RosterBox({ disabled = false, onMessage, onChange, children }: R
         </div>
       )}
 
-      {adding && <AddPlayerForm disabled={disabled} onResult={handle} className="mt-2.5 border-t border-dashed border-input pt-2.5" />}
+      {adding && (
+        <AddPlayerForm
+          disabled={disabled}
+          onResult={handle}
+          className="mt-2.5 border-t border-dashed border-input pt-2.5"
+        />
+      )}
     </div>
   );
 }
 
-/** Name input plus one-tap chips for removed default players. */
+/** Name input plus one-tap chips for excluded members of the active squad. */
 export function AddPlayerForm({
   disabled = false,
   onResult,
@@ -94,8 +129,9 @@ export function AddPlayerForm({
   className?: string;
 }) {
   const roster = useRoster();
+  const master = useMasterRoster();
   const [draft, setDraft] = useState("");
-  const missing = DEFAULT_PLAYERS.filter((n) => !roster.includes(n));
+  const missing = master.filter((n) => !roster.includes(n));
   const add = (name: string) => {
     const r = addRosterMember(name);
     onResult(r, name.trim());
@@ -133,7 +169,7 @@ export function AddPlayerForm({
           disabled={disabled}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
               e.preventDefault();
               submit();
             }

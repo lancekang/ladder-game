@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { HolidaySync } from "@/components/holiday-sync";
 import { TeamSync } from "@/components/team-sync";
+import { SquadSync } from "@/components/squad-sync";
 import { Toaster } from "@/components/ui/sonner";
 import { ConfirmHost } from "@/components/confirm-dialog";
 import { DEFAULT_THEME, THEME_INIT_SCRIPT } from "@/lib/theme";
@@ -13,8 +14,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "한 칸의 운 · 파티 & 스코어 미니게임",
-    template: "%s · 한 칸의 운",
+    default: "DFLUID ARCADE · 파티 & 스코어 미니게임",
+    template: "%s · DFLUID ARCADE",
   },
   description: "사다리게임, 동물 경주, 표적 터치 등 파티 & 스코어 미니게임과 오피스 호스트 당번표",
 };
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </p>
         </footer>
         <HolidaySync />
+        <SquadSync />
         <TeamSync />
         <ConfirmHost />
         <Toaster position="bottom-center" offset={{ bottom: 92 }} mobileOffset={{ bottom: 92 }} />

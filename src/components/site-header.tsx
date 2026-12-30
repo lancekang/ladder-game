@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ThemeMenu } from "@/components/theme-menu";
+import { BrandLogo } from "@/components/brand-logo";
 
 const ORDER: ContentCategory[] = ["party", "score", "tool"];
 
@@ -36,12 +37,17 @@ export function SiteHeader() {
   return (
     <header className={cn("border-b border-border bg-background/80", playing && "max-md:hidden")}>
       <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-3 md:px-7 md:py-4">
-        <Link href="/" prefetch={false} className="text-[22px] font-black tracking-tight">
-          🎲 한 칸의 운
+        <Link
+          href="/"
+          prefetch={false}
+          aria-label="DFLUID ARCADE"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-0.5 transition-transform hover:-translate-y-0.5 focus-visible:outline-offset-4"
+        >
+          <BrandLogo />
         </Link>
         <div className="contents sm:flex sm:max-w-full sm:items-center sm:gap-2">
           <nav className="order-last w-full min-w-0 py-1 sm:order-none sm:w-auto" aria-label="콘텐츠">
-            <ul className="grid grid-cols-[1fr_1.1fr_.86fr] gap-1 sm:flex sm:gap-2">
+            <ul className="grid grid-cols-3 gap-1 sm:flex sm:gap-2">
               {ORDER.map((cat) => {
                 const items = CONTENT.filter((c) => c.category === cat);
                 if (!items.length) return null;
@@ -65,7 +71,7 @@ export function SiteHeader() {
                   <li key={cat}>
                     <DropdownMenu>
                       <DropdownMenuTrigger className={tabClass(Boolean(current))}>
-                        <span className="sm:hidden">{CATEGORY_LABELS[cat].title}</span>
+                        <span className="sm:hidden">{cat === "tool" ? "도구" : CATEGORY_LABELS[cat].title}</span>
                         <span className="hidden sm:inline">
                           {current ? `${current.emoji} ${current.title}` : CATEGORY_LABELS[cat].title}
                         </span>

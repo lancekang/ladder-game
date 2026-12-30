@@ -1,12 +1,14 @@
 "use client";
 
+import { useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { askConfirm } from "@/components/confirm-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { useMasterRoster } from "@/lib/roster";
+import { shortSquadLabel, useSquads } from "@/lib/roster";
 import {
   DOW_KO,
   HOST_WINDOW,
@@ -31,10 +33,16 @@ const NONE = "__none__";
  * collapsible dock on game pages.
  */
 export default function HostScheduler({ embedded = false }: { embedded?: boolean }) {
-  const roster = useMasterRoster();
+  const squads = useSquads();
+  const [filterId, setFilterId] = useState<string>("all");
   const { year, month, days, holidays, settings, assign, away, customized, holidayStatus } = useHostState();
   // Feedback appears next to the user's attention (toast), not at the bottom of the card.
   const say = (text: string, error = false) => (error ? toast.error(text) : toast.success(text));
+
+  const effectiveFilter = filterId === "all" || squads.some((s) => s.id === filterId) ? filterId : "all";
+  const allRoster = squads.flatMap((s) => s.members.map((m) => m.name));
+  const visibleSquads = effectiveFilter === "all" ? squads : squads.filter((s) => s.id === effectiveFilter);
+  const roster = visibleSquads.flatMap((s) => s.members.map((m) => m.name));
 
   const filled = days.filter((d) => assign[d.key]).length;
   const awaySet = new Set(away);
@@ -115,12 +123,99 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
 
         <div>
           <div className="mb-3 rounded-2xl border-[1.5px] border-input bg-field p-3">
-            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-              <span className="text-[13px] font-extrabold">🙋 이번 달 빠지는 사람</span>
-              <span className="text-[11px] text-subtle">체크하면 날짜별 호스트 선택 목록에서 빠져요.</span>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-baseline gap-2">
+                <span className="text-[13px] font-extrabold">🙋 이번 달 빠지는 사람</span>
+                <span className="text-[11px] text-subtle">체크하면 날짜별 호스트 선택 목록에서 빠져요.</span>
+              </div>
+              {!embedded && (
+                <Link
+                  href="/squads/"
+                  prefetch={false}
+                  className="inline-flex min-h-8 items-center rounded-lg border border-control bg-card px-2.5 text-xs font-bold text-subtle hover:bg-muted hover:text-foreground"
+                >
+                  스쿼드 관리 →
+                </Link>
+              )}
             </div>
+
+            {squads.length > 1 && (
+              <div
+                role="group"
+                aria-label="호스트 스쿼드 필터"
+                className="mb-2.5 flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
+                <button
+                  type="button"
+                  aria-pressed={effectiveFilter === "all"}
+                  onClick={() => setFilterId("all")}
+                  className={cn(
+                    "min-h-8 shrink-0 rounded-lg border-[1.5px] px-2.5 text-xs font-extrabold whitespace-nowrap",
+                    effectiveFilter === "all"
+                      ? "border-ink bg-primary text-primary-foreground shadow-[0_2px_0_var(--color-ink-shadow)]"
+                      : "border-control bg-well text-foreground hover:bg-muted",
+                  )}
+                >
+                  전체 <span className="tabular-nums opacity-85">{allRoster.length}</span>
+                </button>
+                {squads.map((squad) => {
+                  const active = effectiveFilter === squad.id;
+                  return (
+                    <button
+                      key={squad.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setFilterId(squad.id)}
+                      className={cn(
+                        "min-h-8 shrink-0 rounded-lg border-[1.5px] px-2.5 text-xs font-extrabold whitespace-nowrap",
+                        active
+                          ? "border-ink bg-primary text-primary-foreground shadow-[0_2px_0_var(--color-ink-shadow)]"
+                          : "border-control bg-well text-foreground hover:bg-muted",
+                      )}
+                    >
+                      {shortSquadLabel(squad.name)}{" "}
+                      <span className={cn("tabular-nums", active ? "opacity-90" : "text-subtle")}>
+                        {squad.members.length}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             {roster.length === 0 ? (
-              <p className="text-xs text-subtle">명단이 비어 있어요. 게임 화면에서 참가자를 먼저 추가해 주세요.</p>
+              <p className="text-xs text-subtle">명단이 비어 있어요. 스쿼드 관리에서 멤버를 먼저 추가해 주세요.</p>
+            ) : effectiveFilter === "all" && squads.length > 1 ? (
+              <div className="space-y-2.5">
+                {visibleSquads.map((squad) => (
+                  <div key={squad.id} role="group" aria-label={`${squad.name} 멤버`}>
+                    <div className="mb-1 text-[11px] font-extrabold text-subtle">
+                      {squad.name} <span className="tabular-nums">({squad.members.length})</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {squad.members.map((m) => {
+                        const isAway = awaySet.has(m.name);
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            aria-pressed={isAway}
+                            onClick={() => setHostAway(m.name, !isAway)}
+                            className={cn(
+                              "min-h-9 rounded-lg border-[1.5px] px-3 text-xs font-bold",
+                              isAway
+                                ? "border-danger bg-danger-soft text-danger line-through"
+                                : "border-control bg-field text-foreground hover:bg-muted",
+                            )}
+                          >
+                            {m.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
             ) : (
               <div className="flex flex-wrap gap-1.5" role="group" aria-label="이번 달 빠지는 사람">
                 {roster.map((name) => {
@@ -135,7 +230,7 @@ export default function HostScheduler({ embedded = false }: { embedded?: boolean
                         "min-h-9 rounded-lg border-[1.5px] px-3 text-xs font-bold",
                         isAway
                           ? "border-danger bg-danger-soft text-danger line-through"
-                          : "border-control bg-field text-foreground hover:bg-primary-soft",
+                          : "border-control bg-field text-foreground hover:bg-muted",
                       )}
                     >
                       {name}

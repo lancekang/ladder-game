@@ -98,6 +98,14 @@ export const CONTENT: readonly ContentItem[] = [
     summary: "달마다 호스트 날짜와 빠지는 사람을 정하고, 날짜별 호스트를 직접 골라요.",
     category: "tool",
   },
+  {
+    slug: "squads",
+    href: "/squads",
+    emoji: "👥",
+    title: "스쿼드 · 멤버 관리",
+    summary: "플로우·코어·싱크 등 스쿼드별로 멤버를 묶고 추가·수정·이동·삭제해요.",
+    category: "tool",
+  },
 ];
 
 export const GAMES = CONTENT.filter((c) => c.category !== "tool");

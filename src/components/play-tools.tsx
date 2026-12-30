@@ -6,7 +6,17 @@ import { usePathname } from "next/navigation";
 import { Ellipsis, Volume2, VolumeX } from "lucide-react";
 import { ThemeMenu } from "./theme-menu";
 import { useStore } from "@/lib/local-store";
-import { useRoster, useMasterRoster, addRosterMember, deleteMember, setPresent } from "@/lib/roster";
+import {
+  useRoster,
+  useMasterRoster,
+  useSquadState,
+  getActiveSquadShortLabel,
+  getActiveSquadLabel,
+  addRosterMember,
+  deleteMember,
+  setPresent,
+} from "@/lib/roster";
+import { SquadSwitcher } from "./squad-switcher";
 import { copyText, cue, favorites, historyStore, sound } from "@/lib/play";
 import { GAMES } from "@/lib/content";
 import { toast } from "sonner";
@@ -33,16 +43,28 @@ export function SoundButton({ compact = false }: { compact?: boolean }) {
 }
 
 export function Attendance() {
+  const state = useSquadState();
   const all = useMasterRoster();
   const players = useRoster();
+  const shortLabel = getActiveSquadShortLabel(state);
+  const fullLabel = getActiveSquadLabel(state);
   const [editing, setEditing] = useState(false);
   return (
     <details className="play-details">
       <summary>
-        👥 참가자 {players.length}/{all.length}명
+        👥 {shortLabel} {players.length}/{all.length}명
       </summary>
-      <p>이름을 누르면 오늘만 제외해요. 공통 명단은 그대로 유지됩니다. (최소 2명)</p>
-      <div className="play-actions">
+      <div className="mt-2.5 space-y-2">
+        <SquadSwitcher
+          compact={false}
+          onSwitch={(_names, msg) => toast.success(msg)}
+          onError={(msg) => toast.error(msg)}
+        />
+        <p className="m-0! text-xs text-subtle">
+          <b>{fullLabel}</b> 멤버를 누르면 오늘만 제외해요. 스쿼드 명단은 그대로 유지됩니다. (최소 2명)
+        </p>
+      </div>
+      <div className="play-actions mt-2">
         {all.map((n) => (
           <button
             type="button"
@@ -76,15 +98,18 @@ export function Attendance() {
           required
           name="name"
           maxLength={20}
-          placeholder="공통 명단에 이름 추가"
+          placeholder={`${fullLabel}에 이름 추가`}
           aria-label="새 참가자"
         />
         <button type="submit">추가</button>
       </form>
       <div className="play-actions">
         <button type="button" aria-expanded={editing} onClick={() => setEditing(!editing)}>
-          공통 명단 편집
+          멤버 삭제
         </button>
+        <Link href="/squads/" prefetch={false}>
+          스쿼드 · 멤버 관리 →
+        </Link>
         {editing &&
           all.map((n) => (
             <button
@@ -94,7 +119,7 @@ export function Attendance() {
               onClick={async () => {
                 const ok = await askConfirm({
                   title: `${n} 님을 삭제할까요?`,
-                  description: "전체 공통 명단에서 제거되며 모든 게임 목록에 반영됩니다.",
+                  description: `'${fullLabel}' 명단에서 제거되며 모든 게임 목록에 반영됩니다.`,
                   confirmLabel: "삭제",
                   cancelLabel: "취소",
                 });

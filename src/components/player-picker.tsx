@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { AddPlayerForm, RemoveButton } from "@/components/roster-box";
+import { SquadSwitcher } from "@/components/squad-switcher";
 import { cn } from "@/lib/utils";
 import { MAX_PLAYERS, MIN_PLAYERS, mascotAt } from "@/lib/constants";
-import { removeRosterMember, rosterStore, useRoster } from "@/lib/roster";
+import { getActiveSquadLabel, removeRosterMember, rosterStore, useRoster, useSquadState } from "@/lib/roster";
 import { type ScoreGame, getActivePlayer, resolveActivePlayer, selectPlayer, useScores } from "@/lib/scores";
 
 /** The currently selected challenger (reactive). */
@@ -34,9 +35,11 @@ export function PlayerPicker({
   /** Called after a player is added or removed here. */
   onRosterChange?: () => void;
 }) {
+  const state = useSquadState();
   const roster = useRoster();
   const scores = useScores();
   const active = resolveActivePlayer(scores, roster);
+  const squadLabel = getActiveSquadLabel(state);
   const [adding, setAdding] = useState(false);
 
   const canRemove = roster.length > MIN_PLAYERS && !disabled;
@@ -55,9 +58,20 @@ export function PlayerPicker({
 
   return (
     <div className="mb-4 rounded-2xl border-[1.5px] border-well-line bg-well p-3">
+      <SquadSwitcher
+        disabled={disabled}
+        compact
+        className="mb-2.5"
+        onSwitch={(names, msg) => {
+          toast.success(msg);
+          if (names.length > 0 && !names.includes(active)) selectPlayer(names[0]);
+          onRosterChange?.();
+        }}
+        onError={(msg) => toast.error(msg)}
+      />
       <div className="flex items-center justify-between gap-2 text-xs text-subtle">
-        <span>현재 도전자</span>
-        <strong className="text-sm text-foreground">{active}</strong>
+        <span className="truncate">현재 도전자 · {squadLabel}</span>
+        <strong className="shrink-0 text-sm text-foreground">{active}</strong>
       </div>
       <div role="group" aria-label="플레이어 선택" className="mt-2.5 grid grid-cols-2 gap-2 md:grid-cols-1">
         {roster.map((name, idx) => {

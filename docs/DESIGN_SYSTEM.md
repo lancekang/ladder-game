@@ -1,6 +1,6 @@
-# 한 칸의 운 · 디자인 시스템 & 컨벤션
+# DFLUID ARCADE · 디자인 시스템 & 컨벤션
 
-이 문서는 **한 칸의 운**의 모든 게임·도구 화면이 공유하는 시각 언어, 역할 토큰, 컴포넌트 규칙, 접근성·모션 컨벤션을 정의합니다. 라이브 미리보기와 실시간 테마 전환 확인은 앱의 **`/design/`** 페이지에서 볼 수 있습니다.
+이 문서는 **DFLUID ARCADE**의 모든 게임·도구 화면이 공유하는 시각 언어, 역할 토큰, 컴포넌트 규칙, 접근성·모션 컨벤션을 정의합니다. 라이브 미리보기와 실시간 테마 전환 확인은 앱의 **`/design/`** 페이지에서 볼 수 있습니다.
 
 - **핵심 콘셉트:** *Glass Chrome + Deep Arcade Arena*
   - 바깥 셸·설정 패널·랭킹·하단 액션 바는 각 테마의 밝은/어두운 유리 표면(`--stage`, `--card`, `--well`)을 사용합니다.
@@ -107,6 +107,7 @@
 | `LiveBoard` | 여러 명이 순서대로 기록을 내는 게임의 실시간 순위판(`점` / `ms`). |
 | `Awards` `<dialog>` | `showModal()`로 열고 `closedby="any"` + 미지원 브라우저(Safari 등)용 `getBoundingClientRect()` backdrop 클릭 폴백 포함, 닫기 후 `focus({ preventScroll: true })`로 포커스 복귀. |
 | `ConfirmDialog` / `askConfirm` | 브라우저 기본 `window.confirm()` 대신 네이티브 모달 `<dialog>` 사용. `RootLayout`의 `<ConfirmHost />`가 전역 처리하며 `showModal()`, `closedby="any"` + `pointerdown`/`pointerup` 폴백, `overscroll-behavior: contain`, `returnValue` 초기화, 위험 확인 시 취소 버튼 `autoFocus`, 아이콘 없는 상단 텍스트 중앙 정렬, 하단 1:1 수평 정렬 solid 버튼(`secondary` · `primary`/`destructive`) 적용. |
+| `SquadSwitcher` · `/squads/` | 플로우·코어·싱크 등 스쿼드 단위 전환(`aria-pressed` + `Check` 비색상 표시, 280px 사이드바에서는 관리 링크를 상단 행으로 분리해 전폭 확보) 및 전용 관리 페이지에서 스쿼드·멤버 CRUD/이동/섞어 뽑기 지원. 멤버 아바타는 `color-mix(in srgb, <palette> 64%, var(--arena-well))` + `--arena-ink`로 6개 테마 WCAG AA 대비를 유지하고, 폼 모달은 `ConfirmDialog`와 동일한 네이티브 `<dialog>` 프레임(`ModalFrame`), 5개 이하 스쿼드는 원탭 라디오 칩(6개 이상 `<select>`), `44×44px` 닫기 버튼을 적용. |
 | `<Link prefetch={false}>` | Next 16 정적 export(`output: "export"`, `trailingSlash: true`)에서 RSC 프리페치 404와 aborted `HEAD` 요청을 방지하기 위해 모든 내부 링크에 `prefetch={false}` 지정. |
 | 게임별 아케이드 연출 | `bomb` `TileArt` 인라인 SVG(`useId()`), `timing` 크로노미터 눈금 게이지(`rAF` `scaleX` + `EyeOff` 블라인드 + 결과 핀), `target` 크로스헤어·코너 브래킷·`.boss` 배지, `cup` 최종 시상대(`--arena*`). |
 

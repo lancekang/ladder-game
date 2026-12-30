@@ -16,6 +16,66 @@ export const ANIMAL_NAMES = ["곰", "토끼", "개구리", "고양이", "고래"
 
 // Full names, as the office host schedule expects them.
 export const DEFAULT_PLAYERS = ["강영준", "이선우", "최승철", "현세인", "이나린"] as const;
+export const DEFAULT_ROLE = "프론트엔드개발";
+
+export interface SquadMember {
+  id: string;
+  name: string;
+  role?: string;
+  isLead?: boolean;
+}
+
+export interface Squad {
+  id: string;
+  name: string;
+  description?: string;
+  members: SquadMember[];
+}
+
+export const DEFAULT_SQUADS: readonly Squad[] = [
+  {
+    id: "flow",
+    name: "플로우 스쿼드",
+    description: "",
+    members: [
+      { id: "m-강영준", name: "강영준", role: DEFAULT_ROLE, isLead: true },
+      { id: "m-이나린", name: "이나린", role: DEFAULT_ROLE },
+      { id: "m-이선우", name: "이선우", role: DEFAULT_ROLE },
+      { id: "m-최승철", name: "최승철", role: DEFAULT_ROLE },
+      { id: "m-현세인", name: "현세인", role: DEFAULT_ROLE },
+    ],
+  },
+  {
+    id: "core",
+    name: "코어 스쿼드",
+    description: "",
+    members: [
+      { id: "m-진창언", name: "진창언", role: DEFAULT_ROLE, isLead: true },
+      { id: "m-강교진", name: "강교진", role: DEFAULT_ROLE },
+      { id: "m-김민송", name: "김민송", role: DEFAULT_ROLE },
+      { id: "m-이도형", name: "이도형", role: DEFAULT_ROLE },
+      { id: "m-이채영", name: "이채영", role: DEFAULT_ROLE },
+    ],
+  },
+  {
+    id: "sync",
+    name: "싱크 스쿼드",
+    description: "",
+    members: [
+      { id: "m-이자용", name: "이자용", role: DEFAULT_ROLE, isLead: true },
+      { id: "m-김하영", name: "김하영", role: DEFAULT_ROLE },
+      { id: "m-이설희", name: "이설희", role: DEFAULT_ROLE },
+      { id: "m-이준모", name: "이준모", role: DEFAULT_ROLE },
+      { id: "m-이희정", name: "이희정", role: DEFAULT_ROLE },
+    ],
+  },
+];
+
+export const DEFAULT_SQUAD_ID = "flow";
+export const MAX_SQUAD_NAME_LENGTH = 24;
+export const MAX_SQUAD_DESC_LENGTH = 60;
+export const MAX_ROLE_LENGTH = 24;
+export const MAX_SQUAD_MEMBERS = 20;
 
 /**
  * Earlier versions used given names only. Stored rosters, scores and host
@@ -39,6 +99,7 @@ export const MAX_NAME_LENGTH = 20;
  */
 export const STORAGE_KEYS = {
   roster: "lucky-playground-roster-v1",
+  squads: "lucky-playground-squads-v1",
   scores: "lucky-playground-scores-v1",
   hostMap: "lucky-playground-host-v1",
   holidays: "lucky-playground-holidays-v1",
