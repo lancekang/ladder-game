@@ -1,15 +1,15 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { HostDock, RankingDock } from "@/components/games/loaders";
+import { RankingDock } from "@/components/games/loaders";
 import { contentBySlug } from "@/lib/content";
 import type { ScoreGame } from "@/lib/scores";
 
-/** Title row, collapsible host schedule, and (for score games) collapsible official ranking dock. */
+/** Title row and (for score games) collapsible official ranking dock. */
 export function PageIntro({ slug }: { slug: string }) {
   const item = contentBySlug(slug);
   return (
     <>
-      <div className="mb-2 flex min-h-11 min-w-0 items-center gap-2 pr-[142px] md:mb-3 md:pr-[440px]">
+      <div className="mb-2 flex min-h-11 min-w-0 items-center gap-2 pr-[142px] md:mb-3 md:pr-[390px] lg:pr-[450px]">
         <Link
           href="/"
           prefetch={false}
@@ -25,7 +25,6 @@ export function PageIntro({ slug }: { slug: string }) {
           <p className="hidden truncate text-sm text-subtle lg:block">{item.summary}</p>
         </div>
       </div>
-      <HostDock />
       {item.ranked && <RankingDock game={slug as ScoreGame} />}
     </>
   );

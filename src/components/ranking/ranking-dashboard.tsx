@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ScrollStrip } from "@/components/ui/scroll-strip";
 import { openAuthDialog, useAuth } from "@/lib/auth";
 import {
   type PlayerRankingRow,
@@ -53,6 +54,35 @@ export default function RankingDashboard() {
   const [squadFilter, setSquadFilter] = useState<string>("all");
   const [selectedGame, setSelectedGame] = useState<ScoreGame>("target");
   const [gameMetric, setGameMetric] = useState<"best" | "total">("best");
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const selectTabAt = (idx: number) => {
+    const item = MAIN_TABS[idx];
+    if (!item) return;
+    setTab(item.id);
+    const el = tabRefs.current[idx];
+    if (el) {
+      el.focus();
+      el.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  };
+
+  const handleTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
+    const last = MAIN_TABS.length - 1;
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      selectTabAt(idx === last ? 0 : idx + 1);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      selectTabAt(idx === 0 ? last : idx - 1);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      selectTabAt(0);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      selectTabAt(last);
+    }
+  };
 
   const snap = useRankingSnapshot(period);
   const pendingCount = useMyPendingScoreCount();
@@ -166,7 +196,7 @@ export default function RankingDashboard() {
                   aria-pressed={period === p.id}
                   onClick={() => setPeriod(p.id)}
                   className={cn(
-                    "min-h-9 rounded-md px-2.5 text-xs font-extrabold",
+                    "min-h-10 rounded-md px-2.5 text-xs font-extrabold",
                     period === p.id ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-primary-soft",
                   )}
                 >
@@ -253,24 +283,30 @@ export default function RankingDashboard() {
       </div>
 
       {/* Main Horizontal Scrollable Tabs */}
-      <div
+      <ScrollStrip
         role="tablist"
-        aria-label="랭킹 카테고리"
-        className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        ariaLabel="랭킹 카테고리"
+        scrollerClassName="gap-1.5 pb-0.5"
       >
-        {MAIN_TABS.map((t) => {
+        {MAIN_TABS.map((t, idx) => {
           const selected = tab === t.id;
           return (
             <button
               key={t.id}
+              ref={(el) => {
+                tabRefs.current[idx] = el;
+              }}
               type="button"
               role="tab"
               id={`rank-tab-${t.id}`}
+              aria-controls={`rank-panel-${t.id}`}
               aria-selected={selected}
+              tabIndex={selected ? 0 : -1}
               onClick={(e) => {
                 setTab(t.id);
                 e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
               }}
+              onKeyDown={(e) => handleTabKeyDown(e, idx)}
               className={cn(
                 "relative inline-flex min-h-11 flex-none items-center gap-1.5 rounded-lg border-2 px-4 py-2 text-xs font-black whitespace-nowrap sm:flex-1 sm:justify-center sm:text-sm",
                 selected
@@ -283,7 +319,7 @@ export default function RankingDashboard() {
             </button>
           );
         })}
-      </div>
+      </ScrollStrip>
 
       {snap.status === "error" && (
         <p role="alert" className="rounded-2xl border border-danger-line bg-danger-soft p-4 text-sm font-bold text-danger">
@@ -293,17 +329,17 @@ export default function RankingDashboard() {
 
       {/* Squad Scope Filter for Overall / Games tabs */}
       {(tab === "overall" || tab === "games") && squads.length > 1 && (
-        <div
+        <ScrollStrip
           role="group"
-          aria-label="스쿼드 범위 필터"
-          className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          ariaLabel="스쿼드 범위 필터"
+          scrollerClassName="gap-1.5 pb-0.5"
         >
           <button
             type="button"
             aria-pressed={effectiveSquadFilter === "all"}
             onClick={() => setSquadFilter("all")}
             className={cn(
-              "min-h-9 shrink-0 rounded-lg border-[1.5px] px-3 text-xs font-extrabold whitespace-nowrap",
+              "min-h-10 shrink-0 rounded-lg border-[1.5px] px-3 text-xs font-extrabold whitespace-nowrap",
               effectiveSquadFilter === "all"
                 ? "border-ink bg-secondary text-secondary-foreground"
                 : "border-control bg-card text-subtle hover:text-foreground",
@@ -320,7 +356,7 @@ export default function RankingDashboard() {
                 aria-pressed={active}
                 onClick={() => setSquadFilter(sq.id)}
                 className={cn(
-                  "min-h-9 shrink-0 rounded-lg border-[1.5px] px-3 text-xs font-extrabold whitespace-nowrap",
+                  "min-h-10 shrink-0 rounded-lg border-[1.5px] px-3 text-xs font-extrabold whitespace-nowrap",
                   active
                     ? "border-ink bg-secondary text-secondary-foreground"
                     : "border-control bg-card text-subtle hover:text-foreground",
@@ -330,12 +366,12 @@ export default function RankingDashboard() {
               </button>
             );
           })}
-        </div>
+        </ScrollStrip>
       )}
 
       {/* TAB 1: OVERALL GP RANKING */}
       {tab === "overall" && (
-        <div role="tabpanel" aria-labelledby="rank-tab-overall" className="space-y-4">
+        <div role="tabpanel" id="rank-panel-overall" aria-labelledby="rank-tab-overall" className="space-y-4">
           {filteredOverall.length >= 1 && (
             <OverallPodium topPlayers={filteredOverall.slice(0, 3)} />
           )}
@@ -431,7 +467,7 @@ export default function RankingDashboard() {
 
       {/* TAB 2: PER-GAME DETAILED RANKING */}
       {tab === "games" && (
-        <div role="tabpanel" aria-labelledby="rank-tab-games" className="ink-box space-y-4 rounded-2xl bg-card p-4 md:p-5">
+        <div role="tabpanel" id="rank-panel-games" aria-labelledby="rank-tab-games" className="ink-box space-y-4 rounded-2xl bg-card p-4 md:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div role="group" aria-label="종목 선택" className="flex flex-wrap gap-1.5">
               {(["target", "timing", "dice"] as const).map((g) => (
@@ -466,7 +502,7 @@ export default function RankingDashboard() {
                     aria-pressed={gameMetric === m.id}
                     onClick={() => setGameMetric(m.id)}
                     className={cn(
-                      "min-h-9 rounded-md px-3 text-xs font-bold",
+                      "min-h-10 rounded-md px-3 text-xs font-bold",
                       gameMetric === m.id ? "bg-secondary font-black text-secondary-foreground" : "text-subtle hover:text-foreground",
                     )}
                   >
@@ -543,7 +579,7 @@ export default function RankingDashboard() {
 
       {/* TAB 3: SQUAD BATTLE */}
       {tab === "squads" && (
-        <div role="tabpanel" aria-labelledby="rank-tab-squads" className="space-y-4">
+        <div role="tabpanel" id="rank-panel-squads" aria-labelledby="rank-tab-squads" className="space-y-4">
           <div className="grid gap-4 md:grid-cols-3">
             {squadStandings.map((sq) => {
               const pct = sq.memberCount > 0 ? Math.round((sq.activeMembers / sq.memberCount) * 100) : 0;
@@ -656,7 +692,7 @@ export default function RankingDashboard() {
 
       {/* TAB 4: MY STATS */}
       {tab === "me" && (
-        <div role="tabpanel" aria-labelledby="rank-tab-me" className="space-y-4">
+        <div role="tabpanel" id="rank-panel-me" aria-labelledby="rank-tab-me" className="space-y-4">
           <div className="grid gap-3 md:grid-cols-3">
             {(["target", "timing", "dice"] as const).map((g) => {
               const info = GAME_META[g];

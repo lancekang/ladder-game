@@ -291,7 +291,7 @@ export default function DiceGame() {
           main={{ label: rollLabel, disabled: rolling, onClick: roll }}
           right={match || isOfficial ? undefined : { label: "다음 차례", disabled: playerLocked, onClick: nextPlayer }}
         />
-        {!match && status.text && <StatusLine text={status.text} error={status.error} />}
+        {!match && <StatusLine text={status.text || "두 번 굴린 합계가 공식/로컬 순위에 기록돼요."} error={status.error} />}
       </Stage>
       {!match && <RankingBoard
           game="dice"

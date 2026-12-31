@@ -62,18 +62,14 @@ export const MAX_PLAYERS = 10;
 export const MAX_NAME_LENGTH = 20;
 
 /**
- * localStorage keys. Guest rosters, local practice scores, and host schedules
- * stay in browser storage; official squads and personal rankings live on Supabase.
+ * localStorage keys. Guest rosters and local practice scores stay in browser
+ * storage; official squads, personal rankings, and the All-Star Deck Arena live on Supabase.
  */
 export const STORAGE_KEYS = {
   roster: "lucky-playground-roster-v1",
   squads: "lucky-playground-guest-squads-v2",
   squadSelection: "lucky-playground-squad-selection-v1",
   scores: "lucky-playground-scores-v1",
-  hostMap: "lucky-playground-host-v1",
-  holidays: "lucky-playground-holidays-v1",
-  hostSettings: "lucky-playground-host-settings-v1",
-  hostPlan: "lucky-playground-host-plan-v1",
   personalOutbox: "lucky-playground-personal-outbox-v1",
   scorePlayMode: "lucky-playground-score-mode-v1",
   rankingDock: "lucky-playground-ranking-dock-v1",

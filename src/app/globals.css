@@ -61,16 +61,20 @@
   --color-hot: var(--hot);
   --color-hot-foreground: var(--hot-foreground);
   --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
   --color-danger-soft: var(--danger-soft);
   --color-danger-line: var(--danger-line);
   --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --color-success-soft: var(--success-soft);
   --color-success-line: var(--success-line);
   --color-warn: var(--warn);
+  --color-warn-foreground: var(--warn-foreground);
   --color-warn-soft: var(--warn-soft);
   --color-warn-line: var(--warn-line);
   --color-warn-ink: var(--warn-ink);
   --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
   --color-control: var(--control);
   --color-squad-sync: var(--squad-sync);
   --color-squad-sync-soft: var(--squad-sync-soft);
@@ -127,17 +131,21 @@
   --hot-foreground: #302b38;
   --destructive: #b73c31;
   --danger: #a93229;
+  --danger-foreground: #ffffff;
   --danger-soft: #ffebe7;
   --danger-line: #e6b7af;
   --success: #2c663d;
+  --success-foreground: #ffffff;
   --success-soft: #e7f6ea;
   --success-line: #3a7d4e;
   --warn: #ffe066;
+  --warn-foreground: #3d2404;
   --warn-soft: #fff7dc;
   --warn-line: #e5ce7b;
   --warn-ink: #8a5300;
   --info: #3f63b0;
-  --ring: #cf8a30;
+  --info-foreground: #ffffff;
+  --ring: #a66208;
   --dot: #d6d0ed;
   --control: #8578a0;
   --arena: #1c1738;
@@ -182,7 +190,7 @@
   --ink: #1e3a47;
   --ink-shadow: #1e3a47;
   --muted-foreground: #48626d;
-  --primary: #1d7594;
+  --primary: #166a87;
   --primary-foreground: #ffffff;
   --muted: #e5f3f8;
   --secondary: #cbe7f1;
@@ -196,17 +204,21 @@
   --hot-foreground: #2b0b16;
   --destructive: #b02a20;
   --danger: #b02a20;
+  --danger-foreground: #ffffff;
   --danger-soft: #ffe9e6;
   --danger-line: #f0b3ab;
   --success: #1d6b43;
+  --success-foreground: #ffffff;
   --success-soft: #e0f4e8;
   --success-line: #3a8a5e;
   --warn: #ffd54a;
+  --warn-foreground: #3a2304;
   --warn-soft: #fff6d6;
   --warn-line: #e3c35a;
   --warn-ink: #7a5200;
   --info: #2d5fb0;
-  --ring: #e57a1f;
+  --info-foreground: #ffffff;
+  --ring: #b8560a;
   --dot: #c7dfe0;
   --control: #5b8792;
   --arena: #0c2b38;
@@ -252,16 +264,20 @@
   --hot-foreground: #2a110b;
   --destructive: #ff8f80;
   --danger: #ff9486;
+  --danger-foreground: #260d0b;
   --danger-soft: #3b2325;
   --danger-line: #7d3d38;
   --success: #86dba2;
+  --success-foreground: #092414;
   --success-soft: #1d3226;
   --success-line: #4a8a62;
   --warn: #f2c94c;
+  --warn-foreground: #2b1d04;
   --warn-soft: #36301f;
   --warn-line: #75632f;
   --warn-ink: #f2c94c;
   --info: #93b7ff;
+  --info-foreground: #0a1833;
   --ring: #f0b35a;
   --dot: #2a2633;
   --control: #8b7fa8;
@@ -556,16 +572,20 @@ header nav {padding-inline:2px}
   --hot-foreground:#221300;
   --destructive:#ff8296;
   --danger:#ff8fa1;
+  --danger-foreground:#2a0710;
   --danger-soft:#38111f;
   --danger-line:#8a3350;
   --success:#6cf0b0;
+  --success-foreground:#042114;
   --success-soft:#0c2e28;
   --success-line:#2f8a6c;
   --warn:#ffd84d;
+  --warn-foreground:#2b1d04;
   --warn-soft:#2e2810;
   --warn-line:#7d6a26;
   --warn-ink:#ffd84d;
   --info:#8fc0ff;
+  --info-foreground:#061830;
   --ring:#ffd84d;
   --dot:#152040;
   --arena:#091224;
@@ -583,7 +603,7 @@ header nav {padding-inline:2px}
   color-scheme:light;
   --background:#fcf4f7;
   --foreground:#2b1d2e;
-  --primary:#c93870;
+  --primary:#b3295e;
   --primary-foreground:#fff9fb;
   --accent:#7c3aed;
   --accent-foreground:#ffffff;
@@ -614,16 +634,20 @@ header nav {padding-inline:2px}
   --hot-foreground:#33120a;
   --destructive:#b3261e;
   --danger:#a8261f;
+  --danger-foreground:#ffffff;
   --danger-soft:#ffe7e4;
   --danger-line:#e8b0a9;
   --success:#256342;
+  --success-foreground:#ffffff;
   --success-soft:#e4f5ea;
   --success-line:#3a7d55;
   --warn:#ffdc6b;
+  --warn-foreground:#3d2404;
   --warn-soft:#fff5da;
   --warn-line:#e2c777;
   --warn-ink:#7f4e00;
   --info:#4460b0;
+  --info-foreground:#ffffff;
   --ring:#c2701c;
   --dot:#efd6e1;
   --arena:#2c162b;
@@ -672,16 +696,20 @@ header nav {padding-inline:2px}
   --hot-foreground:#2a1009;
   --destructive:#ff8f86;
   --danger:#ff998f;
+  --danger-foreground:#260d0b;
   --danger-soft:#351a22;
   --danger-line:#804048;
   --success:#7fdcab;
+  --success-foreground:#072216;
   --success-soft:#10302a;
   --success-line:#3f8a6a;
   --warn:#f5c95a;
+  --warn-foreground:#2b1d04;
   --warn-soft:#2e2712;
   --warn-line:#776228;
   --warn-ink:#f5c95a;
   --info:#93bdff;
+  --info-foreground:#071933;
   --ring:#f5b942;
   --dot:#14213f;
   --arena:#0a1428;
@@ -856,7 +884,7 @@ main:has(.game-page, .cup-page) { padding-top: 12px; }
   margin: 0;
   width: min(320px, calc(100vw - 24px));
 }
-.focus-play .host-dock, .focus-play .ranking-dock { display: none; }
+.focus-play .ranking-dock { display: none; }
 #extra-tools .play-actions > * { flex: 1 1 44%; text-align: center; }
 html:has(.action-bar) { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
 @media (max-width: 639px) {
@@ -865,7 +893,7 @@ html:has(.action-bar) { scroll-padding-bottom: calc(80px + env(safe-area-inset-b
   .game-page .play-grid { gap: 10px; }
   .game-tools { gap: 2px; }
   .game-tools button { background: transparent; border-color: transparent; }
-  .game-page .host-dock, .game-page .ranking-dock { box-shadow: none; }
+  .game-page .ranking-dock { box-shadow: none; }
 }
 
 .action-bar {
@@ -977,7 +1005,8 @@ body:has(.action-bar) {
   .game-list > li > a .game-description { display: none; }
 }
 
+.home-options { align-items: start; }
+.home-options:has(details[open]) { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 639px) {
-  .home-options:has(details[open]) { grid-template-columns: minmax(0,1fr); }
   .home-options .play-details summary { padding-inline: 7px; font-size: 12px; }
 }

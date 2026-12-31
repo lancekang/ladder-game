@@ -12,8 +12,7 @@ import { cn } from "@/lib/utils";
 import { colorAt, mascotAt } from "@/lib/constants";
 import { celebrate, flashScreen, shockwave } from "@/lib/celebrate";
 import { prefersReducedMotion, randomInt, shuffled } from "@/lib/random";
-import { rosterStore, squadStore, useRoster, useRosterChangedElsewhere } from "@/lib/roster";
-import { type HostDay, currentHostAway, currentHostDays, matchHostSquadKey } from "@/lib/host";
+import { rosterStore, useRoster, useRosterChangedElsewhere } from "@/lib/roster";
 
 /* ---------------- pure ladder logic ---------------- */
 
@@ -55,18 +54,24 @@ function trace(start: number, rows: Rungs): { end: number; points: Point[] } {
   return { end: c, points };
 }
 
-type PrizeMode = "winner" | "host" | "custom";
+type PrizeMode = "winner" | "coffee" | "order" | "custom";
 const PRIZE_MODES: { mode: PrizeMode; label: string }[] = [
   { mode: "winner", label: "🎯 꽝 · 당첨 1명" },
-  { mode: "host", label: "📅 이달 호스트 날짜" },
+  { mode: "coffee", label: "☕ 커피 · 간식 쏘기" },
+  { mode: "order", label: "🎤 발표 · 진행 순서" },
   { mode: "custom", label: "✏️ 직접 입력" },
 ];
 
-function generatedPrizes(mode: Exclude<PrizeMode, "custom">, n: number, days: HostDay[]): string[] {
+const COFFEE_HIT = "☕ 내가 쏜다!";
+
+function isHitPrize(mode: PrizeMode, prize: string): boolean {
+  return (mode === "winner" && prize === "당첨") || (mode === "coffee" && prize === COFFEE_HIT);
+}
+
+function generatedPrizes(mode: Exclude<PrizeMode, "custom">, n: number): string[] {
   if (mode === "winner") return Array.from({ length: n }, (_, i) => (i === n - 1 ? "당첨" : "꽝"));
-  const tickets: string[][] = Array.from({ length: n }, () => []);
-  days.forEach((d, i) => tickets[i % n].push(d.label));
-  return tickets.map((list) => (list.length ? list.join(" · ") + " 호스트" : "면제 🎉"));
+  if (mode === "coffee") return Array.from({ length: n }, (_, i) => (i === n - 1 ? COFFEE_HIT : "잘 마실게요 🙌"));
+  return Array.from({ length: n }, (_, i) => `${i + 1}번 순서`);
 }
 
 const parseLines = (text: string) =>
@@ -87,17 +92,8 @@ interface Reveal {
 type Built = { ok: true; ladder: Ladder } | { ok: false; msg: string };
 
 function buildLadder(roster: string[], mode: PrizeMode, customText: string): Built {
-  const sqState = squadStore.get();
-  const activeSquad = sqState.squads.find((s) => s.id === sqState.activeSquadId);
-  const activeSquadKey = activeSquad ? matchHostSquadKey(activeSquad) : null;
-  const days = currentHostDays(activeSquadKey);
-  const away = currentHostAway();
-  // Host-date ladders leave out whoever is away this month.
-  const names = mode === "host" ? roster.filter((n) => !away.includes(n)) : roster;
-  if (mode === "host" && names.length < 2) {
-    return { ok: false, msg: `이번 달 빠지는 사람을 빼면 ${names.length}명이에요. 2명 이상이어야 사다리를 만들 수 있어요.` };
-  }
-  const prizes = mode === "custom" ? parseLines(customText) : generatedPrizes(mode, names.length, days);
+  const names = roster;
+  const prizes = mode === "custom" ? parseLines(customText) : generatedPrizes(mode, names.length);
   if (names.length < 2 || names.length > 10) {
     return { ok: false, msg: `사다리는 2~10명이 탈 수 있어요. 지금 ${names.length}명이에요.` };
   }
@@ -217,7 +213,8 @@ export default function LadderGame() {
     if (!mountedRef.current) return;
     setReveals((r) => [...r, { i, end: route.end }]);
     const prize = ladder.prizes[route.end];
-    const won = mode === "winner" && prize === "당첨";
+    const spotlight = mode === "winner" || mode === "coffee";
+    const won = isHitPrize(mode, prize);
     say(`${won ? "🎉 " : ""}${ladder.names[i]} → ${prize}`);
     const outcome = outcomeRefs.current[route.end];
     const allDone = revealedRef.current.size === ladder.names.length;
@@ -228,13 +225,13 @@ export default function LadderGame() {
         easing: "ease-out",
       });
       if (won) shockwave(outcome, "#fbbf24", 120);
-      if (allDone && mode !== "winner") {
+      if (allDone && !spotlight) {
         flashScreen("gold");
         celebrate(outcome, "fireworks");
       } else if (won && !allDone) {
         celebrate(outcome, "confetti");
       }
-      if ((group && !fast && !allDone) || (allDone && mode === "winner")) {
+      if ((group && !fast && !allDone) || (allDone && spotlight)) {
         await flip.finished.catch(() => undefined);
         if (!mountedRef.current) return;
       }
@@ -279,7 +276,7 @@ export default function LadderGame() {
         <Panel
           step="01 / 준비하기"
           title="오늘의 플레이어"
-          summary={`참가자 ${mode === "host" ? ladder?.names.length ?? rosterCount : rosterCount}명 · ${PRIZE_MODES.find((p) => p.mode === mode)?.label.slice(2)}`}
+          summary={`참가자 ${rosterCount}명 · ${PRIZE_MODES.find((p) => p.mode === mode)?.label.slice(2).trim()}`}
           resetDisabled={busy}
           onReset={() => {
             setMode("winner");
@@ -435,7 +432,7 @@ export default function LadderGame() {
                       }}
                       className={cn(
                         opened && owner === active && "ring-2 ring-(--player) ring-offset-2 ring-offset-well",
-                        opened && mode === "winner" && prize === "당첨" && "ring-2 ring-(--warn-line)",
+                        opened && isHitPrize(mode, prize) && "ring-2 ring-(--warn-line)",
                         "mx-0.5 flex min-h-[57px] min-w-0 items-center justify-center rounded-lg px-0.5 py-2.5 md:mx-1 md:px-1 break-words whitespace-pre-wrap",
                         opened
                           ? "border-2 border-(--player) bg-field text-[13px] font-bold text-foreground shadow-[0_3px_0_var(--player)]"
@@ -464,9 +461,10 @@ export default function LadderGame() {
         />
         <StatusLine text={status.text} error={status.error} />
 
-        {ladder && allRevealed && mode === "winner" ? (
+        {ladder && allRevealed && (mode === "winner" || mode === "coffee") ? (
           <Awards
             ladder={ladder}
+            mode={mode}
             results={reveals}
             summary={summaryText}
             onInspect={result => {
@@ -481,13 +479,14 @@ export default function LadderGame() {
         ) : ladder && !dirty && reveals.length > 0 && (
           <section className="mt-5">
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
-              <h3 className="font-bold">{mode === "host" ? "호스트 일정" : "참가자별 결과"}</h3>
+              <h3 className="font-bold">{mode === "order" ? "발표 · 진행 순서" : "참가자별 결과"}</h3>
               <span className="text-xs text-muted-foreground">이름을 눌러 경로 보기</span>
             </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" aria-live="polite">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
               {reveals.map((r) => {
                 const prize = ladder.prizes[r.end];
-                const won = mode === "winner" && prize === "당첨";
+                const spotlight = mode === "winner" || mode === "coffee";
+                const won = isHitPrize(mode, prize);
                 return (
                   <button
                     type="button"
@@ -505,8 +504,8 @@ export default function LadderGame() {
                     <span className="min-w-0 flex-1 font-bold [overflow-wrap:anywhere]">{ladder.names[r.i]}</span>
                     <strong className={cn(
                       "max-w-full [overflow-wrap:anywhere]",
-                      mode === "winner" && "rounded-full px-3 py-1 text-[13px]",
-                      mode === "winner" && !won && "bg-muted text-muted-foreground",
+                      spotlight && "rounded-full px-3 py-1 text-[13px]",
+                      spotlight && !won && "bg-muted text-muted-foreground",
                       won && "bg-warn-soft text-warn-ink ring-1 ring-warn-line",
                     )}>
                       {won && "🏆 "}{prize}
@@ -523,8 +522,9 @@ export default function LadderGame() {
   );
 }
 
-function Awards({ ladder, results, summary, onInspect, onReplay }: {
+function Awards({ ladder, mode, results, summary, onInspect, onReplay }: {
   ladder: Ladder;
+  mode: "winner" | "coffee";
   results: Reveal[];
   summary: string;
   onInspect: (result: Reveal) => void;
@@ -532,8 +532,9 @@ function Awards({ ladder, results, summary, onInspect, onReplay }: {
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
-  const winner = results.find(r => ladder.prizes[r.end] === "당첨")!;
+  const winner = results.find(r => isHitPrize(mode, ladder.prizes[r.end]))!;
   const others = results.filter(r => r !== winner);
+  const badgeText = mode === "coffee" ? "오늘 커피 · 간식 쏘는 분" : "오늘의 당첨자";
 
   useEffect(() => {
     const modal = dialog.current!;
@@ -560,7 +561,7 @@ function Awards({ ladder, results, summary, onInspect, onReplay }: {
           {mascotAt(winner.i)}
         </span>
         <span className={styles.caption}>
-          <span className={styles.label}><Trophy size={14}/> 오늘의 당첨자</span>
+          <span className={styles.label}><Trophy size={14}/> {badgeText}</span>
           <strong className={styles.name}>
             {ladder.names[winner.i]}
           </strong>
@@ -592,7 +593,7 @@ function Awards({ ladder, results, summary, onInspect, onReplay }: {
       </div>
       <dialog ref={dialog} className={cn(styles.frame, styles.modal)}
         {...({ closedby: "any" } as Record<string, string>)}
-        aria-label={`시상식 · 오늘의 당첨자 ${ladder.names[winner.i]}`}
+        aria-label={`시상식 · ${badgeText} ${ladder.names[winner.i]}`}
         onClick={event => {
           const modal = dialog.current;
           if (!modal || "closedBy" in HTMLDialogElement.prototype || event.target !== modal) return;

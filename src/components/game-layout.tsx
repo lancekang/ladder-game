@@ -59,7 +59,7 @@ export function Panel({
   const [open, setOpen] = useState(defaultOpen);
   const contentId = useId();
   const reset = onReset && (
-    <Button variant="outline" className="h-9 bg-field px-2.5 text-xs font-bold" disabled={resetDisabled} onClick={onReset}>
+    <Button variant="outline" className="min-h-10 bg-field px-2.5 text-xs font-bold" disabled={resetDisabled} onClick={onReset}>
       ↺ 옵션 초기화
     </Button>
   );

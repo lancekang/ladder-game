@@ -85,6 +85,7 @@ export function ConfirmDialog({
     const dialog = dialogRef.current;
     if (!dialog || !open) return;
 
+    const prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     resolvedRef.current = false;
     dialog.returnValue = "";
     if (!dialog.open) dialog.showModal();
@@ -94,6 +95,7 @@ export function ConfirmDialog({
       resolvedRef.current = true;
       dialog.returnValue = "";
       onResolveRef.current(accepted);
+      if (prevFocus?.isConnected) prevFocus.focus({ preventScroll: true });
     };
 
     const handleClose = () => {
@@ -153,9 +155,9 @@ export function ConfirmDialog({
         </button>
 
         <div className="space-y-2 text-center">
-          <h1 id={titleId} className="text-lg leading-snug font-black break-words">
+          <h2 id={titleId} className="text-lg leading-snug font-black break-words">
             {title}
-          </h1>
+          </h2>
           {description && (
             <p id={descId} className="text-sm leading-relaxed text-subtle">
               {description}

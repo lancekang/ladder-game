@@ -28,7 +28,7 @@ const GAME_TITLE: Record<ScoreGame, string> = {
 const MEDALS = ["🥇", "🥈", "🥉"];
 
 /**
- * Collapsible official ranking panel placed directly below `HostDock` on score game pages.
+ * Collapsible official ranking panel placed at the top of score game pages.
  * Keeps the PC game board wide while giving instant access to official standings & squad battles.
  */
 export default function RankingDock({ game }: { game: ScoreGame }) {
@@ -68,7 +68,7 @@ export default function RankingDock({ game }: { game: ScoreGame }) {
         <button
           type="button"
           onClick={() => openAuthDialog(`${GAME_TITLE[game]} 공식 랭킹에 도전하려면 사내 메일로 로그인해 주세요.`)}
-          className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border-[1.5px] border-ink bg-primary px-3 py-1 text-xs font-extrabold text-primary-foreground shadow-[0_2px_0_var(--color-ink-shadow)]"
+          className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg border-[1.5px] border-ink bg-primary px-3 py-1 text-xs font-extrabold text-primary-foreground shadow-[0_2px_0_var(--color-ink-shadow)]"
         >
           <LogIn className="size-3.5" aria-hidden />
           사내 로그인
@@ -137,7 +137,7 @@ export default function RankingDock({ game }: { game: ScoreGame }) {
           prefetch={false}
           aria-label="전체 공식 랭킹 페이지로 이동"
           title="전체 공식 랭킹 시스템 보기"
-          className="hidden min-h-9 shrink-0 items-center gap-1 rounded-lg border border-control bg-field px-2.5 py-1.5 text-xs font-bold text-foreground hover:bg-muted sm:inline-flex"
+          className="hidden min-h-10 shrink-0 items-center gap-1 rounded-lg border border-control bg-field px-2.5 py-1.5 text-xs font-bold text-foreground hover:bg-muted sm:inline-flex"
         >
           <Trophy className="size-3.5 text-primary" aria-hidden />
           <span>전체 랭킹</span>
@@ -161,7 +161,7 @@ export default function RankingDock({ game }: { game: ScoreGame }) {
                     aria-pressed={period === p.id}
                     onClick={() => setPeriod(p.id)}
                     className={cn(
-                      "min-h-8 rounded-md px-2.5 text-xs font-bold",
+                      "min-h-10 rounded-md px-2.5 text-xs font-bold",
                       period === p.id ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-primary-soft",
                     )}
                   >
@@ -183,7 +183,7 @@ export default function RankingDock({ game }: { game: ScoreGame }) {
                     aria-pressed={metric === m.id}
                     onClick={() => setMetric(m.id)}
                     className={cn(
-                      "min-h-8 rounded-md px-2.5 text-xs font-bold",
+                      "min-h-10 rounded-md px-2.5 text-xs font-bold",
                       metric === m.id ? "bg-secondary font-black text-secondary-foreground" : "text-subtle hover:text-foreground",
                     )}
                   >
@@ -199,7 +199,7 @@ export default function RankingDock({ game }: { game: ScoreGame }) {
                   type="button"
                   variant="soft"
                   size="sm"
-                  className="min-h-9 px-2.5 text-xs font-bold"
+                  className="min-h-10 px-2.5 text-xs font-bold"
                   onClick={async () => {
                     const r = await flushPersonalScores();
                     if (r.sent > 0) toast.success(`대기 중이던 기록 ${r.sent}건을 반영했어요.`);
@@ -212,14 +212,14 @@ export default function RankingDock({ game }: { game: ScoreGame }) {
                 type="button"
                 variant="outline"
                 size="sm"
-                className="min-h-9 bg-field px-2.5 text-xs font-bold"
+                className="min-h-10 bg-field px-2.5 text-xs font-bold"
                 disabled={activeSnap.status === "loading"}
                 onClick={() => void loadRankingSnapshot(period, true)}
               >
                 <RefreshCw className={cn("size-3.5", activeSnap.status === "loading" && "animate-spin")} aria-hidden />
                 새로고침
               </Button>
-              <Button asChild variant="outline" size="sm" className="min-h-9 bg-field px-2.5 text-xs font-bold sm:hidden">
+              <Button asChild variant="outline" size="sm" className="min-h-10 bg-field px-2.5 text-xs font-bold sm:hidden">
                 <Link href="/rankings/" prefetch={false}>
                   전체 랭킹 →
                 </Link>

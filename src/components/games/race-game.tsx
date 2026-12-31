@@ -343,7 +343,11 @@ function Circuit({
           <div className={cn(styles.dim, done && styles.ceremony)}>
             {done && <AwardLights />}
             {done ? (
-              <ol aria-label="시상대" aria-live="polite" className={styles.podium}>
+              <>
+              <p className="sr-only" role="status" aria-live="polite">
+                {`경주 완료! 1위 ${rows[0].name} ${(rows[0].time / 1000).toFixed(2)}초`}
+              </p>
+              <ol aria-label="시상대" className={styles.podium}>
                 {rows.slice(0, 3).map(({ name, animal, time }, index) => (
                   <li key={name} aria-label={`${index + 1}위 ${name} ${(time / 1000).toFixed(2)}초`}>
                     <span aria-hidden="true">
@@ -372,6 +376,7 @@ function Circuit({
                   </li>
                 ))}
               </ol>
+              </>
             ) : (
               <strong aria-live="polite">
                 {course ? course.name + " · " + distance + "m · " + laps + "바퀴" : "어떤 코스를 달릴까요?"}

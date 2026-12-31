@@ -221,18 +221,20 @@ export default function TimingGame() {
               clock.blind ? "text-(--arena-muted)" : "text-(--arena-ink)",
             )}
           >
-            {finished ? (
-              <div role="status" className="space-y-1 tracking-normal">
-                <p className="text-sm font-bold text-(--arena-muted)">{personalBest ? "🏆 개인 최고 기록 갱신!" : "도전 완료"}</p>
-                <p className="leading-tight text-(--arena-gold)">{lastScore.toLocaleString()}점</p>
-                <p className="text-base text-(--arena-ink)">{sub}</p>
-              </div>
-            ) : clock.blind ? (
-              <span className="inline-flex items-center justify-center gap-2.5">
-                <EyeOff className="size-[0.72em] shrink-0 text-(--arena-gold)" aria-hidden />
-                <span>{clock.text}</span>
-              </span>
-            ) : clock.text}
+            <div className="flex min-h-[104px] flex-col justify-center">
+              {finished ? (
+                <div role="status" className="space-y-1 tracking-normal">
+                  <p className="text-sm font-bold text-(--arena-muted)">{personalBest ? "🏆 개인 최고 기록 갱신!" : "도전 완료"}</p>
+                  <p className="leading-tight text-(--arena-gold)">{lastScore.toLocaleString()}점</p>
+                  <p className="text-base text-(--arena-ink)">{sub}</p>
+                </div>
+              ) : clock.blind ? (
+                <span className="inline-flex items-center justify-center gap-2.5">
+                  <EyeOff className="size-[0.72em] shrink-0 text-(--arena-gold)" aria-hidden />
+                  <span>{clock.text}</span>
+                </span>
+              ) : clock.text}
+            </div>
             <div className={styles.dialWrap} aria-hidden>
               <div className={styles.track}>
                 <div
@@ -306,7 +308,7 @@ export default function TimingGame() {
             },
           }}
         />
-        {!match && !running && <StatusLine text={status.text} error={status.error} />}
+        {!match && <StatusLine text={status.text || "목표에 가까울수록 높은 점수를 받아요. 최대 1,000점!"} error={status.error} />}
       </Stage>
       {!match && <RankingBoard
           game="timing"

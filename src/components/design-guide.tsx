@@ -51,10 +51,12 @@ const BASE_GROUPS: { title: string; description: string; tokens: TokenDef[] }[] 
     title: "Status · 상태 의미 색",
     description: "성공/안전, 폭발/오류, 1위/당첨/주의 등 의미가 고정된 피드백 역할입니다.",
     tokens: [
-      { name: "--success", role: "Success", note: "안전 칸·달성 텍스트", fg: "--success-soft" },
+      { name: "--success", role: "Success", note: "안전 칸·달성·솔리드 배지", fg: "--success-foreground" },
       { name: "--success-soft", role: "Success Soft", note: "안전 배경", fg: "--success" },
-      { name: "--danger", role: "Danger", note: "폭발·오류·초기화", fg: "--danger-soft" },
+      { name: "--danger", role: "Danger", note: "폭발·오류·솔리드 배지", fg: "--danger-foreground" },
       { name: "--danger-soft", role: "Danger Soft", note: "오류·위험 배경", fg: "--danger" },
+      { name: "--info", role: "Info", note: "정보·등급 솔리드 배지", fg: "--info-foreground" },
+      { name: "--warn", role: "Warn", note: "주의·강조 솔리드 배지", fg: "--warn-foreground" },
       { name: "--warn-soft", role: "Warn Soft", note: "1위·당첨 카드 배경", fg: "--warn-ink" },
       { name: "--warn-ink", role: "Warn Ink", note: "1위·당첨 텍스트", fg: "--warn-soft" },
     ],
@@ -113,6 +115,16 @@ const CONVENTIONS = [
     topic: "확인 대화상자",
     doText: "askConfirm() / <ConfirmDialog> 네이티브 모달(위험 확인은 취소 autoFocus)",
     dontText: "window.confirm() 호출, role=\"dialog\"·aria-modal 중복 지정",
+  },
+  {
+    topic: "상태 배지 대비",
+    doText: "bg-danger text-danger-foreground, bg-warn text-warn-foreground 등 대응 토큰 조합",
+    dontText: "bg-danger text-white, bg-warn text-warn-ink (다크 테마 대비 붕괴)",
+  },
+  {
+    topic: "가로 필터·탭",
+    doText: "<ScrollStrip>으로 양끝 페이드 + 40px 좌/우 스크롤 버튼 제공",
+    dontText: "스크롤바만 숨겨 마우스 사용자가 오른쪽 칩을 탐색 못 하게 방치",
   },
   {
     topic: "모달 <dialog>",
@@ -186,7 +198,7 @@ export function DesignGuide() {
             <Link
               href="/"
               prefetch={false}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-control bg-field px-3 text-xs font-bold hover:bg-muted"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-control bg-field px-3 text-xs font-bold hover:bg-muted"
             >
               <ArrowLeft className="size-3.5" aria-hidden />
               홈으로
@@ -234,7 +246,7 @@ export function DesignGuide() {
             <a
               key={s.id}
               href={`#${s.id}`}
-              className="inline-flex min-h-9 items-center rounded-sm bg-secondary px-2.5 text-xs font-bold text-secondary-foreground hover:brightness-95"
+              className="inline-flex min-h-10 items-center rounded-sm bg-secondary px-2.5 text-xs font-bold text-secondary-foreground hover:brightness-95"
             >
               {s.label}
             </a>

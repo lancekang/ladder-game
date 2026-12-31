@@ -293,7 +293,7 @@ export default function SquadManager() {
               type="button"
               variant="outline"
               size="sm"
-              className="min-h-9 bg-field text-xs font-bold"
+              className="min-h-10 bg-field text-xs font-bold"
               onClick={() => setMixedOpen(true)}
             >
               조합 수정
@@ -423,7 +423,7 @@ export default function SquadManager() {
                 </div>
 
                 {isActive ? (
-                  <span className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-ink bg-primary px-2.5 text-xs font-extrabold text-primary-foreground shadow-[0_2px_0_var(--color-ink-shadow)]">
+                  <span className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-ink bg-primary px-2.5 text-xs font-extrabold text-primary-foreground shadow-[0_2px_0_var(--color-ink-shadow)]">
                     <Check className="size-3.5" strokeWidth={2.8} aria-hidden />
                     게임 적용 중
                   </span>
@@ -433,7 +433,7 @@ export default function SquadManager() {
                     variant="outline"
                     disabled={tooSmall}
                     onClick={() => handleActivate(squad)}
-                    className="min-h-9 bg-field px-2.5 text-xs font-bold"
+                    className="min-h-10 bg-field px-2.5 text-xs font-bold"
                   >
                     게임에 적용
                   </Button>

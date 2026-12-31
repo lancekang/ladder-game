@@ -16,17 +16,9 @@ export const BombGame = dynamic(() => import("./bomb-game"), { ssr: false, loadi
 export const TargetGame = dynamic(() => import("./target-game"), { ssr: false, loading });
 export const TimingGame = dynamic(() => import("./timing-game"), { ssr: false, loading });
 export const DiceGame = dynamic(() => import("./dice-game"), { ssr: false, loading });
-export const HostScheduler = dynamic(() => import("../host/host-scheduler"), { ssr: false, loading });
+export const DeckArena = dynamic(() => import("../cards/deck-arena"), { ssr: false, loading });
 export const SquadManager = dynamic(() => import("../squad-manager"), { ssr: false, loading });
 export const RankingDashboard = dynamic(() => import("../ranking/ranking-dashboard"), { ssr: false, loading });
-export const HostSummary = dynamic(() => import("../host/host-summary"), {
-  ssr: false,
-  loading: () => <div className="ink-box h-full min-h-44 animate-pulse rounded-2xl bg-primary-soft" />,
-});
-export const HostDock = dynamic(() => import("../host/host-dock"), {
-  ssr: false,
-  loading: () => <div className="ink-box mb-3 h-[50px] animate-pulse md:mb-4 md:h-[58px] rounded-2xl bg-primary-soft" />,
-});
 export const RankingDock = dynamic(() => import("../ranking/ranking-dock"), {
   ssr: false,
   loading: () => <div className="ink-box mb-3 h-[50px] animate-pulse md:mb-4 md:h-[58px] rounded-2xl bg-card" />,

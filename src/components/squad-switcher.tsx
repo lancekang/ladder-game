@@ -65,7 +65,7 @@ export function SquadSwitcher({
             onClick={() => pick(squad.id)}
             className={cn(
               "inline-flex shrink-0 items-center gap-1 rounded-lg border-[1.5px] font-extrabold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-45",
-              compact ? "min-h-10 px-2 text-xs md:min-h-9" : "min-h-10 px-3 text-[13px]",
+              compact ? "min-h-10 px-2 text-xs" : "min-h-10 px-3 text-[13px]",
               isActive
                 ? "border-ink bg-primary text-primary-foreground shadow-[0_2px_0_var(--color-ink-shadow)]"
                 : "border-control bg-field text-foreground hover:bg-muted",
@@ -88,7 +88,7 @@ export function SquadSwitcher({
           onClick={() => pick(MIXED_SQUAD_ID)}
           className={cn(
             "inline-flex shrink-0 items-center gap-1 rounded-lg border-[1.5px] font-extrabold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-45",
-            compact ? "min-h-10 px-2 text-xs md:min-h-9" : "min-h-10 px-3 text-[13px]",
+            compact ? "min-h-10 px-2 text-xs" : "min-h-10 px-3 text-[13px]",
             state.activeSquadId === MIXED_SQUAD_ID
               ? "border-ink bg-primary text-primary-foreground shadow-[0_2px_0_var(--color-ink-shadow)]"
               : "border-dashed border-primary-line bg-field text-foreground hover:bg-muted",
@@ -120,7 +120,7 @@ export function SquadSwitcher({
         title="스쿼드 · 멤버 관리"
         className={
           compact
-            ? "inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-[11px] font-bold text-primary-ink hover:bg-muted"
+            ? "inline-flex min-h-10 items-center gap-1 rounded-md px-2 text-[11px] font-bold text-primary-ink hover:bg-muted"
             : "inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg border border-control bg-field px-2.5 text-xs font-bold text-subtle hover:bg-muted hover:text-foreground"
         }
       >
@@ -134,7 +134,7 @@ export function SquadSwitcher({
         onClick={() => openAuthDialog("사내 메일로 로그인하면 플로우·코어·싱크 등 사내 스쿼드 명단을 불러와요.")}
         className={
           compact
-            ? "inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-[11px] font-bold text-primary-ink hover:bg-muted"
+            ? "inline-flex min-h-10 items-center gap-1 rounded-md px-2 text-[11px] font-bold text-primary-ink hover:bg-muted"
             : "inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg border border-control bg-field px-2.5 text-xs font-bold text-primary-ink hover:bg-muted"
         }
       >

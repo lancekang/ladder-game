@@ -278,7 +278,7 @@ export default function BombGame() {
         />
         {!board.ended && <StatusLine text={status.text} error={status.error} />}
         {board.losers.length > 0 && (
-          <div className="mt-3.5 flex flex-wrap gap-2" aria-live="polite">
+          <div className="mt-3.5 flex flex-wrap gap-2">
             {board.losers.map((l) => (
               <span
                 key={l.tile}

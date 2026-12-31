@@ -61,7 +61,7 @@ export function SiteHeader() {
                         aria-current={current ? "page" : undefined}
                         className={tabClass(Boolean(current))}
                       >
-                        {c.emoji} {c.title.replace("오피스 호스트 ", "")}
+                        {c.emoji} {c.title}
                       </Link>
                     </li>
                   );

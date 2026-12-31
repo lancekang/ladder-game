@@ -25,6 +25,16 @@ export default function HomeRankingWidget() {
 
   if (!auth.supabaseEnabled) return null;
 
+  if (auth.status === "loading") {
+    return (
+      <section
+        aria-busy="true"
+        aria-label="공식 랭킹 불러오는 중"
+        className="ink-box mb-6 h-[176px] animate-pulse rounded-2xl bg-card"
+      />
+    );
+  }
+
   if (!auth.isAuthenticated) {
     return (
       <section
@@ -78,7 +88,7 @@ export default function HomeRankingWidget() {
         <Link
           href="/rankings/"
           prefetch={false}
-          className="inline-flex min-h-9 items-center gap-1 rounded-lg border-[1.5px] border-ink bg-field px-3 py-1 text-xs font-bold text-foreground hover:bg-primary-soft"
+          className="inline-flex min-h-10 items-center gap-1 rounded-lg border-[1.5px] border-ink bg-field px-3 py-1 text-xs font-bold text-foreground hover:bg-primary-soft"
         >
           전체 랭킹 패널 →
         </Link>

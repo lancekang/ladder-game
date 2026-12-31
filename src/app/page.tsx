@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { CATEGORY_LABELS, CONTENT, type ContentCategory } from "@/lib/content";
 
 const shortRules: Record<string, string> = {
-  ladder: "사다리로 당첨자 뽑기",
+  ladder: "당첨 · 커피내기 · 순서 뽑기",
   race: "동물을 골라 경주하기",
   bomb: "숨은 폭탄 피하기",
   croc: "물리기 직전에 손 떼기",
@@ -14,8 +14,8 @@ const shortRules: Record<string, string> = {
   target: "25초 동안 별 터치",
   timing: "목표 시간에 멈추기",
   dice: "두 눈의 합계로 승부",
+  cards: "100장 수집 · 5:5 덱 배틀",
   rankings: "종합 GP · 스쿼드 대항전",
-  host: "월별 당번 배정",
   squads: "스쿼드·멤버 관리",
 };
 

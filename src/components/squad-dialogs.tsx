@@ -61,12 +61,14 @@ export function ModalFrame({
     const dialog = dialogRef.current;
     if (!dialog || !open) return;
 
+    const prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialog.returnValue = "";
     if (!dialog.open) dialog.showModal();
 
     const handleClose = () => {
       dialog.returnValue = "";
       onCloseRef.current();
+      if (prevFocus?.isConnected) prevFocus.focus({ preventScroll: true });
     };
     dialog.addEventListener("close", handleClose);
 
@@ -122,9 +124,9 @@ export function ModalFrame({
         </button>
 
         <div className="space-y-1.5 text-center">
-          <h1 id={titleId} className="text-lg leading-snug font-black break-words">
+          <h2 id={titleId} className="text-lg leading-snug font-black break-words">
             {title}
-          </h1>
+          </h2>
           {description && (
             <p id={descId} className="text-xs leading-relaxed text-subtle">
               {description}
@@ -862,7 +864,7 @@ function MixedLineupBody({
             setSelected([]);
             setError("");
           }}
-          className="min-h-8 rounded-md px-2 text-subtle hover:bg-muted hover:text-foreground"
+          className="min-h-10 rounded-md px-2.5 text-subtle hover:bg-muted hover:text-foreground"
         >
           전체 해제
         </button>

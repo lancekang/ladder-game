@@ -508,7 +508,7 @@ export default function TargetGame() {
             },
           }}
         />
-        {!match && !running && status.text && <StatusLine text={status.text} error={status.error} />}
+        {!match && <StatusLine text={status.text || "25초 동안 별을 터치해 최고 점수에 도전해 보세요!"} error={status.error} />}
       </Stage>
       {!match && <RankingBoard
           game="target"

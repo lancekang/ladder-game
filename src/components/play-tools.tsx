@@ -150,7 +150,10 @@ export function HomeTools() {
   return (
     <section className="ink-box mb-4 rounded-2xl p-3 sm:p-4">
       <div className="play-actions">
-        <Link className="cup-link" href="/cup" prefetch={false}>
+        <Link className="cup-link" href="/cards" prefetch={false}>
+          🃏 올스타 덱 아레나
+        </Link>
+        <Link href="/cup" prefetch={false}>
           🏆 미니 올림픽
         </Link>
         <Link href="/rankings" prefetch={false}>
@@ -173,7 +176,7 @@ export function HomeTools() {
             <span>이 브라우저에 최근 60건까지 보관해요.</span>
             <button
               type="button"
-              className="rounded-lg border border-control bg-field px-2.5 py-1 font-bold text-foreground"
+              className="inline-flex min-h-10 shrink-0 items-center rounded-lg border border-control bg-field px-3 py-1 font-bold text-foreground"
               aria-pressed={todayOnly}
               onClick={() => setTodayOnly((v) => !v)}
             >
@@ -193,7 +196,7 @@ export function HomeTools() {
                     <span className="text-xs text-subtle">{new Date(r.date).toLocaleString("ko-KR")}</span>
                   </div>
                   <p className="my-1">{r.summary}</p>
-                  <button type="button" className="text-xs font-bold underline" onClick={() => copyText(r.summary)}>
+                  <button type="button" className="inline-flex min-h-10 items-center text-xs font-bold underline underline-offset-4" onClick={() => copyText(r.summary)}>
                     결과 복사
                   </button>
                 </div>
@@ -302,6 +305,9 @@ export function GameTools({ children }: { children: React.ReactNode }) {
         <p className="mb-3 text-sm font-bold">{GAMES.find((g) => g.slug === game)?.summary}</p>
         <div className="play-actions">
           {actions}
+          <Link href="/cards" prefetch={false} className="inline-flex items-center justify-center gap-1">
+            🃏 덱 아레나
+          </Link>
           <Link href="/rankings" prefetch={false} className="inline-flex items-center justify-center gap-1">
             <Trophy className="size-3.5" aria-hidden />
             공식 랭킹

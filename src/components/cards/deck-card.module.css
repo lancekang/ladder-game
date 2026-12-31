@@ -1,0 +1,610 @@
+.cardFrame {
+  --card-accent: hsl(var(--card-hue, 255) 82% 62%);
+  --card-accent-deep: hsl(var(--card-hue, 255) 64% 20%);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 2px solid color-mix(in srgb, var(--card-accent) 58%, var(--arena-line));
+  background:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--card-accent) 34%, transparent), transparent 66%),
+    linear-gradient(165deg, var(--arena-top), var(--arena) 78%);
+  color: var(--arena-ink);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, #fff 18%, transparent),
+    0 10px 24px -8px #0009;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.cardFrame::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  z-index: 3;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--card-accent) 32%, #fff3);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cardInteractive {
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.22s ease;
+  }
+  .cardInteractive:hover:not(:disabled) {
+    transform: translateY(-4px) scale(1.015);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, #fff 28%, transparent),
+      0 14px 28px -8px #000b,
+      0 0 20px -4px color-mix(in srgb, var(--card-accent) 45%, transparent);
+  }
+}
+
+.rarityUR {
+  border-width: 2.5px;
+  border-color: var(--hot);
+  box-shadow:
+    inset 0 0 0 1.5px var(--arena-gold),
+    0 0 28px -2px color-mix(in srgb, var(--hot) 62%, var(--arena-gold)),
+    0 14px 28px -6px #000b;
+}
+.rarityUR::before {
+  border-color: var(--arena-gold);
+}
+
+.raritySSR {
+  border-width: 2.5px;
+  border-color: var(--arena-gold);
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--arena-gold) 55%, transparent),
+    0 0 24px -4px color-mix(in srgb, var(--arena-gold) 50%, transparent),
+    0 12px 26px -6px #000a;
+}
+.raritySSR::before {
+  border-color: color-mix(in srgb, var(--arena-gold) 62%, #fff5);
+}
+
+.raritySR {
+  border-width: 2px;
+  border-color: color-mix(in srgb, var(--card-accent) 82%, #fff);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--card-accent) 48%, transparent),
+    0 0 16px -5px color-mix(in srgb, var(--card-accent) 44%, transparent),
+    0 10px 22px -6px #0009;
+}
+
+.cardLocked {
+  filter: saturate(0.38) brightness(0.86);
+}
+
+.fullArtStage {
+  position: relative;
+  width: 100%;
+  flex-shrink: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--card-accent) 42%, transparent) 0%, transparent 66%),
+    repeating-conic-gradient(
+      from 0deg at 50% 42%,
+      color-mix(in srgb, var(--card-accent) 11%, transparent) 0deg 15deg,
+      transparent 15deg 30deg
+    ),
+    linear-gradient(180deg, var(--card-accent-deep), var(--arena-well));
+}
+
+.portraitImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 16%;
+  display: block;
+  transition: transform 0.32s ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cardInteractive:hover:not(:disabled) .portraitImg {
+    transform: scale(1.05);
+  }
+}
+
+.portraitVignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgb(8 6 18 / 0.58) 0%, transparent 26%, transparent 48%, rgb(10 8 22 / 0.88) 84%, var(--arena-well) 100%),
+    radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--card-accent) 26%, transparent), transparent 65%);
+}
+
+.emblemOrb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  border: 1.5px solid color-mix(in srgb, var(--card-accent) 68%, #fff);
+  background:
+    radial-gradient(circle at 32% 26%, #fff8, transparent 36%),
+    radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--card-accent) 55%, var(--arena-top)), var(--arena-well));
+  box-shadow:
+    0 0 24px color-mix(in srgb, var(--card-accent) 45%, transparent),
+    inset 0 0 12px color-mix(in srgb, var(--card-accent) 45%, transparent);
+}
+
+.costGem {
+  background:
+    radial-gradient(circle at 30% 25%, #fff9, transparent 42%),
+    linear-gradient(155deg, color-mix(in srgb, var(--card-accent) 72%, var(--arena-top)), var(--arena-well));
+  box-shadow:
+    0 2px 8px #0009,
+    inset 0 1px 1px #fff8;
+}
+
+.foilSheen {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: linear-gradient(
+    118deg,
+    transparent 14%,
+    rgb(255 120 210 / 0.2) 30%,
+    rgb(110 245 255 / 0.26) 45%,
+    rgb(255 235 125 / 0.26) 58%,
+    transparent 76%
+  );
+  background-size: 230% 230%;
+  mix-blend-mode: screen;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .foilSheen {
+    animation: foilSweep 4.2s ease-in-out infinite alternate;
+  }
+  @keyframes foilSweep {
+    0% {
+      background-position: 0% 15%;
+    }
+    100% {
+      background-position: 100% 85%;
+    }
+  }
+}
+
+.packBack {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--panel-radius);
+  border: 2.5px solid var(--arena-gold);
+  background:
+    radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--arena-gold) 34%, transparent), transparent 62%),
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--arena-glow) 18%, transparent) 0 10px,
+      transparent 10px 20px
+    ),
+    linear-gradient(160deg, var(--arena-top), var(--arena-well));
+  color: var(--arena-ink);
+  box-shadow:
+    inset 0 0 0 3px var(--arena-well),
+    inset 0 0 0 4px color-mix(in srgb, var(--arena-gold) 44%, transparent),
+    0 12px 26px -6px #0009;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cardReveal {
+    animation: cardFlipIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes cardFlipIn {
+    0% {
+      opacity: 0;
+      transform: perspective(760px) rotateY(78deg) scale(0.9);
+    }
+    100% {
+      opacity: 1;
+      transform: perspective(760px) rotateY(0deg) scale(1);
+    }
+  }
+
+  .hitShake {
+    animation: fighterShake 0.28s ease-out;
+  }
+  @keyframes fighterShake {
+    20% {
+      transform: translateX(-5px);
+    }
+    50% {
+      transform: translateX(5px);
+    }
+    80% {
+      transform: translateX(-2px);
+    }
+  }
+
+  .actorLunge {
+    animation: fighterLunge 0.28s ease-out;
+  }
+  @keyframes fighterLunge {
+    45% {
+      transform: translateY(-6px) scale(1.04);
+    }
+  }
+
+  .ultReadyGlow {
+    animation: ultPulse 1.4s ease-in-out infinite alternate;
+  }
+  @keyframes ultPulse {
+    0% {
+      box-shadow:
+        0 0 0 1.5px var(--arena-gold),
+        0 0 10px color-mix(in srgb, var(--arena-gold) 45%, transparent);
+    }
+    100% {
+      box-shadow:
+        0 0 0 2.5px var(--arena-gold),
+        0 0 22px color-mix(in srgb, var(--arena-gold) 85%, transparent);
+    }
+  }
+
+  .cutInOverlay {
+    animation: cutInSlide 2.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  @keyframes cutInSlide {
+    0% {
+      opacity: 0;
+      transform: translateX(-36px) skewX(-4deg) scale(0.95);
+    }
+    11% {
+      opacity: 1;
+      transform: translateX(0) skewX(0deg) scale(1.015);
+    }
+    84% {
+      opacity: 1;
+      transform: translateX(0) skewX(0deg) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(20px) skewX(0deg) scale(0.98);
+    }
+  }
+
+  .vfxSlash {
+    animation: slashStrike 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes slashStrike {
+    0% {
+      opacity: 0;
+      transform: rotate(-38deg) scaleX(0.15);
+    }
+    22% {
+      opacity: 1;
+      transform: rotate(-38deg) scaleX(1.16);
+    }
+    70% {
+      opacity: 0.9;
+      transform: rotate(-38deg) scaleX(1.24);
+    }
+    100% {
+      opacity: 0;
+      transform: rotate(-38deg) scaleX(1.3);
+    }
+  }
+
+  .vfxImpact {
+    animation: impactBurst 1.05s ease-out both;
+  }
+  @keyframes impactBurst {
+    0% {
+      opacity: 0.95;
+      transform: scale(0.25);
+    }
+    38% {
+      opacity: 0.9;
+      transform: scale(1.15);
+    }
+    75% {
+      opacity: 0.55;
+      transform: scale(1.3);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.48);
+    }
+  }
+
+  .floatDamage {
+    animation: damagePop 1.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes damagePop {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, 10px) scale(0.68);
+    }
+    15% {
+      opacity: 1;
+      transform: translate(-50%, -8px) scale(1.18);
+    }
+    28% {
+      opacity: 1;
+      transform: translate(-50%, -11px) scale(1.04);
+    }
+    80% {
+      opacity: 1;
+      transform: translate(-50%, -14px) scale(1.02);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -22px) scale(0.95);
+    }
+  }
+}
+
+/* ---------- Battle Turn & Attack Spotlights (distinct from SSR gold) ---------- */
+
+.myTurnSpotlight {
+  position: relative;
+  z-index: 20;
+  border-width: 3px;
+  border-color: var(--accent);
+  box-shadow:
+    inset 0 0 0 1.5px var(--accent),
+    inset 0 0 18px color-mix(in srgb, var(--accent) 34%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--accent) 44%, transparent),
+    0 0 28px 2px color-mix(in srgb, var(--accent) 70%, transparent),
+    0 14px 28px -6px #000c;
+}
+.myTurnSpotlight::before {
+  border-color: color-mix(in srgb, var(--accent) 82%, var(--arena-ink));
+}
+
+.allyAttackingSpotlight {
+  position: relative;
+  z-index: 25;
+  border-width: 3px;
+  border-color: var(--accent);
+  box-shadow:
+    inset 0 0 0 2px var(--hot),
+    inset 0 0 20px color-mix(in srgb, var(--accent) 40%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--hot) 64%, transparent),
+    0 0 32px 4px color-mix(in srgb, var(--accent) 70%, var(--hot)),
+    0 18px 34px -8px #000d;
+}
+.allyAttackingSpotlight::before {
+  border-color: var(--hot);
+}
+
+.enemyAttackingSpotlight {
+  position: relative;
+  z-index: 25;
+  border-width: 3px;
+  border-color: color-mix(in srgb, var(--danger) 88%, var(--arena-ink));
+  box-shadow:
+    inset 0 0 0 2px var(--danger),
+    inset 0 0 22px color-mix(in srgb, var(--danger) 42%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--danger) 58%, transparent),
+    0 0 32px 4px color-mix(in srgb, var(--danger) 84%, transparent),
+    0 18px 34px -8px #000d;
+}
+.enemyAttackingSpotlight::before {
+  border-color: var(--danger);
+}
+
+.enemyWindupSpotlight {
+  position: relative;
+  z-index: 22;
+  border-width: 3px;
+  border-color: var(--danger);
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--danger) 76%, var(--arena-ink)),
+    inset 0 0 16px color-mix(in srgb, var(--danger) 30%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--danger) 48%, transparent),
+    0 0 24px 2px color-mix(in srgb, var(--danger) 64%, transparent),
+    0 12px 24px -6px #000c;
+}
+.enemyWindupSpotlight::before {
+  border-color: color-mix(in srgb, var(--danger) 80%, var(--arena-ink));
+}
+
+.bystanderDim {
+  opacity: 0.72;
+  filter: saturate(0.82);
+}
+
+.phaseSplashBanner {
+  pointer-events: none;
+  border-radius: 12px;
+  border: 2px solid color-mix(in srgb, var(--arena-gold) 55%, var(--arena-line));
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--arena-well) 94%, transparent) 12%,
+    color-mix(in srgb, var(--arena-top) 92%, var(--arena-well)) 50%,
+    color-mix(in srgb, var(--arena-well) 94%, transparent) 88%,
+    transparent 100%
+  );
+  color: var(--arena-ink);
+  box-shadow:
+    0 14px 36px -8px #000d,
+    0 0 28px -6px color-mix(in srgb, var(--arena-glow) 65%, transparent);
+}
+
+.epMaxGlow {
+  box-shadow:
+    0 0 0 1px var(--arena-gold),
+    0 0 10px color-mix(in srgb, var(--arena-gold) 65%, transparent);
+}
+
+/* ---------- Color-Coded Class/Attribute Pills (3 Groups) ---------- */
+
+.classPillStrike {
+  border: 1px solid color-mix(in srgb, var(--hot) 78%, var(--arena-ink));
+  background: color-mix(in srgb, var(--hot) 30%, var(--arena-well));
+  color: var(--arena-ink);
+}
+
+.classPillArcane {
+  border: 1px solid color-mix(in srgb, var(--info) 74%, var(--arena-ink));
+  background: color-mix(in srgb, var(--info) 32%, var(--arena-well));
+  color: var(--arena-ink);
+}
+
+.classPillGuard {
+  border: 1px solid color-mix(in srgb, var(--success-line) 74%, var(--arena-ink));
+  background: color-mix(in srgb, var(--success-line) 34%, var(--arena-well));
+  color: var(--arena-ink);
+}
+
+.cutInOverlay {
+  text-shadow: 0 3px 14px #000e, 0 1px 4px #000c;
+}
+
+.floatDamage {
+  text-shadow: 0 2px 6px #000e, 0 0 14px #000c;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bystanderDim {
+    transition: opacity 0.2s ease, filter 0.2s ease;
+  }
+
+  .myTurnSpotlight {
+    transform: translateY(-7px) scale(1.035);
+    animation: myTurnPulse 1.35s ease-in-out infinite alternate;
+  }
+  .myTurnSpotlight.cardInteractive:hover:not(:disabled) {
+    transform: translateY(-9px) scale(1.045);
+  }
+  @keyframes myTurnPulse {
+    0% {
+      box-shadow:
+        inset 0 0 0 1.5px var(--accent),
+        inset 0 0 14px color-mix(in srgb, var(--accent) 26%, transparent),
+        0 0 0 2px color-mix(in srgb, var(--accent) 34%, transparent),
+        0 0 20px 1px color-mix(in srgb, var(--accent) 52%, transparent),
+        0 14px 28px -6px #000c;
+    }
+    100% {
+      box-shadow:
+        inset 0 0 0 2px var(--accent),
+        inset 0 0 22px color-mix(in srgb, var(--accent) 44%, transparent),
+        0 0 0 4px color-mix(in srgb, var(--accent) 56%, transparent),
+        0 0 34px 4px color-mix(in srgb, var(--accent) 88%, transparent),
+        0 16px 32px -6px #000d;
+    }
+  }
+
+  .allyAttackingSpotlight {
+    transform: translateY(-9px) scale(1.05);
+    animation: allyAttackPulse 0.85s ease-in-out infinite alternate;
+  }
+  @keyframes allyAttackPulse {
+    0% {
+      transform: translateY(-9px) scale(1.05);
+      box-shadow:
+        inset 0 0 0 2px var(--hot),
+        inset 0 0 18px color-mix(in srgb, var(--accent) 34%, transparent),
+        0 0 0 3px color-mix(in srgb, var(--hot) 54%, transparent),
+        0 0 26px 3px color-mix(in srgb, var(--accent) 66%, var(--hot)),
+        0 18px 34px -8px #000d;
+    }
+    100% {
+      transform: translateY(-11px) scale(1.06);
+      box-shadow:
+        inset 0 0 0 2px var(--accent),
+        inset 0 0 26px color-mix(in srgb, var(--hot) 44%, transparent),
+        0 0 0 4px color-mix(in srgb, var(--accent) 72%, transparent),
+        0 0 38px 6px color-mix(in srgb, var(--hot) 78%, var(--accent)),
+        0 20px 38px -8px #000e;
+    }
+  }
+
+  .enemyAttackingSpotlight {
+    transform: translateY(9px) scale(1.05);
+    animation: enemyAttackPulse 0.82s ease-in-out infinite alternate;
+  }
+  @keyframes enemyAttackPulse {
+    0% {
+      transform: translateY(9px) scale(1.05);
+      box-shadow:
+        inset 0 0 0 2px var(--danger),
+        inset 0 0 18px color-mix(in srgb, var(--danger) 36%, transparent),
+        0 0 0 3px color-mix(in srgb, var(--danger) 50%, transparent),
+        0 0 26px 3px color-mix(in srgb, var(--danger) 72%, transparent),
+        0 18px 34px -8px #000d;
+    }
+    100% {
+      transform: translateY(11px) scale(1.06);
+      box-shadow:
+        inset 0 0 0 2.5px color-mix(in srgb, var(--danger) 85%, var(--arena-ink)),
+        inset 0 0 28px color-mix(in srgb, var(--danger) 50%, transparent),
+        0 0 0 4px color-mix(in srgb, var(--danger) 68%, transparent),
+        0 0 40px 6px color-mix(in srgb, var(--danger) 94%, transparent),
+        0 20px 38px -8px #000e;
+    }
+  }
+
+  .enemyWindupSpotlight {
+    transform: translateY(4px) scale(1.025);
+    animation: enemyWindupPulse 0.85s ease-in-out infinite alternate;
+  }
+  @keyframes enemyWindupPulse {
+    0% {
+      box-shadow:
+        inset 0 0 0 1.5px var(--danger),
+        inset 0 0 12px color-mix(in srgb, var(--danger) 24%, transparent),
+        0 0 0 2px color-mix(in srgb, var(--danger) 36%, transparent),
+        0 0 18px 1px color-mix(in srgb, var(--danger) 48%, transparent),
+        0 12px 24px -6px #000c;
+    }
+    100% {
+      box-shadow:
+        inset 0 0 0 2px color-mix(in srgb, var(--danger) 82%, var(--arena-ink)),
+        inset 0 0 20px color-mix(in srgb, var(--danger) 40%, transparent),
+        0 0 0 3.5px color-mix(in srgb, var(--danger) 62%, transparent),
+        0 0 30px 4px color-mix(in srgb, var(--danger) 82%, transparent),
+        0 14px 28px -6px #000d;
+    }
+  }
+
+  .phaseSplashBanner {
+    animation: phaseSplash 1.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  @keyframes phaseSplash {
+    0% {
+      opacity: 0;
+      transform: translateY(-18px) scale(0.92);
+    }
+    14% {
+      opacity: 1;
+      transform: translateY(0) scale(1.03);
+    }
+    24% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    78% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-10px) scale(0.97);
+    }
+  }
+
+  .epMaxGlow {
+    animation: epReadyPulse 1.15s ease-in-out infinite alternate;
+  }
+  @keyframes epReadyPulse {
+    0% {
+      box-shadow:
+        0 0 0 1px var(--arena-gold),
+        0 0 8px color-mix(in srgb, var(--arena-gold) 45%, transparent);
+    }
+    100% {
+      box-shadow:
+        0 0 0 1.5px var(--arena-gold),
+        0 0 16px color-mix(in srgb, var(--arena-gold) 90%, var(--hot));
+    }
+  }
+}

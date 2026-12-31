@@ -59,7 +59,8 @@ function standings(c:Cup){
 }
 function result(c:Cup){
  const rows=standings(c);
- return "🏆 미니 올림픽 · "+rows.map((m,i)=>(i+1)+"위 "+m.name+" "+m.value+"점").join(" / ")+" · 호스트 "+rows[c.hostFirst?0:rows.length-1].name;
+ const pickLabel=c.hostFirst?"최종 MVP ":"커피·벌칙 당첨 ";
+ return "🏆 미니 올림픽 · "+rows.map((m,i)=>(i+1)+"위 "+m.name+" "+m.value+"점").join(" / ")+" · "+pickLabel+rows[c.hostFirst?0:rows.length-1].name;
 }
 function title(slug:string){
  const g=contentBySlug(slug);
@@ -185,9 +186,9 @@ export default function CupPage(){
     </>}
    </section>
    <section className="space-y-2">
-    <h2 className="font-black">오늘의 호스트</h2>
-    <div className="play-actions cup-choice">{[false,true].map(v=><button key={String(v)} aria-pressed={first===v} onClick={()=>select(v)}>{v?"종합 우승자":"종합 꼴찌"}</button>)}</div>
-    <p className="text-xs text-subtle">당번표는 바뀌지 않아요. 종합 동점은 추첨으로 정해요.</p>
+    <h2 className="font-black">오늘의 당첨자 선정</h2>
+    <div className="play-actions cup-choice">{[false,true].map(v=><button key={String(v)} aria-pressed={first===v} onClick={()=>select(v)}>{v?"종합 1위 (MVP)":"종합 꼴찌 (커피·벌칙)"}</button>)}</div>
+    <p className="text-xs text-subtle">종합 동점은 추첨 번호로 순위를 가려요.</p>
    </section>
   </div>
   <details className="play-details"><summary>승점 계산 방법</summary>
@@ -283,7 +284,7 @@ export default function CupPage(){
              background: "linear-gradient(color-mix(in srgb, var(--arena-gold) 74%, #fff), var(--arena-gold))",
            }}
          >
-           ☕ 오늘의 호스트 당번 · {ranking[c.hostFirst?0:ranking.length-1].name}
+           {c.hostFirst ? "👑 오늘의 최종 MVP" : "☕ 오늘의 커피·벌칙 당첨"} · {ranking[c.hostFirst?0:ranking.length-1].name}
          </p>
          {tied&&<p className="mt-2 text-xs text-(--arena-muted)">동점자끼리는 추첨 번호가 큰 순서로 결정했어요.</p>}
        </div>

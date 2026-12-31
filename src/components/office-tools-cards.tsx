@@ -1,18 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { HostSummary } from "@/components/games/loaders";
+import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/lib/auth";
 import { CONTENT } from "@/lib/content";
 
 const shortToolRules: Record<string, string> = {
+  cards: "1,050장 수집 · 5:5 덱 배틀",
   rankings: "종합 GP · 스쿼드 대항전",
-  host: "월별 당번 배정",
   squads: "담당 스쿼드·멤버 관리",
 };
 
 /**
- * Renders the Office Tools cards on the Home hub, showing `squads` only to Leaders and Master.
+ * Renders the Office Arena & Tools cards on the Home hub, showing `squads` only to Leaders and Master.
  */
 export function OfficeToolsCards() {
   const { isLeader } = useAuth();
@@ -32,15 +32,13 @@ export function OfficeToolsCards() {
             </span>
             <span className="flex flex-wrap items-center justify-center gap-1 text-sm font-black md:text-base">
               {c.title}
+              {c.slug === "cards" && <Badge className="text-[10px]">신규</Badge>}
             </span>
             <span className="text-xs text-subtle sm:hidden">{shortToolRules[c.slug]}</span>
             <span className="game-description text-[13px] leading-relaxed text-subtle">{c.summary}</span>
           </Link>
         </li>
       ))}
-      <li className="office-item">
-        <HostSummary />
-      </li>
     </ul>
   );
 }

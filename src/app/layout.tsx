@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { AuthDialogHost } from "@/components/auth/auth-menu";
 import { ConfirmHost } from "@/components/confirm-dialog";
-import { HolidaySync } from "@/components/holiday-sync";
 import { SiteHeader } from "@/components/site-header";
 import { SquadSync } from "@/components/squad-sync";
 import { TeamSync } from "@/components/team-sync";
@@ -18,7 +17,7 @@ export const metadata: Metadata = {
     default: "DFLUID ARCADE · 파티 & 스코어 미니게임",
     template: "%s · DFLUID ARCADE",
   },
-  description: "사다리게임, 동물 경주, 표적 터치 등 파티 & 스코어 미니게임과 공식 랭킹 · 오피스 호스트 당번표",
+  description: "사다리게임, 동물 경주, 표적 터치 등 파티 & 스코어 미니게임과 공식 랭킹 · 올스타 덱 아레나",
 };
 
 export const viewport: Viewport = {
@@ -42,12 +41,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               : "입력한 이름, 결과 및 연습 기록은 이 브라우저 안에서만 저장됩니다."}
           </p>
           <p className="mt-2">
-            <Link href="/design/" prefetch={false} className="inline-flex min-h-8 items-center underline underline-offset-4 hover:text-foreground">
+            <Link href="/design/" prefetch={false} className="inline-flex min-h-10 items-center underline underline-offset-4 hover:text-foreground">
               디자인 시스템
             </Link>
           </p>
         </footer>
-        <HolidaySync />
         <SquadSync />
         <TeamSync />
         <AuthDialogHost />

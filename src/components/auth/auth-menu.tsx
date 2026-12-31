@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import Link from "next/link";
-import { KeyRound, LogIn, LogOut, Mail, ShieldCheck, Trophy, UserCheck, Users } from "lucide-react";
+import { KeyRound, LogIn, LogOut, Mail, ShieldCheck, Swords, Trophy, UserCheck, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -114,6 +114,12 @@ export function AuthMenu({ compact = false }: { compact?: boolean }) {
             </p>
           </div>
           <DropdownMenuSeparator />
+          <DropdownMenuItem asChild className="min-h-10 text-sm font-bold">
+            <Link href="/cards/" prefetch={false}>
+              <Swords className="size-4 text-primary" aria-hidden />
+              올스타 덱 아레나
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuItem asChild className="min-h-10 text-sm font-bold">
             <Link href="/rankings/" prefetch={false}>
               <Trophy className="size-4 text-primary" aria-hidden />

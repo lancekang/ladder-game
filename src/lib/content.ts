@@ -19,9 +19,9 @@ export interface ContentItem {
 }
 
 export const CATEGORY_LABELS: Record<ContentCategory, { title: string; description: string }> = {
-  party: { title: "파티 게임", description: "한 기기로 함께 즐기는 한 판" },
-  score: { title: "스코어 게임", description: "점수를 쌓아 공식 랭킹을 겨루는 게임" },
-  tool: { title: "오피스 도구", description: "공식 랭킹, 당번표, 스쿼드 관리 도구" },
+  party: { title: "파티 게임", description: "한 기기로 함께 즐기는 즉석 복불복 한 판" },
+  score: { title: "스코어 게임", description: "점수를 쌓아 공식 랭킹과 카드 팩을 얻는 게임" },
+  tool: { title: "사내 아레나 · 도구", description: "올스타 덱 빌딩 배틀, 공식 랭킹, 스쿼드 관리" },
 };
 
 export const CONTENT: readonly ContentItem[] = [
@@ -30,7 +30,7 @@ export const CONTENT: readonly ContentItem[] = [
     href: "/games/ladder",
     emoji: "🪜",
     title: "사다리게임",
-    summary: "꽝·당첨, 호스트 날짜, 직접 입력 결과로 사다리를 타요.",
+    summary: "꽝·당첨, 커피·간식 쏘기, 발표 순서, 직접 입력으로 사다리를 타요.",
     category: "party",
   },
   {
@@ -93,19 +93,19 @@ export const CONTENT: readonly ContentItem[] = [
     ranked: true,
   },
   {
+    slug: "cards",
+    href: "/cards",
+    emoji: "🃏",
+    title: "올스타 덱 아레나",
+    summary: "출석과 미니게임으로 카드를 모아 5인 대표 덱을 짜고, 사내 동료와 비동기 대결해요.",
+    category: "tool",
+  },
+  {
     slug: "rankings",
     href: "/rankings",
     emoji: "🏆",
     title: "공식 랭킹 시스템",
     summary: "전사 GP 종합 순위, 종목별 최고 기록, 스쿼드 대항전과 내 전적을 확인해요.",
-    category: "tool",
-  },
-  {
-    slug: "host",
-    href: "/host",
-    emoji: "🏢",
-    title: "오피스 호스트 당번표",
-    summary: "달마다 호스트 날짜와 빠지는 사람을 정하고, 날짜별 호스트를 직접 골라요.",
     category: "tool",
   },
   {

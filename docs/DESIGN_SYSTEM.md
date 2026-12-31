@@ -21,7 +21,7 @@
 | Primary | `--primary`, `--primary-foreground`, `--secondary`, `--secondary-foreground`, `--primary-line` | 선택된 항목, 활성 탭, 진행률 바, 배지 |
 | Accent / Hot | `--accent`, `--accent-foreground`, `--accent-soft`, `--accent-line`, `--hot`, `--hot-foreground` | 화면당 1개의 주요 실행 버튼(`cta`), 진행 중 강조(정지·2차 굴리기) |
 | Control | `--control`, `--ring` | 누를 수 있는 요소의 테두리(표면 대비 3:1 이상), `:focus-visible` 포커스 링 |
-| Status | `--success`/`-soft`/`-line`, `--danger`/`-soft`/`-line`, `--warn`/`-soft`/`-line`/`-ink`, `--info`, `--destructive` | 안전/성공, 폭발/오류/초기화, 1위/당첨/주의 |
+| Status | `--success`/`-foreground`/`-soft`/`-line`, `--danger`/`-foreground`/`-soft`/`-line`, `--warn`/`-foreground`/`-soft`/`-line`/`-ink`, `--info`/`-foreground`, `--destructive` | 안전/성공, 폭발/오류/초기화, 1위/당첨/주의. 솔리드 상태 배경(`bg-danger`, `bg-success`, `bg-info`, `bg-warn`) 위 텍스트에는 반드시 대응 `*-foreground` 토큰을 사용해 라이트/다크 6개 테마 모두 4.5:1 이상 대비를 보장 |
 
 ### 1.2 아케이드 무대 토큰 (`--arena*`)
 
@@ -104,6 +104,7 @@
 | `CopyResult` | 기본 밝은 표면은 `tone="default"`, 어두운 `--arena` 표면 위에서는 **`tone="arena"`** 명시 (CSS 모듈의 비레이어 `button { color: white }` 오버라이드 금지). |
 | `StatusLine` | 진행/오류 안내. `role="status" aria-live="polite"` 내장이므로 다른 영역과 중복 낭독하지 않게 배치. |
 | `Checkbox` | 네이티브 `<input type="checkbox">` 대신 항상 `@/components/ui/checkbox` 사용. |
+| `ScrollStrip` | 가로 스크롤 탭/필터 행은 `@/components/ui/scroll-strip`을 사용해 오버플로 시 양끝 알파 페이드(`mask-image`)와 `40×40px` 좌/우 스크롤 버튼을 제공(윈도우 마우스 휠 접근성 보장). |
 | `LiveBoard` | 여러 명이 순서대로 기록을 내는 게임의 실시간 순위판(`점` / `ms`). |
 | `Awards` `<dialog>` | `showModal()`로 열고 `closedby="any"` + 미지원 브라우저(Safari 등)용 `getBoundingClientRect()` backdrop 클릭 폴백 포함, 닫기 후 `focus({ preventScroll: true })`로 포커스 복귀. |
 | `ConfirmDialog` / `askConfirm` | 브라우저 기본 `window.confirm()` 대신 네이티브 모달 `<dialog>` 사용. `RootLayout`의 `<ConfirmHost />`가 전역 처리하며 `showModal()`, `closedby="any"` + `pointerdown`/`pointerup` 폴백, `overscroll-behavior: contain`, `returnValue` 초기화, 위험 확인 시 취소 버튼 `autoFocus`, 아이콘 없는 상단 텍스트 중앙 정렬, 하단 1:1 수평 정렬 solid 버튼(`secondary` · `primary`/`destructive`) 적용. |
@@ -139,3 +140,5 @@
 | 확인 대화상자 | `askConfirm()` / `<ConfirmDialog>` 네이티브 모달 `<dialog>` (위험 작업은 취소 `autoFocus`) | 브라우저 기본 `window.confirm()` 호출, `role="dialog"`/`aria-modal` 중복 지정 |
 | 상태 낭독 | 변경되는 문구 `<span>`/`<p>`에만 `role="status"` | 확률 바·목록(`<ol>`) 전체를 `aria-live`로 감싸기 |
 | 반경 | `6px` · `8px` · `12px` 3단계만 사용 | 임의의 `10px`, `14px`, `18px` 혼용 |
+| 솔리드 상태 배지 | `bg-danger text-danger-foreground`, `bg-warn text-warn-foreground` 등 대응 토큰 조합 | `bg-danger text-white`, `bg-warn text-warn-ink` (다크 테마 대비 붕괴) |
+| 가로 필터·탭 | `<ScrollStrip>`으로 페이드 + 좌/우 이동 버튼 제공 | 스크롤바 숨김 + 끝단 칩 무표시 잘림 |

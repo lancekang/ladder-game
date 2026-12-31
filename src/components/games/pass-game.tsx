@@ -247,7 +247,6 @@ function Reaction({ players, triple, restart, quit }: Round) {
             type="button"
             className={reaction.pad}
             data-light={light}
-            aria-live="polite"
             onPointerDown={(e) => {
               if (!done && e.isPrimary && e.button === 0) tap(performance.now());
             }}
@@ -270,7 +269,9 @@ function Reaction({ players, triple, restart, quit }: Round) {
               ))}
             </ol>}
             <p role="status" aria-live="polite">
-              {penalty > 0 ? <strong>조기 입력 · 이번 시도 +{penalty}ms</strong>
+              {light === "go" ? <strong>초록불! 지금 탭하세요!</strong>
+                : light === "fake" ? <strong>노란 가짜 신호예요! 누르지 마세요.</strong>
+                : penalty > 0 ? <strong>조기 입력 · 이번 시도 +{penalty}ms</strong>
                 : samples.length > 0 ? <span>직전 기록 · {samples.at(-1)}ms</span>
                 : last ? <span>{last.name} 님 {triple ? "평균" : "기록"} · {last.value}ms</span>
                 : <span>미리 누르면 500ms가 추가돼요.</span>}
