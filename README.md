@@ -8,7 +8,7 @@ Next.js(App Router) 정적 export로 빌드되어 GitHub Pages 같은 정적 호
 - Next.js 16 (App Router, `output: "export"`) · React 19 · TypeScript
 - Tailwind CSS v4 · shadcn/ui (Radix, `src/components/ui`)
 - 기본(비로그인): 익명 기본 참가자 명단과 연습 점수는 브라우저 `localStorage`에 저장
-- 사내 로그인(`@dfluid.kr`, Supabase Auth): 사내 스쿼드 명단 동기화, 담당 스쿼드 리더/마스터 권한 관리, 스코어 게임 **공식 개인 랭킹 & 스쿼드 대항전**, **올스타 덱 아레나(30개 세계관 1,050장 수집 · 5등급 UR~N · 24종 장신구 · 출석·데일리·주간 미션 · 5:5 턴제 커맨드 배틀)** 연동
+- 사내 로그인(`@dfluid.kr`, Supabase Auth): 사내 스쿼드 명단 동기화, 담당 스쿼드 리더/마스터 권한 관리, 스코어 게임 **공식 개인 랭킹 & 스쿼드 대항전**, **올스타 덱 아레나(30개 세계관 1,094장 수집 · 5등급 UR~N · 등급별 카드 합성 · 합체 공명 · 24종 장신구 · 출석·데일리·주간 미션 · 5:5 턴제 커맨드 배틀)** 연동
 
 ## 실행
 
@@ -39,7 +39,7 @@ NEXT_PUBLIC_BASE_PATH=/ladder-game npm run build
 | `/games/timing` | ⏱️ 정밀 타이밍: 숫자가 가려진 채 목표 시간 맞추기 (공식 랭킹 · 최대 100 GP) |
 | `/games/dice` | 🎲 주사위 2번: 합계 2~12로 순위 (공식 랭킹 · 최대 50 GP) |
 | `/cup` | 🏆 미니 올림픽: 다종목 종합 대회 |
-| `/cards` | 🃏 올스타 덱 아레나: 30개 세계관 1,050장(5등급 `UR`~`N`) 카드 수집 · 7일 출석 · 데일리/주간 미션 · 팩 티켓 & 24종 장신구 · 15코스트 5슬롯 덱 빌딩 · 사내 동료 비동기 5:5 턴제 커맨드 배틀 (`@dfluid.kr` 로그인 필요) |
+| `/cards` | 🃏 올스타 덱 아레나: 30개 세계관 1,094장(5등급 `UR`~`N`) 카드 수집 · 등급별 카드 합성(`N 3→R`, `R 4→SR`, `SR 5→SSR`, `SSR 6→UR`) · 합체·유대 공명 · 7일 출석 · 데일리/주간 미션 · 팩 티켓 & 24종 장신구 · 15코스트 5슬롯 덱 빌딩 · 사내 동료 비동기 5:5 턴제 커맨드 배틀 (`@dfluid.kr` 로그인 필요) |
 | `/rankings` | 🏆 공식 랭킹 시스템: 개인 종합 GP(250점 만점) · 종목별 · 스쿼드 대항전 · 내 전적 (`@dfluid.kr` 로그인 필요) |
 | `/squads` | 👥 스쿼드 · 멤버 관리: 담당 스쿼드 리더 및 마스터 전용 |
 
@@ -47,6 +47,8 @@ NEXT_PUBLIC_BASE_PATH=/ladder-game npm run build
 
 1. **SQL 마이그레이션 실행**
    Supabase 프로젝트의 **SQL Editor**에서 아래 파일을 순서대로 실행합니다.
+   - [`supabase/migrations/20261209000000_team_ranking.sql`](supabase/migrations/20261209000000_team_ranking.sql) (레거시 팀 코드 랭킹)
+   - [`supabase/migrations/20261216000000_team_ranking_hardening.sql`](supabase/migrations/20261216000000_team_ranking_hardening.sql) (레거시 팀 코드 랭킹 보안 강화)
    - [`supabase/migrations/20261230000000_auth_squads_and_personal_ranking.sql`](supabase/migrations/20261230000000_auth_squads_and_personal_ranking.sql)
    - [`supabase/migrations/20261231000000_grant_private_rls_helpers.sql`](supabase/migrations/20261231000000_grant_private_rls_helpers.sql)
    - [`supabase/migrations/20261231010000_allstar_deck_arena.sql`](supabase/migrations/20261231010000_allstar_deck_arena.sql)
@@ -55,6 +57,8 @@ NEXT_PUBLIC_BASE_PATH=/ladder-game npm run build
    - [`supabase/migrations/20261231040000_missions_attendance_and_accessories.sql`](supabase/migrations/20261231040000_missions_attendance_and_accessories.sql)
    - [`supabase/migrations/20261231050000_expand_1050_cards_30_worlds.sql`](supabase/migrations/20261231050000_expand_1050_cards_30_worlds.sql)
    - [`supabase/migrations/20261231060000_deck_arena_v2_overhaul.sql`](supabase/migrations/20261231060000_deck_arena_v2_overhaul.sql)
+   - [`supabase/migrations/20261231070000_deck_arena_v3_lore_and_synthesis.sql`](supabase/migrations/20261231070000_deck_arena_v3_lore_and_synthesis.sql)
+   - [`supabase/migrations/20261231080000_deck_arena_v3_snapshot_and_batch_synthesis.sql`](supabase/migrations/20261231080000_deck_arena_v3_snapshot_and_batch_synthesis.sql)
 
 2. **마스터 계정 1회 등록**
    SQL Editor에서 본인 사내 이메일을 마스터로 등록합니다. (`app_masters` 테이블은 클라이언트 API에서 접근할 수 없도록 잠겨 있습니다.)

@@ -4,10 +4,19 @@
  */
 
 export type CardRarity = "UR" | "SSR" | "SR" | "R" | "N";
+export type SynthesisSourceRarity = Exclude<CardRarity, "UR">;
+export type PortraitCrop = "close" | "hero" | "upper" | "wide";
 export type CardClass = "swordsman" | "brawler" | "caster" | "vanguard" | "tactician" | "support";
 export type ClassGroup = "strike" | "arcane" | "guard";
 export type DeckPresetSlot = 1 | 2 | 3;
 export type RecommenderMode = "balanced" | "synergy" | "counter";
+
+export interface SynthesisRecipe {
+  sourceRarity: SynthesisSourceRarity;
+  targetRarity: CardRarity;
+  requiredCount: number;
+  label: string;
+}
 
 export interface DeckSeries {
   id: string;
@@ -77,6 +86,10 @@ export interface DeckCard {
   emblem: string;
   imagePath: string | null;
   sortOrder: number;
+  formTag?: string | null;
+  auraHue?: number | null;
+  portraitCrop?: PortraitCrop | null;
+  partnerKeys?: string[];
 }
 
 export interface OwnedCardProgress {
@@ -104,7 +117,7 @@ export interface UserDeckPreset {
 }
 
 export interface ActiveSynergy {
-  kind: "series" | "class";
+  kind: "series" | "class" | "partner";
   key: string;
   label: string;
   emblem: string;
@@ -151,6 +164,7 @@ export interface BattleFighter {
   side: TeamSide;
   slot: number;
   cardId: string;
+  characterKey: string;
   name: string;
   title: string;
   seriesId: string;
@@ -161,6 +175,11 @@ export interface BattleFighter {
   primaryClass: CardClass;
   emblem: string;
   imagePath: string | null;
+  formTag?: string | null;
+  auraHue?: number | null;
+  portraitCrop?: PortraitCrop | null;
+  partnerKeys: string[];
+  partnerMatchCount: number;
   stars: number;
   hasFoil: boolean;
   skillName: string;
@@ -224,6 +243,9 @@ export interface CutInBanner {
   imagePath: string | null;
   emblem: string;
   side: TeamSide;
+  formTag?: string | null;
+  auraHue?: number | null;
+  portraitCrop?: PortraitCrop | null;
 }
 
 export interface BattleAnimationEvent {

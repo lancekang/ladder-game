@@ -14,7 +14,9 @@ import {
   type EquippedAccessoryEntry,
   type OwnedAccessoryProgress,
   type OwnedCardProgress,
+  type PortraitCrop,
   RARITY_ORDER,
+  type SynthesisSourceRarity,
   type UserDeckPreset,
 } from "./card-battle";
 import { createMemoryStore, useStore } from "./local-store";
@@ -358,6 +360,16 @@ async function loadStaticCatalog(forceCatalog: boolean): Promise<CatalogCache> {
       emblem: String(r.emblem ?? "✦"),
       imagePath: typeof r.image_path === "string" && r.image_path ? r.image_path : null,
       sortOrder: Number(r.sort_order ?? 0),
+      formTag: typeof r.form_tag === "string" && r.form_tag ? r.form_tag : null,
+      auraHue: typeof r.aura_hue === "number" && Number.isFinite(r.aura_hue) ? r.aura_hue : null,
+      portraitCrop:
+        r.portrait_crop === "close" ||
+        r.portrait_crop === "hero" ||
+        r.portrait_crop === "upper" ||
+        r.portrait_crop === "wide"
+          ? (r.portrait_crop as PortraitCrop)
+          : null,
+      partnerKeys: Array.isArray(r.partner_keys) ? r.partner_keys.map(String).filter(Boolean) : [],
     }))
     .sort(
       (a, b) =>
@@ -416,8 +428,181 @@ export async function loadDeckArenaData(force = false, forceCatalog = false): Pr
       const dailyPeriodKey = `D:${kstDate}`;
       const weeklyPeriodKey = `W:${weekStartDate}`;
 
+      // Fast path: 1-call consolidated user snapshot RPC + cached catalog (2 requests cold, 1 on refresh)
+      const [catalog, snapRes] = await Promise.all([
+        loadStaticCatalog(forceCatalog),
+        client.rpc("get_deck_arena_user_snapshot"),
+      ]);
+
+      if (!snapRes.error && snapRes.data && typeof snapRes.data === "object") {
+        const snap = snapRes.data as {
+          kstDate?: string;
+          stats?: Record<string, unknown> | null;
+          cards?: Record<string, unknown>[];
+          accessories?: Record<string, unknown>[];
+          myDeck?: DeckArenaState["myDeck"];
+          myPresets?: UserDeckPreset[];
+          claimedToday?: PackSource[];
+          weekPacksOpened?: number;
+          attendedToday?: boolean;
+          weekAttendanceDays?: number;
+          missionClaims?: string[];
+          todayScoreRuns?: number;
+          todayDistinctScoreGames?: number;
+          rankedUsedToday?: number;
+          weekScoreRuns?: number;
+          todayArenaBattles?: number;
+          todayArenaWins?: number;
+          weekArenaBattles?: number;
+          weekArenaWins?: number;
+          coworkers?: {
+            decks?: SavedUserDeck[];
+            cardProgress?: Record<string, Record<string, OwnedCardProgress>>;
+            accessoryProgress?: Record<string, Record<string, OwnedAccessoryProgress>>;
+          };
+          recentBattles?: Record<string, unknown>[];
+        };
+
+        const st = snap.stats;
+        const myStats: UserArenaStats = st
+          ? {
+              shards: Number(st.shards ?? 0),
+              packTickets: Number(st.pack_tickets ?? 0),
+              premiumTickets: Number(st.premium_tickets ?? 0),
+              accessoryBoxes: Number(st.accessory_boxes ?? 0),
+              attendanceStreak: Number(st.attendance_streak ?? 0),
+              attendanceTotalDays: Number(st.attendance_total_days ?? 0),
+              lastAttendanceDate: typeof st.last_attendance_date === "string" ? st.last_attendance_date : null,
+              starterClaimed: Boolean(st.starter_claimed),
+              rating: Number(st.rating ?? 1000),
+              wins: Number(st.wins ?? 0),
+              losses: Number(st.losses ?? 0),
+              defenseWins: Number(st.defense_wins ?? 0),
+              defenseLosses: Number(st.defense_losses ?? 0),
+              totalPacksOpened: Number(st.total_packs_opened ?? 0),
+            }
+          : DEFAULT_STATS;
+
+        const myCards: Record<string, OwnedCardProgress> = {};
+        for (const uc of Array.isArray(snap.cards) ? snap.cards : []) {
+          const cid = String(uc.cardId ?? "");
+          if (!cid) continue;
+          myCards[cid] = {
+            cardId: cid,
+            quantity: Number(uc.quantity ?? 1),
+            stars: Number(uc.stars ?? 1),
+            hasFoil: Boolean(uc.hasFoil),
+            obtainedAt: typeof uc.obtainedAt === "string" ? uc.obtainedAt : null,
+          };
+        }
+
+        const myAccessories: Record<string, OwnedAccessoryProgress> = {};
+        for (const ua of Array.isArray(snap.accessories) ? snap.accessories : []) {
+          const aid = String(ua.accessoryId ?? "");
+          if (!aid) continue;
+          myAccessories[aid] = {
+            accessoryId: aid,
+            quantity: Number(ua.quantity ?? 1),
+            stars: Number(ua.stars ?? 1),
+          };
+        }
+
+        const myDeck =
+          snap.myDeck && Array.isArray(snap.myDeck.slotCardIds) && snap.myDeck.slotCardIds.length === 5
+            ? {
+                deckName: String(snap.myDeck.deckName ?? "대표 올스타 덱"),
+                slotCardIds: snap.myDeck.slotCardIds.map(String),
+                equippedAccessoryIds: Array.isArray(snap.myDeck.equippedAccessoryIds)
+                  ? snap.myDeck.equippedAccessoryIds.map(String).slice(0, 2)
+                  : [],
+                totalCost: Number(snap.myDeck.totalCost ?? 0),
+                powerScore: Number(snap.myDeck.powerScore ?? 0),
+              }
+            : null;
+
+        const myPresets: UserDeckPreset[] = (Array.isArray(snap.myPresets) ? snap.myPresets : [])
+          .filter(
+            (pr) =>
+              (pr.presetSlot === 1 || pr.presetSlot === 2 || pr.presetSlot === 3) &&
+              Array.isArray(pr.slotCardIds) &&
+              pr.slotCardIds.length === 5,
+          )
+          .map((pr) => ({
+            presetSlot: pr.presetSlot as DeckPresetSlot,
+            deckName: String(pr.deckName ?? `전술 프리셋 ${pr.presetSlot}`),
+            slotCardIds: pr.slotCardIds.map(String),
+            equippedAccessoryIds: Array.isArray(pr.equippedAccessoryIds)
+              ? pr.equippedAccessoryIds.map(String).slice(0, 2)
+              : [],
+            totalCost: Number(pr.totalCost ?? 0),
+            powerScore: Number(pr.powerScore ?? 0),
+            updatedAt: String(pr.updatedAt ?? ""),
+          }));
+
+        const cw = snap.coworkers ?? {};
+        const coworkerDecks = Array.isArray(cw.decks) ? cw.decks : [];
+        const coworkerCardProgress = { ...(cw.cardProgress ?? {}), [uid]: myCards };
+        const coworkerAccessoryProgress = { ...(cw.accessoryProgress ?? {}), [uid]: myAccessories };
+
+        const recentBattles: BattleLogEntry[] = (Array.isArray(snap.recentBattles) ? snap.recentBattles : []).map(
+          (b) => ({
+            id: Number(b.id),
+            attackerId: String(b.attackerId ?? ""),
+            attackerName: String(b.attackerName ?? "구성원"),
+            defenderId: b.defenderId ? String(b.defenderId) : null,
+            defenderName: String(b.defenderName ?? "상대"),
+            isRanked: Boolean(b.isRanked),
+            attackerWon: Boolean(b.attackerWon),
+            ratingDelta: Number(b.ratingDelta ?? 0),
+            summary: String(b.summary ?? ""),
+            seasonYm: typeof b.seasonYm === "string" ? b.seasonYm : null,
+            battleReplay: parseReplay(b.battleReplay),
+            createdAt: String(b.createdAt ?? ""),
+          }),
+        );
+
+        const snapKst = typeof snap.kstDate === "string" ? snap.kstDate : kstDate;
+        const attendedToday = Boolean(snap.attendedToday) || myStats.lastAttendanceDate === snapKst;
+
+        deckArenaStore.set({
+          status: "ready",
+          errorMessage: null,
+          series: catalog.series,
+          cards: catalog.cards,
+          accessories: catalog.accessories,
+          artUrls: catalog.artUrls,
+          myStats,
+          myCards,
+          myAccessories,
+          myDeck,
+          myPresets,
+          claimedToday: Array.isArray(snap.claimedToday) ? (snap.claimedToday as PackSource[]) : [],
+          attendedToday,
+          missionClaims: Array.isArray(snap.missionClaims) ? snap.missionClaims.map(String) : [],
+          missionProgress: {
+            todayArenaBattles: Number(snap.todayArenaBattles ?? 0),
+            todayArenaWins: Number(snap.todayArenaWins ?? 0),
+            todayScoreRuns: Number(snap.todayScoreRuns ?? 0),
+            hasDeck: Boolean(myDeck),
+            weekAttendanceDays: Number(snap.weekAttendanceDays ?? 0),
+            weekScoreRuns: Number(snap.weekScoreRuns ?? 0),
+            weekArenaBattles: Number(snap.weekArenaBattles ?? 0),
+            weekArenaWins: Number(snap.weekArenaWins ?? 0),
+            weekPacksOpened: Number(snap.weekPacksOpened ?? 0),
+          },
+          todayScoreRuns: Number(snap.todayScoreRuns ?? 0),
+          todayDistinctScoreGames: Number(snap.todayDistinctScoreGames ?? 0),
+          rankedUsedToday: Number(snap.rankedUsedToday ?? 0),
+          coworkerDecks,
+          coworkerCardProgress,
+          coworkerAccessoryProgress,
+          recentBattles,
+        });
+        return;
+      }
+
+      // Legacy fallback (pre-v3.1 snapshot RPC migration)
       const [
-        catalog,
         myStatsRes,
         myCardsRes,
         myAccRes,
@@ -434,7 +619,6 @@ export async function loadDeckArenaData(force = false, forceCatalog = false): Pr
         membersRes,
         battlesRes,
       ] = await Promise.all([
-        loadStaticCatalog(forceCatalog),
         client.from("user_card_stats").select("*").eq("user_id", uid).maybeSingle(),
         fetchAllRows((from, to) =>
           client
@@ -852,6 +1036,249 @@ export async function craftCardWithShards(
   });
 
   return { ok: true, stars, shardsRemaining };
+}
+
+export interface SynthesisResult {
+  drawn: DrawnCardResult;
+  sourceRarity: SynthesisSourceRarity;
+  targetRarity: CardRarity;
+  requiredCount: number;
+  resonanceSeriesId: string | null;
+  shards: number;
+  deckPowerScore: number | null;
+}
+
+/** Synthesizes N(3)/R(4)/SR(5)/SSR(6) material cards into 1 higher-tier card via server RPC. */
+export async function synthesizeDeckCards(
+  sourceRarity: SynthesisSourceRarity,
+  materialCardIds: string[],
+): Promise<{ ok: true; result: SynthesisResult } | { ok: false; msg: string }> {
+  const client = getSupabaseClient();
+  if (!client) return { ok: false, msg: "서버 연결 설정이 필요해요." };
+
+  const { data, error } = await client.rpc("synthesize_deck_cards", {
+    p_source_rarity: sourceRarity,
+    p_material_card_ids: materialCardIds,
+  });
+  if (error) return { ok: false, msg: error.message || "카드 합성에 실패했어요." };
+
+  const payload = data as {
+    drawn?: DrawnCardResult;
+    sourceRarity?: SynthesisSourceRarity;
+    targetRarity?: CardRarity;
+    requiredCount?: number;
+    resonanceSeriesId?: string | null;
+    updatedMaterials?: { cardId: string; quantity: number; stars: number }[];
+    shards?: number;
+    deckPowerScore?: number | null;
+    presetPowerScores?: Record<string, number>;
+  };
+
+  if (!payload?.drawn?.cardId) {
+    return { ok: false, msg: "합성 결과 데이터를 확인하지 못했어요." };
+  }
+
+  const uid = authStore.get().profile?.userId;
+  const nowIso = new Date().toISOString();
+  const drawn = payload.drawn;
+  const updatedMaterials = Array.isArray(payload.updatedMaterials) ? payload.updatedMaterials : [];
+  const nextPower = typeof payload.deckPowerScore === "number" ? payload.deckPowerScore : null;
+  const presetPowers = payload.presetPowerScores ?? {};
+
+  deckArenaStore.update((s) => {
+    const nextCards = { ...s.myCards };
+    // Apply material decrements first (delete row when remaining quantity === 0)
+    for (const um of updatedMaterials) {
+      if (um.quantity <= 0) {
+        delete nextCards[um.cardId];
+      } else {
+        const prev = nextCards[um.cardId];
+        if (prev) {
+          nextCards[um.cardId] = {
+            ...prev,
+            quantity: um.quantity,
+            stars: um.stars,
+          };
+        }
+      }
+    }
+    // Apply drawn higher-tier card on top (handles case where result is same card? never, higher rarity)
+    const existing = nextCards[drawn.cardId];
+    nextCards[drawn.cardId] = {
+      cardId: drawn.cardId,
+      quantity: drawn.quantity,
+      stars: drawn.stars,
+      hasFoil: drawn.isFoil || Boolean(existing?.hasFoil),
+      obtainedAt: existing?.obtainedAt ?? nowIso,
+    };
+
+    const nextDeck = s.myDeck && nextPower !== null ? { ...s.myDeck, powerScore: nextPower } : s.myDeck;
+    const nextPresets = s.myPresets.map((p) => {
+      const updated = presetPowers[String(p.presetSlot)];
+      return typeof updated === "number" ? { ...p, powerScore: updated } : p;
+    });
+    const nextState: DeckArenaState = {
+      ...s,
+      myCards: nextCards,
+      coworkerCardProgress: uid ? { ...s.coworkerCardProgress, [uid]: nextCards } : s.coworkerCardProgress,
+      myStats: {
+        ...s.myStats,
+        shards: Number(payload.shards ?? s.myStats.shards),
+      },
+      myDeck: nextDeck,
+      myPresets: nextPresets,
+    };
+    if (uid && nextDeck && nextPower !== null) {
+      const profile = authStore.get().profile;
+      nextState.coworkerDecks = patchOwnCoworkerDeck(nextState, uid, profile?.displayName ?? "구성원", {
+        powerScore: nextPower,
+      });
+    }
+    return nextState;
+  });
+
+  return {
+    ok: true,
+    result: {
+      drawn,
+      sourceRarity: payload.sourceRarity ?? sourceRarity,
+      targetRarity: payload.targetRarity ?? "R",
+      requiredCount: Number(payload.requiredCount ?? materialCardIds.length),
+      resonanceSeriesId: payload.resonanceSeriesId ?? null,
+      shards: Number(payload.shards ?? 0),
+      deckPowerScore: nextPower,
+    },
+  };
+}
+
+export interface BatchSynthesisSummary {
+  batchCount: number;
+  sourceRarity: SynthesisSourceRarity;
+  targetRarity: CardRarity;
+  requiredCount: number;
+  results: SynthesisResult[];
+  shards: number;
+  deckPowerScore: number | null;
+}
+
+/** Synthesizes up to `maxBatches` rounds of surplus (2+) cards in one atomic transaction. */
+export async function batchSynthesizeSurplusCards(
+  sourceRarity: SynthesisSourceRarity,
+  seriesId: string | null = null,
+  maxBatches = 10,
+): Promise<{ ok: true; summary: BatchSynthesisSummary } | { ok: false; msg: string }> {
+  const client = getSupabaseClient();
+  if (!client) return { ok: false, msg: "서버 연결 설정이 필요해요." };
+
+  const cleanSeries = seriesId && seriesId !== "all" ? seriesId : null;
+  const { data, error } = await client.rpc("batch_synthesize_surplus_cards", {
+    p_source_rarity: sourceRarity,
+    p_series_id: cleanSeries,
+    p_max_batches: maxBatches,
+  });
+  if (error) return { ok: false, msg: error.message || "일괄 합성에 실패했어요." };
+
+  const payload = data as {
+    batchCount?: number;
+    sourceRarity?: SynthesisSourceRarity;
+    targetRarity?: CardRarity;
+    requiredCount?: number;
+    results?: {
+      drawn?: DrawnCardResult;
+      sourceRarity?: SynthesisSourceRarity;
+      targetRarity?: CardRarity;
+      requiredCount?: number;
+      resonanceSeriesId?: string | null;
+      updatedMaterials?: { cardId: string; quantity: number; stars: number }[];
+      shards?: number;
+      deckPowerScore?: number | null;
+      presetPowerScores?: Record<string, number>;
+    }[];
+    shards?: number;
+    deckPowerScore?: number | null;
+    presetPowerScores?: Record<string, number>;
+  };
+
+  const rawResults = Array.isArray(payload?.results) ? payload.results : [];
+  if (rawResults.length === 0) {
+    return { ok: false, msg: "일괄 합성 결과 데이터를 확인하지 못했어요." };
+  }
+
+  const uid = authStore.get().profile?.userId;
+  const nowIso = new Date().toISOString();
+  const nextPower = typeof payload.deckPowerScore === "number" ? payload.deckPowerScore : null;
+  const presetPowers = payload.presetPowerScores ?? {};
+  const mappedResults: SynthesisResult[] = [];
+
+  deckArenaStore.update((s) => {
+    const nextCards = { ...s.myCards };
+    for (const one of rawResults) {
+      for (const um of Array.isArray(one.updatedMaterials) ? one.updatedMaterials : []) {
+        if (um.quantity <= 0) {
+          delete nextCards[um.cardId];
+        } else {
+          const prev = nextCards[um.cardId];
+          if (prev) {
+            nextCards[um.cardId] = { ...prev, quantity: um.quantity, stars: um.stars };
+          }
+        }
+      }
+      if (one.drawn?.cardId) {
+        const d = one.drawn;
+        const existing = nextCards[d.cardId];
+        nextCards[d.cardId] = {
+          cardId: d.cardId,
+          quantity: d.quantity,
+          stars: d.stars,
+          hasFoil: d.isFoil || Boolean(existing?.hasFoil),
+          obtainedAt: existing?.obtainedAt ?? nowIso,
+        };
+        mappedResults.push({
+          drawn: d,
+          sourceRarity: one.sourceRarity ?? sourceRarity,
+          targetRarity: one.targetRarity ?? payload.targetRarity ?? "R",
+          requiredCount: Number(one.requiredCount ?? payload.requiredCount ?? 3),
+          resonanceSeriesId: one.resonanceSeriesId ?? null,
+          shards: Number(one.shards ?? payload.shards ?? 0),
+          deckPowerScore: typeof one.deckPowerScore === "number" ? one.deckPowerScore : null,
+        });
+      }
+    }
+
+    const nextDeck = s.myDeck && nextPower !== null ? { ...s.myDeck, powerScore: nextPower } : s.myDeck;
+    const nextPresets = s.myPresets.map((p) => {
+      const updated = presetPowers[String(p.presetSlot)];
+      return typeof updated === "number" ? { ...p, powerScore: updated } : p;
+    });
+    const nextState: DeckArenaState = {
+      ...s,
+      myCards: nextCards,
+      coworkerCardProgress: uid ? { ...s.coworkerCardProgress, [uid]: nextCards } : s.coworkerCardProgress,
+      myStats: { ...s.myStats, shards: Number(payload.shards ?? s.myStats.shards) },
+      myDeck: nextDeck,
+      myPresets: nextPresets,
+    };
+    if (uid && nextDeck && nextPower !== null) {
+      const profile = authStore.get().profile;
+      nextState.coworkerDecks = patchOwnCoworkerDeck(nextState, uid, profile?.displayName ?? "구성원", {
+        powerScore: nextPower,
+      });
+    }
+    return nextState;
+  });
+
+  return {
+    ok: true,
+    summary: {
+      batchCount: Number(payload.batchCount ?? mappedResults.length),
+      sourceRarity: payload.sourceRarity ?? sourceRarity,
+      targetRarity: payload.targetRarity ?? "R",
+      requiredCount: Number(payload.requiredCount ?? 3),
+      results: mappedResults,
+      shards: Number(payload.shards ?? 0),
+      deckPowerScore: nextPower,
+    },
+  };
 }
 
 export async function saveRepresentativeDeck(

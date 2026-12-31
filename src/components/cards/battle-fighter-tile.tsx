@@ -85,7 +85,7 @@ export const BattleFighterTile = memo(function BattleFighterTile({
       {floatingStateBadge && (
         <span
           className={cn(
-            "pointer-events-none absolute -top-3 left-1/2 z-30 -translate-x-1/2 rounded-sm px-1.5 py-0.5 text-[10px] leading-none font-black whitespace-nowrap shadow-md sm:px-2 sm:text-[11px]",
+            "pointer-events-none absolute -top-3 left-1/2 z-30 -translate-x-1/2 rounded-sm px-1.5 py-0.5 text-xs leading-none font-black whitespace-nowrap shadow-md sm:px-2",
             floatingStateBadge.className,
           )}
         >
@@ -145,11 +145,11 @@ export const BattleFighterTile = memo(function BattleFighterTile({
       )}
 
       {/* Top Metadata Row */}
-      <div className="flex min-h-5 items-center justify-between gap-1 text-[10.5px] font-black text-(--arena-muted) tabular-nums sm:text-[11px]">
-        <span className="shrink-0">#{fighter.slot + 1}</span>
+      <div className="flex min-h-5 items-center justify-center gap-1 text-xs font-black text-(--arena-muted) tabular-nums sm:justify-between">
+        <span className="hidden shrink-0 sm:inline">#{fighter.slot + 1}</span>
         <span
           className={cn(
-            "inline-flex min-w-0 items-center gap-0.5 truncate rounded-sm px-1 py-0.5 text-[10.5px] leading-none font-black sm:px-1.5 sm:text-[11px]",
+            "inline-flex min-w-0 items-center gap-0.5 truncate rounded-sm px-1 py-0.5 text-xs leading-none font-black sm:px-1.5",
             classPillToneClass(fighter.primaryClass),
           )}
         >
@@ -168,26 +168,39 @@ export const BattleFighterTile = memo(function BattleFighterTile({
             src={artUrl}
             alt=""
             referrerPolicy="no-referrer"
-            className="absolute inset-0 size-full object-cover object-[50%_16%]"
+            className={cn(
+              "absolute inset-0 size-full object-cover object-[50%_16%]",
+              fighter.portraitCrop === "close" && styles.cropClose,
+              fighter.portraitCrop === "hero" && styles.cropHero,
+              fighter.portraitCrop === "upper" && styles.cropUpper,
+              fighter.portraitCrop === "wide" && styles.cropWide,
+            )}
           />
         ) : (
           <div className="absolute inset-0 grid place-items-center text-2xl sm:text-3xl">
             <span aria-hidden>{fighter.emblem}</span>
           </div>
         )}
+        {fighter.formTag && !(((isPrimaryAim || isSplashAim) && fighter.alive) || ultReady) && (
+          <span
+            className="pointer-events-none absolute inset-x-0.5 bottom-0.5 z-10 hidden truncate rounded-sm bg-(--arena-well)/85 px-1 py-0.5 text-center text-xs leading-none font-black text-(--arena-gold) sm:block"
+          >
+            {fighter.formTag}
+          </span>
+        )}
 
         {(statusChip || (showWeaknessHint && fighter.alive)) && (
           <div className="pointer-events-none absolute inset-x-0.5 top-0.5 z-10 flex items-start justify-between gap-0.5">
             {statusChip ? (
-              <span className="truncate rounded-sm bg-(--arena-well)/92 px-1 py-0.5 text-[9.5px] leading-none font-black text-white shadow sm:px-1.5 sm:text-[11px]">
+              <span className="truncate rounded-sm bg-(--arena-well)/92 px-1 py-0.5 text-xs leading-none font-black text-white shadow sm:px-1.5">
                 {statusChip}
               </span>
             ) : (
               <span />
             )}
             {showWeaknessHint && fighter.alive && (
-              <span className="shrink-0 rounded-sm bg-(--arena-gold) px-1 py-0.5 text-[9.5px] leading-none font-black text-(--arena-gold-ink) shadow sm:px-1.5 sm:text-[11px]">
-                <span className="sm:hidden">⚡+25%</span>
+              <span className="shrink-0 rounded-sm bg-(--arena-gold) px-1 py-0.5 text-xs leading-none font-black text-(--arena-gold-ink) shadow sm:px-1.5">
+                <span className="sm:hidden" aria-label="약점 +25%">⚡</span>
                 <span className="hidden sm:inline">⚡약점+25%</span>
               </span>
             )}
@@ -199,18 +212,21 @@ export const BattleFighterTile = memo(function BattleFighterTile({
             {(isPrimaryAim || isSplashAim) && fighter.alive ? (
               <span
                 className={cn(
-                  "shrink-0 rounded-sm px-1 py-0.5 text-[9.5px] leading-none font-black shadow sm:px-1.5 sm:text-[11px]",
+                  "shrink-0 rounded-sm px-1 py-0.5 text-xs leading-none font-black shadow sm:px-1.5",
                   isPrimaryAim ? "bg-hot text-hot-foreground" : "bg-warn text-warn-foreground",
                 )}
               >
-                {isPrimaryAim ? "🎯조준" : "💥범위"}
+                <span className="sm:hidden" aria-label={isPrimaryAim ? "조준" : "범위"}>
+                  {isPrimaryAim ? "🎯" : "💥"}
+                </span>
+                <span className="hidden sm:inline">{isPrimaryAim ? "🎯조준" : "💥범위"}</span>
               </span>
             ) : (
               <span />
             )}
             {ultReady && (
-              <span className="shrink-0 rounded-sm bg-(--arena-gold) px-1 py-0.5 text-[9.5px] leading-none font-black text-(--arena-gold-ink) shadow sm:px-1.5 sm:text-[11px]">
-                <span className="sm:hidden">🌟MAX</span>
+              <span className="shrink-0 rounded-sm bg-(--arena-gold) px-1 py-0.5 text-xs leading-none font-black text-(--arena-gold-ink) shadow sm:px-1.5">
+                <span className="sm:hidden" aria-label="필살기 준비 완료">🌟</span>
                 <span className="hidden sm:inline">🌟 필살 MAX</span>
               </span>
             )}
@@ -218,7 +234,7 @@ export const BattleFighterTile = memo(function BattleFighterTile({
         )}
       </div>
 
-      <strong className="block truncate text-[10px] leading-tight font-black text-(--arena-ink) sm:text-xs">
+      <strong className="block truncate text-xs leading-tight font-black text-(--arena-ink) sm:text-sm">
         {fighter.name}
       </strong>
 
@@ -241,15 +257,16 @@ export const BattleFighterTile = memo(function BattleFighterTile({
         >
           <div className="h-full bg-(--arena-gold) transition-all" style={{ width: `${epPct}%` }} />
         </div>
-        <div className="text-[10px] font-extrabold text-(--arena-muted) tabular-nums sm:text-[11px]">
-          {fighter.alive ? `HP ${fighter.hp}` : "전투불능"}
+        <div className="text-xs font-extrabold text-(--arena-muted) tabular-nums">
+          <span className="sm:hidden">{fighter.alive ? fighter.hp : "KO"}</span>
+          <span className="hidden sm:inline">{fighter.alive ? `HP ${fighter.hp}` : "전투불능"}</span>
         </div>
       </div>
     </>
   );
 
   const tileClass = cn(
-    "relative flex w-full min-w-0 flex-col justify-between rounded-xl border p-1.5 text-center transition-all sm:p-2",
+    "relative flex w-full min-w-0 flex-col justify-between rounded-xl border p-1 text-center transition-all sm:p-2",
     fighter.alive
       ? "border-white/25 bg-(--arena-well)/85"
       : "border-white/10 bg-(--arena-well)/40 opacity-45 grayscale",

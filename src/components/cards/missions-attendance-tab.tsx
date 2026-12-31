@@ -192,16 +192,16 @@ export function MissionsAttendanceTab({
               <h3 className="text-sm font-black leading-snug">{m.title}</h3>
             </div>
             {claimed ? (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-success-line bg-success-soft px-2 py-0.5 text-[10px] font-extrabold text-success">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-success-line bg-success-soft px-2 py-0.5 text-xs font-extrabold text-success">
                 <CheckCircle2 className="size-3" aria-hidden />
                 완료
               </span>
             ) : done ? (
-              <span className="shrink-0 rounded-sm bg-hot px-2 py-0.5 text-[10px] font-black text-hot-foreground">
+              <span className="shrink-0 rounded-sm bg-hot px-2 py-0.5 text-xs font-black text-hot-foreground">
                 수령 가능
               </span>
             ) : (
-              <span className="shrink-0 rounded-sm bg-secondary px-2 py-0.5 text-[10px] font-bold text-secondary-foreground tabular-nums">
+              <span className="shrink-0 rounded-sm bg-secondary px-2 py-0.5 text-xs font-bold text-secondary-foreground tabular-nums">
                 {m.current} / {m.target}
               </span>
             )}
@@ -211,7 +211,7 @@ export function MissionsAttendanceTab({
             <div className="h-full bg-primary transition-all" style={{ width: `${pct}%` }} />
           </div>
 
-          <p className="text-xs font-bold text-primary">{m.reward}</p>
+          <p className="text-[0.8125rem] font-bold text-primary sm:text-sm">{m.reward}</p>
         </div>
 
         {claimed ? (
@@ -264,14 +264,14 @@ export function MissionsAttendanceTab({
                 <CalendarCheck2 className="size-5 text-primary" aria-hidden />
                 7일 순환 출석 보드
               </h2>
-              <span className="rounded-sm border border-primary-line bg-primary-soft px-2 py-0.5 text-[11px] font-black text-primary tabular-nums">
+              <span className="rounded-sm border border-primary-line bg-primary-soft px-2 py-0.5 text-xs font-black text-primary tabular-nums">
                 보상 주기 {currentCycleDay}/7일차
               </span>
-              <span className="rounded-sm bg-secondary px-2 py-0.5 text-[11px] font-black text-secondary-foreground tabular-nums">
+              <span className="rounded-sm bg-secondary px-2 py-0.5 text-xs font-black text-secondary-foreground tabular-nums">
                 🔥 연속 {arena.myStats.attendanceStreak}일 · 누적 {arena.myStats.attendanceTotalDays}일
               </span>
             </div>
-            <p className="text-xs text-subtle">
+            <p className="text-sm text-subtle">
               하루 빠져도 7일 보상 주기는 초기화되지 않아요. 누적 출석으로 7일차 SR+ 프리미엄 티켓까지 챙겨 가세요!
             </p>
           </div>
@@ -319,9 +319,9 @@ export function MissionsAttendanceTab({
                         : "border-border bg-well",
                 )}
               >
-                <span className="text-[11px] font-black">{slot.day}일차</span>
+                <span className="text-xs font-black">{slot.day}일차</span>
                 <span className="text-2xl" aria-hidden>{stamped ? "✅" : slot.icon}</span>
-                <span className="text-[11px] leading-tight font-extrabold text-foreground">{slot.label}</span>
+                <span className="text-xs leading-tight font-extrabold text-foreground sm:text-[0.8125rem]">{slot.label}</span>
               </div>
             );
           })}
@@ -341,17 +341,17 @@ export function MissionsAttendanceTab({
                 보유 {arena.myStats.accessoryBoxes}개
               </span>
             </div>
-            <p className="text-xs text-subtle">
+            <p className="text-sm text-subtle">
               덱에 최대 2개 장착해 팀 전체 버프를 주는 장신구 24종! (SSR 5% · SR 20% · R 35% · N 40%)
             </p>
           </div>
 
           {drawnAcc && (
-            <div className="flex items-center gap-3 rounded-xl border border-primary-line bg-primary-soft p-3 text-xs">
+            <div className="flex items-center gap-3 rounded-xl border border-primary-line bg-primary-soft p-3 text-[0.8125rem] sm:text-sm">
               <span className="text-3xl" aria-hidden>{drawnAcc.acc.emblem}</span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-sm bg-primary px-1.5 py-0.5 text-[10px] font-black text-primary-foreground">
+                  <span className="rounded-sm bg-primary px-1.5 py-0.5 text-xs font-black text-primary-foreground">
                     {drawnAcc.acc.rarity}
                   </span>
                   <strong className="font-black text-foreground">{drawnAcc.acc.name}</strong>
@@ -390,7 +390,7 @@ export function MissionsAttendanceTab({
                 🧩 {arena.myStats.shards.toLocaleString()}
               </span>
             </div>
-            <p className="text-xs text-subtle">
+            <p className="text-sm text-subtle">
               남는 아케이드 파편으로 카드 팩 티켓이나 악세서리 상자로 교환할 수 있어요. (교환 전 확인창 표시)
             </p>
           </div>
@@ -398,7 +398,7 @@ export function MissionsAttendanceTab({
             <Button
               type="button"
               variant="outline"
-              className="min-h-10 bg-field text-xs font-extrabold"
+              className="min-h-10 bg-field text-[0.8125rem] font-extrabold sm:text-sm"
               disabled={arena.myStats.shards < 120 || busyKey === "ex_pack_ticket"}
               onClick={() => void handleExchange("pack_ticket")}
             >
@@ -407,7 +407,7 @@ export function MissionsAttendanceTab({
             <Button
               type="button"
               variant="outline"
-              className="min-h-10 bg-field text-xs font-extrabold"
+              className="min-h-10 bg-field text-[0.8125rem] font-extrabold sm:text-sm"
               disabled={arena.myStats.shards < 220 || busyKey === "ex_accessory_box"}
               onClick={() => void handleExchange("accessory_box")}
             >

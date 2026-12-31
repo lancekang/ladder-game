@@ -63,13 +63,13 @@ export function ShardGuideDialog({
         {/* 1. Top Summary Card */}
         <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-primary-line bg-primary-soft p-3.5">
           <div className="space-y-0.5">
-            <span className="block text-[11px] font-bold text-subtle">현재 보유 파편</span>
+            <span className="block text-xs font-bold text-subtle">현재 보유 파편</span>
             <strong className="text-base font-black text-foreground tabular-nums">
               🧩 {shards.toLocaleString()}개
             </strong>
           </div>
           <div className="space-y-0.5 border-l border-border pl-3">
-            <span className="block text-[11px] font-bold text-subtle">지금 제작 · 돌파 가능</span>
+            <span className="block text-xs font-bold text-subtle">지금 제작 · 돌파 가능</span>
             <strong className="text-base font-black text-primary tabular-nums">
               {craftableCount.toLocaleString()}종
             </strong>
@@ -78,12 +78,12 @@ export function ShardGuideDialog({
 
         {/* 2. 3-Step Loop */}
         <div className="space-y-2">
-          <h2 className="text-xs font-extrabold tracking-wide text-subtle">파편 순환 3단계</h2>
+          <h2 className="text-[0.8125rem] font-extrabold tracking-wide text-subtle sm:text-sm">파편 순환 3단계</h2>
           <ol className="space-y-2">
             {LOOP_STEPS.map((item) => (
               <li
                 key={item.step}
-                className="rounded-xl border border-border bg-well p-3 text-xs leading-relaxed"
+                className="rounded-xl border border-border bg-well p-3 text-[0.8125rem] leading-relaxed sm:text-sm"
               >
                 <strong className="block font-black text-foreground">{item.step}</strong>
                 <p className="mt-0.5 text-subtle">{item.desc}</p>
@@ -94,13 +94,13 @@ export function ShardGuideDialog({
 
         {/* 3. Rarity Rates, Duplicate Shards & Craft Cost Table */}
         <div className="space-y-2">
-          <h2 className="text-xs font-extrabold tracking-wide text-subtle">
+          <h2 className="text-[0.8125rem] font-extrabold tracking-wide text-subtle sm:text-sm">
             등급별 출현 확률 · 중복 파편 · 확정 제작 비용
           </h2>
           <div className="overflow-x-auto rounded-xl border border-border bg-field">
-            <table className="w-full border-collapse text-left text-xs tabular-nums">
+            <table className="w-full border-collapse text-left text-[0.8125rem] tabular-nums sm:text-sm">
               <thead>
-                <tr className="border-b border-border bg-well text-[11px] font-extrabold text-subtle">
+                <tr className="border-b border-border bg-well text-xs font-extrabold text-subtle sm:text-[0.8125rem]">
                   <th scope="col" className="px-2.5 py-2">
                     등급
                   </th>
@@ -127,7 +127,7 @@ export function ShardGuideDialog({
                         <div className="flex items-center gap-1.5">
                           <span
                             className={cn(
-                              "inline-block min-w-8 rounded-sm border px-1.5 py-0.5 text-center text-[10px] leading-none font-black",
+                              "inline-block min-w-9 rounded-sm border px-1.5 py-0.5 text-center text-xs leading-none font-black",
                               RARITY_TAG_CLASS[row.rarity],
                             )}
                           >
@@ -160,7 +160,7 @@ export function ShardGuideDialog({
         </div>
 
         {/* 4. Pity / Ceiling & Pickup / Premium Ticket Quick Note */}
-        <div className="space-y-2 rounded-xl border border-warn-line bg-warn-soft p-3 text-xs leading-relaxed text-warn-ink">
+        <div className="space-y-2 rounded-xl border border-warn-line bg-warn-soft p-3 text-[0.8125rem] leading-relaxed text-warn-ink sm:text-sm">
           <div className="flex items-start gap-2">
             <Sparkles className="mt-0.5 size-4 shrink-0" aria-hidden />
             <p>
@@ -168,8 +168,11 @@ export function ShardGuideDialog({
               운에 기대지 않고도 원하는 최애 캐릭터를 반드시 확정 영입할 수 있어요!
             </p>
           </div>
-          <p className="border-t border-warn-line/50 pt-1.5 text-[11px] font-bold">
+          <p className="border-t border-warn-line/50 pt-1.5 text-xs font-bold sm:text-[0.8125rem]">
             ✨ SR+ 프리미엄 티켓 확률: {PREMIUM_PACK_RATE_SUMMARY}
+          </p>
+          <p className="border-t border-warn-line/50 pt-1.5 text-xs font-bold sm:text-[0.8125rem]">
+            ⚗️ 카드 합성 승급: N 3장 → R · R 4장 → SR · SR 5장 → SSR · SSR 6장 → UR (동일 세계관 재료 투입 시 해당 세계관 100% 확정!)
           </p>
         </div>
 
@@ -226,24 +229,24 @@ export function ShardEconomyBanner({
         <div className="space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-sm font-black text-foreground">중복 카드 = 자동 파편 적립 (✨홀로그램 1.5배)</h3>
-            <span className="rounded-sm bg-secondary px-2 py-0.5 text-[11px] font-black text-secondary-foreground tabular-nums">
+            <span className="rounded-sm bg-secondary px-2 py-0.5 text-xs font-black text-secondary-foreground tabular-nums">
               보유 🧩 {shards.toLocaleString()}개
             </span>
           </div>
-          <p className="text-xs leading-relaxed text-subtle">
+          <p className="text-sm leading-relaxed text-subtle">
             이미 보유한 카드는 자동 성급 돌파와 함께 파편으로 적립되어 도감에서 원하는 캐릭터를 확정 제작할 수 있어요.
           </p>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" className="min-h-10 bg-field text-xs font-bold" onClick={onOpenGuide}>
+        <Button type="button" variant="outline" className="min-h-10 bg-field text-[0.8125rem] font-bold sm:text-sm" onClick={onOpenGuide}>
           <span aria-hidden>🧩</span> 파편 가이드 보기
         </Button>
         <Button
           type="button"
           variant={craftableCount > 0 ? "default" : "secondary"}
-          className="min-h-10 text-xs font-bold tabular-nums"
+          className="min-h-10 text-[0.8125rem] font-bold tabular-nums sm:text-sm"
           onClick={onGoCraftableCodex}
         >
           <span aria-hidden>📖</span> 제작 가능 ({craftableCount.toLocaleString()}종)

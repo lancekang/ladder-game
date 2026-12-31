@@ -53,13 +53,15 @@
 ## 2. 타이포그래피 & 수치 규칙
 
 - **글꼴:** `Pretendard Variable` (dynamic subset, `--font-sans`)
+- **단위 & OS 배율 연동 (WCAG 1.4.4 / 1.4.12):** 글자 크기는 고정 `px`(`text-[10px]`, `text-[11px]`) 대신 `rem` 단위 유틸리티(`text-xs`=`0.75rem`, `text-[0.8125rem]`, `text-sm`=`0.875rem`, `text-base`=`1rem`)를 사용하고 `<meta name="text-scale" content="scale" />`로 OS/브라우저 텍스트 확대(최대 200%)를 존중합니다(`:root`/`html` 고정 `font-size` 지정 금지).
+- **가독성 최소 하한선:** 한글 자소 뭉개짐 방지를 위해 소형 배지·캡션도 최소 **`0.75rem` (`12px`, `text-xs`)** 이상을 유지합니다(`12px` 미만 금지; 텍스트 컨테이너는 고정 `height` 대신 `min-h-*` 우선).
 - **한글 줄바꿈:** `word-break: keep-all; overflow-wrap: anywhere;` (`body` 기본 적용)
 - **숫자 정렬:** 점수·타이머·확률·시간·순위표는 반드시 `tabular-nums` (`font-variant-numeric: tabular-nums`)
 - **계층 스케일:**
   - 페이지 제목(`h1`): `text-base font-black md:text-2xl` (홈 히어로 `clamp(17px,5vw,24px) md:text-3xl`)
   - 섹션/스테이지 제목(`h2`): `text-base font-bold md:text-lg`
-  - 단계 라벨(`StepLabel`): `11px`, `font-extrabold`, `tracking-[1px]`, `text-subtle`
-  - 본문/상태: `13px~14px`, 보조 힌트 `12px`
+  - 단계 라벨(`StepLabel`): `11px`, `font-extrabold`, `tracking-[1px]`, `text-subtle` (영문·단계 캡션 예외; 일반 본문·칩·설명에 소형 `px` 금지)
+  - 본문·스킬/규칙 설명: `14px~16px` (`text-sm`~`text-base`), 필터 칩·보조 메타: `13px~14px` (`text-[0.8125rem]`~`text-sm`), 모바일 입력창: `16px` (`text-base md:text-sm`), 배지/캡션 하한선: `12px` (`text-xs`)
   - 대형 점수/크로노미터: `clamp(32px, 8vw, 64px)`, `font-black`
 
 ---

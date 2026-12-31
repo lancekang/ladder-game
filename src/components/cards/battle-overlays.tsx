@@ -85,7 +85,7 @@ export function BattlePhaseSplash({ splash }: { splash: PhaseSplashPayload | nul
       >
         <span
           className={cn(
-            "rounded-sm px-2 py-0.5 text-[10px] font-black tracking-[0.14em] uppercase",
+            "rounded-sm px-2 py-0.5 text-xs font-black tracking-[0.14em] uppercase",
             tone.eyebrow,
           )}
         >
@@ -95,7 +95,7 @@ export function BattlePhaseSplash({ splash }: { splash: PhaseSplashPayload | nul
           {splash.title}
         </div>
         {splash.subtitle && (
-          <p className="text-xs font-bold text-(--arena-muted) sm:text-sm">
+          <p className="text-sm font-bold text-(--arena-muted)">
             {splash.subtitle}
           </p>
         )}
@@ -176,12 +176,23 @@ export function UltimateCutInLayer({
                 src={artUrl}
                 alt=""
                 referrerPolicy="no-referrer"
-                className="size-full object-cover object-[50%_15%]"
+                className={cn(
+                  "size-full object-cover object-[50%_15%]",
+                  cutIn.portraitCrop === "close" && styles.cropClose,
+                  cutIn.portraitCrop === "hero" && styles.cropHero,
+                  cutIn.portraitCrop === "upper" && styles.cropUpper,
+                  cutIn.portraitCrop === "wide" && styles.cropWide,
+                )}
               />
             ) : (
               <div className="grid size-full place-items-center text-5xl sm:text-6xl">
                 <span aria-hidden>{cutIn.emblem}</span>
               </div>
+            )}
+            {cutIn.formTag && (
+              <span className="pointer-events-none absolute inset-x-1 bottom-1 truncate rounded-sm bg-(--arena-well)/90 px-1 py-0.5 text-center text-xs leading-none font-black text-(--arena-gold)">
+                {cutIn.formTag}
+              </span>
             )}
           </div>
 
@@ -189,7 +200,7 @@ export function UltimateCutInLayer({
             <div className="flex flex-wrap items-center justify-center gap-1.5 sm:justify-start">
               <span
                 className={cn(
-                  "rounded-sm px-2 py-0.5 text-[11px] font-black tracking-wide",
+                  "rounded-sm px-2 py-0.5 text-xs font-black tracking-wide",
                   isAlly ? "bg-(--arena-gold) text-(--arena-gold-ink)" : "bg-danger text-danger-foreground",
                 )}
               >
@@ -209,7 +220,7 @@ export function UltimateCutInLayer({
               {cutIn.skillDesc}
             </p>
 
-            <p className="pt-0.5 text-[11px] font-bold text-(--arena-muted)/80">
+            <p className="pt-0.5 text-xs font-bold text-(--arena-muted)/85">
               화면 아무 곳이나 누르면 바로 넘어갑니다
             </p>
           </div>
@@ -282,7 +293,7 @@ export function BattleResultDialog({
           <div className="flex flex-wrap items-center justify-center gap-2">
             <span
               className={cn(
-                "inline-flex items-center gap-1 rounded-sm px-2.5 py-0.5 text-[11px] font-black",
+                "inline-flex items-center gap-1 rounded-sm px-2.5 py-0.5 text-xs font-black",
                 won ? "bg-(--arena-gold) text-(--arena-gold-ink)" : "bg-danger text-danger-foreground",
               )}
             >
@@ -293,13 +304,13 @@ export function BattleResultDialog({
               )}
               {isRanked ? "공식 랭크전 결과" : "친선 모의전 결과"}
             </span>
-            <span className="rounded-sm border border-white/20 bg-white/10 px-2 py-0.5 text-[11px] font-extrabold text-(--arena-ink) tabular-nums">
+            <span className="rounded-sm border border-white/20 bg-white/10 px-2 py-0.5 text-xs font-extrabold text-(--arena-ink) tabular-nums">
               {battle.round} / {battle.maxRounds} 라운드
             </span>
             {ratingDelta !== null && (
               <span
                 className={cn(
-                  "rounded-sm px-2 py-0.5 text-[11px] font-black tabular-nums",
+                  "rounded-sm px-2 py-0.5 text-xs font-black tabular-nums",
                   ratingDelta >= 0 ? "bg-success text-success-foreground" : "bg-danger text-danger-foreground",
                 )}
               >
@@ -307,7 +318,7 @@ export function BattleResultDialog({
               </span>
             )}
             {savingResult && (
-              <span className="text-[11px] font-bold text-(--arena-muted)">기록 저장 중…</span>
+              <span className="text-xs font-bold text-(--arena-muted)">기록 저장 중…</span>
             )}
           </div>
 
@@ -315,15 +326,15 @@ export function BattleResultDialog({
             {won ? "화려한 전술로 승리를 쟁취했습니다!" : "상대 방어 진형에 아쉽게 막혔습니다."}
           </p>
 
-          <div className="grid grid-cols-2 gap-2 pt-1 text-xs font-extrabold tabular-nums">
+          <div className="grid grid-cols-2 gap-2 pt-1 text-[0.8125rem] font-extrabold tabular-nums">
             <div className="rounded-xl border border-white/15 bg-(--arena-well)/75 px-3 py-2">
-              <span className="block text-[10px] font-bold text-(--arena-muted)">아군 생존</span>
+              <span className="block text-xs font-bold text-(--arena-muted)">아군 생존</span>
               <span className="text-sm font-black text-(--arena-gold)">
                 {allyAlive} / {allies.length}
               </span>
             </div>
             <div className="rounded-xl border border-white/15 bg-(--arena-well)/75 px-3 py-2">
-              <span className="block text-[10px] font-bold text-(--arena-muted)">상대 생존</span>
+              <span className="block text-xs font-bold text-(--arena-muted)">상대 생존</span>
               <span className="text-sm font-black text-hot">
                 {enemyAlive} / {enemies.length}
               </span>
@@ -352,12 +363,12 @@ export function BattleResultDialog({
 
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="rounded-sm bg-(--arena-gold) px-2 py-0.5 text-[10px] font-black text-(--arena-gold-ink)">
+                <span className="rounded-sm bg-(--arena-gold) px-2 py-0.5 text-xs font-black text-(--arena-gold-ink)">
                   👑 MVP · {mvpFighter.side === "attacker" ? "아군" : "상대"}
                 </span>
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[11px] font-black",
+                    "inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-black",
                     classPillToneClass(mvpFighter.primaryClass),
                   )}
                 >
@@ -370,10 +381,10 @@ export function BattleResultDialog({
                 <div className="truncate text-base font-black text-foreground">
                   {mvpFighter.name}
                 </div>
-                <div className="truncate text-xs font-bold text-subtle">{mvpFighter.title}</div>
+                <div className="truncate text-sm font-bold text-subtle">{mvpFighter.title}</div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-xs font-bold tabular-nums">
+              <div className="flex flex-wrap items-center gap-2 text-sm font-bold tabular-nums">
                 <span className="rounded-md bg-card px-2 py-0.5 text-primary">
                   총 피해량 {mvpFighter.totalDamageDealt.toLocaleString()}
                 </span>

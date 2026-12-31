@@ -142,6 +142,11 @@ const CONVENTIONS = [
     dontText: "게임마다 임의의 10px · 14px · 18px 반경 혼용",
   },
   {
+    topic: "접근성 타이포그래피",
+    doText: "rem 기반 본문 14px+(text-sm), 배지 최소 12px(text-xs) + text-scale 메타",
+    dontText: "9px~11px 고정 px 텍스트나 텍스트 박스에 고정 height 지정",
+  },
+  {
     topic: "보조 접근성",
     doText: "장식 이모지 aria-hidden + 순위/상태는 .sr-only 병기, SVG id는 useId()",
     dontText: "역할 없는 <span>에 aria-label 작성, 고정 SVG id 하드코딩",
@@ -368,6 +373,7 @@ export function DesignGuide() {
         <div className="ink-box divide-y divide-border rounded-2xl bg-card px-4 md:px-5">
           {[
             { label: "StepLabel · 11px / 800", cls: "text-[11px] font-extrabold tracking-[1px] text-subtle", sample: "01 / 파티 설정" },
+            { label: "Caption Floor · 12px (0.75rem)", cls: "text-xs font-bold text-subtle", sample: "배지·캡션 최소 가독성 하한선 (12px 미만 금지)" },
             { label: "H1 · 24px~30px / 900", cls: "text-2xl font-black tracking-tight md:text-3xl", sample: "오늘은 뭐 할까요?" },
             { label: "H2 · 16px~18px / 700", cls: "text-base font-bold md:text-lg", sample: "폭탄을 피해 눌러보세요!" },
             { label: "Body · 13px~14px / keep-all", cls: "text-sm leading-relaxed text-subtle", sample: "한 기기에서 돌아가며 즐기는 파티·스코어 미니게임입니다. 한글 단어 중간이 어색하게 끊기지 않도록 keep-all을 유지합니다." },

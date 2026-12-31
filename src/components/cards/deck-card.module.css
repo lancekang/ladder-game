@@ -102,9 +102,61 @@
   transition: transform 0.32s ease-out;
 }
 
+.cropClose {
+  object-position: 50% 10%;
+  transform: scale(1.18);
+  filter: contrast(1.06) saturate(1.12);
+}
+
+.cropHero {
+  object-position: 50% 14%;
+  transform: scale(1.08);
+  filter: contrast(1.04) saturate(1.08);
+}
+
+.cropUpper {
+  object-position: 50% 24%;
+  transform: scale(1.04);
+  filter: brightness(1.05) saturate(1.14);
+}
+
+.cropWide {
+  object-position: 50% 18%;
+  transform: scale(1);
+  filter: contrast(1.05) brightness(1.04);
+}
+
+.formAuraRing {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background:
+    radial-gradient(ellipse at 50% 28%, color-mix(in srgb, var(--card-accent) 44%, transparent) 0%, transparent 56%),
+    linear-gradient(180deg, color-mix(in srgb, var(--card-accent) 20%, transparent) 0%, transparent 32%, color-mix(in srgb, var(--card-accent) 18%, transparent) 100%);
+  mix-blend-mode: screen;
+  opacity: 0.72;
+}
+
+.formTagChip {
+  border: 1px solid color-mix(in srgb, var(--card-accent) 85%, #fff);
+  background: color-mix(in srgb, var(--card-accent) 36%, var(--arena-well));
+  color: #fff;
+  text-shadow: 0 1px 2px #000b;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .cardInteractive:hover:not(:disabled) .portraitImg {
-    transform: scale(1.05);
+    transform: scale(1.06);
+  }
+  .cardInteractive:hover:not(:disabled) .cropClose {
+    transform: scale(1.24);
+  }
+  .cardInteractive:hover:not(:disabled) .cropHero {
+    transform: scale(1.14);
+  }
+  .cardInteractive:hover:not(:disabled) .cropUpper {
+    transform: scale(1.1);
   }
 }
 
@@ -262,7 +314,7 @@
 
 .codexDeferredCard {
   content-visibility: auto;
-  contain-intrinsic-size: auto 340px;
+  contain-intrinsic-size: auto 360px;
 }
 
 @media (prefers-reduced-motion: no-preference) {

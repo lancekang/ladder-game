@@ -30,6 +30,9 @@ export const ALL_SKILL_KEYS = [
   "infinity_barrier",
   "conqueror_haki",
   "late_one_punch",
+  "ultra_instinct",
+  "fusion_resonance",
+  "final_explosion",
 ] as const;
 
 export function getUltimateTargetRule(skillKey: string): {
@@ -43,13 +46,28 @@ export function getUltimateTargetRule(skillKey: string): {
   if (skillKey === "iron_fortress" || skillKey === "shadow_summon" || skillKey === "undying_rider") {
     return { targetSide: "ally", aoeMode: "all" };
   }
-  if (skillKey === "infinity_barrier" || skillKey === "malevolent_cleave" || skillKey === "conqueror_haki") {
+  if (
+    skillKey === "infinity_barrier" ||
+    skillKey === "malevolent_cleave" ||
+    skillKey === "conqueror_haki" ||
+    skillKey === "final_explosion"
+  ) {
     return { targetSide: "enemy", aoeMode: "all", ignoreTaunt: true };
   }
-  if (skillKey === "meteor_aoe" || skillKey === "resonance_strike" || skillKey === "titan_rampage") {
+  if (
+    skillKey === "meteor_aoe" ||
+    skillKey === "resonance_strike" ||
+    skillKey === "titan_rampage" ||
+    skillKey === "fusion_resonance"
+  ) {
     return { targetSide: "enemy", aoeMode: "blast3", ignoreTaunt: skillKey !== "titan_rampage" };
   }
-  if (skillKey === "flash_assassin" || skillKey === "quirk_erase" || skillKey === "giant_slayer") {
+  if (
+    skillKey === "flash_assassin" ||
+    skillKey === "quirk_erase" ||
+    skillKey === "giant_slayer" ||
+    skillKey === "ultra_instinct"
+  ) {
     return { targetSide: "enemy", aoeMode: "single", ignoreTaunt: true };
   }
   return { targetSide: "enemy", aoeMode: "single" };
@@ -86,6 +104,81 @@ export function executeUltimateSkill(ctx: UltimateExecutionContext): {
   const scale = (actor.skillParam / 100) * actor.ultPowerMult;
   const sk = actor.skillKey;
   const hasShock = actor.brawlerShockTier > 0;
+
+  if (sk === "ultra_instinct") {
+    actor.dodgeChance = Math.min(0.45, Math.max(actor.dodgeChance, 0.32));
+    actor.barriers = Math.min(3, actor.barriers + 1);
+    actor.counterStanceTurns = Math.max(actor.counterStanceTurns, 2);
+    const imp = applyDamage(actor, primaryTarget, actor.atk * 2.45 * (scale / 1.3), {
+      ignoreShield: true,
+      extraCrit: 0.4,
+      vfx: "slash",
+      shockBonus: hasShock,
+    });
+    imp.statusTag = imp.statusTag ?? "극의 일섬!";
+    impacts.push(imp);
+    impacts.push({ uid: actor.uid, vfx: "shield", statusTag: "자동 회피·반격" });
+    pushNote(`극의 태세: [${actor.name}]이(가) 회피 집중(32%)과 절대 배리어 1회를 재충전하고, 적 회피 시 자동 반격합니다.`);
+    return {
+      impacts,
+      logText: `✨ ${actor.name} 극의 필살기 [${actor.skillName}]!! 방어를 무시하며 ${primaryTarget.name}에게 ${imp.damage ?? 0} 무결의 일격!`,
+    };
+  }
+
+  if (sk === "fusion_resonance") {
+    const blast = getBlastTargets(primaryTarget);
+    const resMult = 1 + actor.partnerMatchCount * 0.14;
+    for (const e of blast) {
+      const isMain = e.uid === primaryTarget.uid;
+      impacts.push(
+        applyDamage(actor, e, actor.atk * (isMain ? 2.35 : 0.85) * resMult * (scale / 1.28), {
+          halfIgnoreShield: isMain,
+          extraCrit: isMain ? 0.34 : 0.12,
+          vfx: isMain ? "blast" : "impact",
+          shockBonus: hasShock && isMain,
+        }),
+      );
+    }
+    if (actor.partnerKeys.length > 0) {
+      for (const ally of allies) {
+        if (ally.uid !== actor.uid && actor.partnerKeys.includes(ally.characterKey)) {
+          ally.ep = Math.min(MAX_FIGHTER_EP, ally.ep + 15);
+          impacts.push({ uid: ally.uid, vfx: "heal", statusTag: "공명 +15 EP" });
+        }
+      }
+    }
+    const sum = impacts.reduce((s, x) => s + (x.damage ?? 0), 0);
+    pushNote(
+      actor.partnerMatchCount > 0
+        ? `합체 공명 x${actor.partnerMatchCount}: 동료와의 공명으로 위력이 +${actor.partnerMatchCount * 14}% 증폭되고 파트너에게 +15 EP를 전달했습니다!`
+        : `합체 연격: 도발을 무시하고 중심 표적과 양옆 인접 적에게 합체 에너지를 연쇄 방출했습니다.`,
+    );
+    return {
+      impacts,
+      logText: `🔗 ${actor.name} 합체 필살기 [${actor.skillName}]!! ${blast.length}명에게 합계 ${sum} 공명 연격!`,
+    };
+  }
+
+  if (sk === "final_explosion") {
+    const burn = Math.max(0, Math.min(actor.hp - 1, Math.round(actor.hp * 0.22)));
+    actor.hp = Math.max(1, actor.hp - burn);
+    for (const e of foes) {
+      impacts.push(
+        applyDamage(actor, e, (actor.atk * 1.58 + burn * 1.15) * (scale / 1.28), {
+          ignoreShield: true,
+          extraCrit: 0.2,
+          vfx: "blast",
+          shockBonus: hasShock,
+        }),
+      );
+    }
+    const sum = impacts.reduce((s, x) => s + (x.damage ?? 0), 0);
+    pushNote(`결사의 연소: [${actor.name}]이(가) 체력 ${burn}을 태워 보호막을 무시하는 광역 초폭발을 일으켰습니다!`);
+    return {
+      impacts,
+      logText: `🔥 ${actor.name} 결사기 [${actor.skillName}]!! 체력 ${burn} 소모로 적 전체에 합계 ${sum} 초폭발 피해!`,
+    };
+  }
 
   if (sk === "late_one_punch") {
     const imp = applyDamage(actor, primaryTarget, actor.atk * 3.45 * (scale / 1.4), {

@@ -162,11 +162,11 @@ export function PackShopTab({
       {starterReady && (
         <section className="ink-box ceremony-glow flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-primary-soft p-4 sm:p-5">
           <div className="space-y-1">
-            <span className="inline-flex items-center gap-1 rounded-sm bg-(--arena-gold) px-2 py-0.5 text-[11px] font-black text-(--arena-gold-ink)">
+            <span className="inline-flex items-center gap-1 rounded-sm bg-(--arena-gold) px-2 py-0.5 text-xs font-black text-(--arena-gold-ink)">
               🎁 첫 참가 기본 보급
             </span>
             <h2 className="text-base font-black sm:text-lg">올스타 기본 스타터 팩 (총 10장 지급)</h2>
-            <p className="text-xs leading-relaxed text-subtle sm:text-sm">
+            <p className="text-sm leading-relaxed text-subtle">
               <strong>SR 영웅 1장 + 저코스트 기본 진형</strong>이 포함되어 첫날 바로 15코스트 5인 덱을 짤 수 있어요. (SSR·UR 신화 카드는 실제 팩에서 극악의 확률로 등장합니다!)
             </p>
           </div>
@@ -191,17 +191,17 @@ export function PackShopTab({
         >
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-sm bg-primary px-2 py-0.5 text-[10px] font-black text-primary-foreground">
+              <span className="rounded-sm bg-primary px-2 py-0.5 text-xs font-black text-primary-foreground">
                 TODAY PICKUP
               </span>
-              <h2 className="text-sm font-black text-foreground">오늘의 순환 픽업 세계관 3종</h2>
-              <span className="text-[11px] text-subtle">(30개 세계관 균등 드롭 기반 · KST 매일 변경)</span>
+              <h2 className="text-sm font-black text-foreground sm:text-base">오늘의 순환 픽업 세계관 3종</h2>
+              <span className="text-xs text-subtle">(30개 세계관 균등 드롭 기반 · KST 매일 변경)</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {pickupSeries.map((s) => (
                 <span
                   key={s.id}
-                  className="inline-flex items-center gap-1 rounded-lg border border-primary-line bg-primary-soft px-2.5 py-1 text-xs font-extrabold text-foreground"
+                  className="inline-flex items-center gap-1 rounded-lg border border-primary-line bg-primary-soft px-2.5 py-1 text-[0.8125rem] font-extrabold text-foreground sm:text-sm"
                 >
                   <span aria-hidden>{s.emblem}</span>
                   <span>{s.name}</span>
@@ -210,7 +210,7 @@ export function PackShopTab({
             </div>
           </div>
 
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-control bg-field px-3 py-2 text-xs font-bold text-foreground">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-control bg-field px-3 py-2 text-sm font-bold text-foreground">
             <Checkbox
               checked={pickupBoost}
               onCheckedChange={(checked) => setPickupBoost(Boolean(checked))}
@@ -233,7 +233,7 @@ export function PackShopTab({
         >
           <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="text-[11px] font-extrabold tracking-wider text-(--arena-gold)">
+              <span className="text-xs font-extrabold tracking-wider text-(--arena-gold)">
                 PACK OPENING{revealState.count > 1 ? ` · ${revealState.count}PACKS` : ""}
               </span>
               <h3 className="text-base font-black sm:text-lg">
@@ -243,14 +243,14 @@ export function PackShopTab({
               </h3>
               {allFlipped && (
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-sm border border-(--arena-line) bg-(--arena-well)/85 px-2 py-0.5 text-[11px] font-black text-(--arena-ink) tabular-nums">
+                  <span className="rounded-sm border border-(--arena-line) bg-(--arena-well)/85 px-2 py-0.5 text-xs font-black text-(--arena-ink) tabular-nums">
                     신규 {newCardsCount}장
                   </span>
                   {totalShardsGained > 0 && (
                     <button
                       type="button"
                       onClick={onOpenShardGuide}
-                      className="inline-flex min-h-10 items-center gap-1 rounded-md border border-(--arena-gold)/60 bg-(--arena-gold) px-2.5 py-1 text-[11px] font-black text-(--arena-gold-ink) tabular-nums transition-opacity hover:opacity-90"
+                      className="inline-flex min-h-10 items-center gap-1 rounded-md border border-(--arena-gold)/60 bg-(--arena-gold) px-2.5 py-1 text-xs font-black text-(--arena-gold-ink) tabular-nums transition-opacity hover:opacity-90"
                     >
                       🧩 중복 파편 +{totalShardsGained.toLocaleString()}개 적립!
                     </button>
@@ -334,7 +334,7 @@ export function PackShopTab({
                       {card.rarity === "UR" ? "🌈" : card.rarity === "SSR" ? "🌟" : card.rarity === "SR" ? "💠" : "🃏"}
                     </span>
                     <strong className="text-sm font-black text-(--arena-gold)">{hintLabel}</strong>
-                    <span className="rounded-full bg-(--arena-well)/80 px-3 py-1 text-[11px] font-bold text-(--arena-muted)">
+                    <span className="rounded-full bg-(--arena-well)/80 px-3 py-1 text-xs font-bold text-(--arena-muted)">
                       탭하여 공개 ({idx + 1}/{revealState.items.length})
                     </span>
                   </button>
@@ -370,7 +370,7 @@ export function PackShopTab({
       <section aria-label="오늘의 카드 팩 보급소" className="space-y-2.5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-base font-black md:text-lg">📦 오늘의 무료 팩 보급소 (하루 최대 3팩)</h2>
-          <p className="text-xs text-subtle tabular-nums">
+          <p className="text-xs text-subtle tabular-nums sm:text-[0.8125rem]">
             출현 확률: <strong className="text-danger">UR 신화 0.8%</strong> · <strong className="text-foreground">SSR 2.5%</strong> · SR 10% · R 30% · N 56.7% (✨포일 5%)
           </p>
         </div>
@@ -399,14 +399,14 @@ export function PackShopTab({
                 <Link
                   href="/games/dice/"
                   prefetch={false}
-                  className="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg border border-control bg-field px-2.5 text-xs font-bold hover:bg-muted"
+                  className="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg border border-control bg-field px-2.5 text-sm font-bold hover:bg-muted"
                 >
                   🎲 주사위 1판
                 </Link>
                 <Link
                   href="/games/target/"
                   prefetch={false}
-                  className="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg border border-control bg-field px-2.5 text-xs font-bold hover:bg-muted"
+                  className="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg border border-control bg-field px-2.5 text-sm font-bold hover:bg-muted"
                 >
                   🎯 표적 터치
                 </Link>
@@ -426,7 +426,7 @@ export function PackShopTab({
               <Link
                 href="/games/timing/"
                 prefetch={false}
-                className="inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-control bg-field px-3 text-xs font-bold hover:bg-muted"
+                className="inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-control bg-field px-3 text-sm font-bold hover:bg-muted"
               >
                 ⏱️ 다른 종목 도전하러 가기 →
               </Link>
@@ -440,7 +440,7 @@ export function PackShopTab({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5">
             <h3 className="text-sm font-black md:text-base">🎫 보유 티켓 · 악세서리 상자</h3>
-            <p className="text-xs text-subtle tabular-nums">
+            <p className="text-sm text-subtle tabular-nums">
               일반 팩 티켓 <strong className="text-foreground">{arena.myStats.packTickets}장</strong> · SR+ 프리미엄 티켓{" "}
               <strong className="text-danger">{arena.myStats.premiumTickets}장</strong> · 악세서리 상자{" "}
               <strong className="text-primary">{arena.myStats.accessoryBoxes}개</strong>
@@ -504,7 +504,7 @@ export function PackShopTab({
           )}
         </div>
 
-        <p className="rounded-lg border border-border bg-well px-3 py-1.5 text-[11px] font-bold text-subtle">
+        <p className="rounded-lg border border-border bg-well px-3 py-1.5 text-xs font-bold text-subtle sm:text-[0.8125rem]">
           ✨ <strong className="text-foreground">SR+ 프리미엄 티켓 상향 확률:</strong> {PREMIUM_PACK_RATE_SUMMARY}
         </p>
       </section>
@@ -551,22 +551,22 @@ function MissionPackCard({
             {emoji}
           </span>
           {claimed ? (
-            <span className="inline-flex items-center gap-1 rounded-sm border border-success-line bg-success-soft px-2 py-0.5 text-[11px] font-extrabold text-success">
+            <span className="inline-flex items-center gap-1 rounded-sm border border-success-line bg-success-soft px-2 py-0.5 text-xs font-extrabold text-success">
               <CheckCircle2 className="size-3.5" aria-hidden />
               오늘 수령 완료
             </span>
           ) : unlocked ? (
-            <span className="rounded-sm bg-accent px-2 py-0.5 text-[11px] font-black text-accent-foreground">
+            <span className="rounded-sm bg-accent px-2 py-0.5 text-xs font-black text-accent-foreground">
               개봉 가능!
             </span>
           ) : (
-            <span className="rounded-sm bg-secondary px-2 py-0.5 text-[11px] font-bold text-secondary-foreground">
+            <span className="rounded-sm bg-secondary px-2 py-0.5 text-xs font-bold text-secondary-foreground">
               미션 진행 중
             </span>
           )}
         </div>
         <h3 className="text-sm font-black md:text-base">{title}</h3>
-        <p className="text-xs leading-relaxed text-subtle">{subtitle}</p>
+        <p className="text-sm leading-relaxed text-subtle">{subtitle}</p>
       </div>
 
       {claimed ? (

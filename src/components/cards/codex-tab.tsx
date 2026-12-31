@@ -1,10 +1,9 @@
 "use client";
 
 import { useDeferredValue, useMemo, useState } from "react";
-import { ArrowUpDown, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ScrollStrip } from "@/components/ui/scroll-strip";
 import {
   CLASS_META,
   CRAFT_SHARD_COST,
@@ -18,6 +17,7 @@ import {
 import { useDeckArena } from "@/lib/deck-arena";
 import { cn } from "@/lib/utils";
 import { AllStarCard } from "./allstar-card";
+import { CardFilterDropdown } from "./card-filter-dropdown";
 import styles from "./deck-card.module.css";
 
 export type OwnershipFilter = "all" | "owned" | "missing" | "craftable";
@@ -51,6 +51,7 @@ export function CodexTab({
   const [seriesFilter, setSeriesFilter] = useState<string>("all");
   const [classFilter, setClassFilter] = useState<CardClass | "all">("all");
   const [rarityFilter, setRarityFilter] = useState<CardRarity | "all">("all");
+  const [traitFilter, setTraitFilter] = useState<"all" | "form" | "partner">("all");
   const [sortMode, setSortMode] = useState<CodexSortMode>("default");
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
@@ -64,6 +65,7 @@ export function CodexTab({
     seriesFilter !== "all" ||
     classFilter !== "all" ||
     rarityFilter !== "all" ||
+    traitFilter !== "all" ||
     ownerFilter !== "all" ||
     sortMode !== "default";
   const hasAccFilters = query.trim().length > 0 || ownerFilter === "owned" || ownerFilter === "missing";
@@ -74,6 +76,7 @@ export function CodexTab({
     setSeriesFilter("all");
     setClassFilter("all");
     setRarityFilter("all");
+    setTraitFilter("all");
     setSortMode("default");
     onChangeOwnerFilter("all");
     resetPaging();
@@ -126,6 +129,8 @@ export function CodexTab({
       if (seriesFilter !== "all" && card.seriesId !== seriesFilter) return false;
       if (classFilter !== "all" && !card.classes.includes(classFilter)) return false;
       if (rarityFilter !== "all" && card.rarity !== rarityFilter) return false;
+      if (traitFilter === "form" && !card.formTag) return false;
+      if (traitFilter === "partner" && (card.partnerKeys?.length ?? 0) === 0) return false;
 
       const prog = arena.myCards[card.id];
       if (ownerFilter === "owned" && !prog) return false;
@@ -175,6 +180,7 @@ export function CodexTab({
     seriesFilter,
     classFilter,
     rarityFilter,
+    traitFilter,
     ownerFilter,
     deferredQuery,
     seriesMap,
@@ -183,7 +189,7 @@ export function CodexTab({
 
   const chipClass = (active: boolean) =>
     cn(
-      "min-h-10 shrink-0 rounded-lg border px-2.5 text-xs font-bold whitespace-nowrap transition-colors",
+      "min-h-10 shrink-0 rounded-lg border px-3 text-[0.8125rem] font-bold whitespace-nowrap transition-colors sm:text-sm",
       active
         ? "border-ink bg-primary text-primary-foreground"
         : "border-control bg-field text-foreground hover:bg-muted",
@@ -201,20 +207,41 @@ export function CodexTab({
                 {ownedCount} / {totalCount}장 ({pct}%)
               </span>
             </h2>
-            <p className="mt-0.5 text-xs text-subtle tabular-nums">
+            <p className="mt-0.5 text-[0.8125rem] text-subtle tabular-nums sm:text-sm">
               ✨ 홀로그램 {foilCount}종 수집 · 🧩 아케이드 파편{" "}
               <strong className="text-foreground">{arena.myStats.shards.toLocaleString()}</strong>개 (카드를 눌러 상세 스킬 및 확정 제작 가능)
             </p>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="min-h-10 bg-field text-xs font-bold"
-            onClick={onOpenShardGuide}
-          >
-            🧩 파편 모으는 법
-          </Button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              aria-pressed={codexView === "cards"}
+              onClick={() => setCodexView("cards")}
+              className={chipClass(codexView === "cards")}
+            >
+              🃏 캐릭터 ({totalCount.toLocaleString()})
+            </button>
+            <button
+              type="button"
+              aria-pressed={codexView === "accessories"}
+              onClick={() => {
+                setCodexView("accessories");
+                if (ownerFilter === "craftable") onChangeOwnerFilter("all");
+              }}
+              className={chipClass(codexView === "accessories")}
+            >
+              💍 악세서리 ({Object.keys(arena.myAccessories).length}/{arena.accessories.length})
+            </button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-10 bg-field text-[0.8125rem] font-bold sm:text-sm"
+              onClick={onOpenShardGuide}
+            >
+              🧩 파편 모으는 법
+            </Button>
+          </div>
         </div>
         <div
           className="mt-2.5 h-2.5 overflow-hidden rounded-full border border-control bg-well"
@@ -227,31 +254,8 @@ export function CodexTab({
           <div className="h-full bg-primary transition-all" style={{ width: `${pct}%` }} />
         </div>
 
-        {/* Sub-view Switcher: Cards vs Accessories */}
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            aria-pressed={codexView === "cards"}
-            onClick={() => setCodexView("cards")}
-            className={chipClass(codexView === "cards")}
-          >
-            🃏 캐릭터 도감 ({totalCount.toLocaleString()}장)
-          </button>
-          <button
-            type="button"
-            aria-pressed={codexView === "accessories"}
-            onClick={() => {
-              setCodexView("accessories");
-              if (ownerFilter === "craftable") onChangeOwnerFilter("all");
-            }}
-            className={chipClass(codexView === "accessories")}
-          >
-            💍 악세서리 도감 ({Object.keys(arena.myAccessories).length}/{arena.accessories.length})
-          </button>
-        </div>
-
-        {/* Search & Ownership Filter */}
-        <div className="mt-3.5 flex flex-wrap items-center gap-2">
+        {/* Compact Search & Dropdown Filter Toolbar */}
+        <div className="mt-3 flex flex-col gap-2 lg:flex-row lg:items-center">
           <div className="relative min-w-[200px] flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle" aria-hidden />
             <Input
@@ -262,160 +266,130 @@ export function CodexTab({
               }}
               placeholder={codexView === "cards" ? "캐릭터, 작품명, 필살기 검색…" : "악세서리 이름, 설명, 등급 검색…"}
               aria-label="도감 검색"
-              className="h-10 bg-field pl-9 text-xs sm:text-sm"
+              className="h-10 bg-field pl-9"
             />
           </div>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="보유 상태 필터">
-            {(codexView === "cards"
-              ? ([
-                  ["all", "전체"],
-                  ["owned", "보유"],
-                  ["missing", "미보유"],
-                  ["craftable", `🧩 제작 가능 (${craftableCount.toLocaleString()})`],
-                ] as const)
-              : ([
-                  ["all", "전체"],
-                  ["owned", "보유"],
-                  ["missing", "미보유"],
-                ] as const)
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={ownerFilter === id}
-                onClick={() => {
-                  onChangeOwnerFilter(id);
-                  resetPaging();
-                }}
-                className={cn(chipClass(ownerFilter === id), "tabular-nums")}
-              >
-                {label}
-              </button>
-            ))}
+
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+            <CardFilterDropdown
+              label="보유"
+              value={ownerFilter}
+              defaultValue="all"
+              options={
+                codexView === "cards"
+                  ? [
+                      { value: "all", label: "전체" },
+                      { value: "owned", label: "보유 중", badge: String(ownedCount) },
+                      { value: "missing", label: "미보유", badge: String(Math.max(0, totalCount - ownedCount)) },
+                      { value: "craftable", label: "🧩 제작 가능", badge: String(craftableCount) },
+                    ]
+                  : [
+                      { value: "all", label: "전체" },
+                      { value: "owned", label: "보유 중" },
+                      { value: "missing", label: "미보유" },
+                    ]
+              }
+              onChange={(v) => {
+                onChangeOwnerFilter(v as OwnershipFilter);
+                resetPaging();
+              }}
+            />
+
+            {codexView === "cards" && (
+              <>
+                <CardFilterDropdown
+                  label="세계관"
+                  value={seriesFilter}
+                  defaultValue="all"
+                  contentClassName="min-w-64"
+                  options={[
+                    { value: "all", label: `🌐 전체 (${arena.series.length})` },
+                    ...arena.series.map((s) => {
+                      const ws = worldStats.get(s.id) ?? { total: 0, owned: 0 };
+                      return {
+                        value: s.id,
+                        label: `${s.emblem} ${s.name}`,
+                        badge: `${ws.owned}/${ws.total}`,
+                      };
+                    }),
+                  ]}
+                  onChange={(v) => {
+                    setSeriesFilter(v);
+                    resetPaging();
+                  }}
+                />
+                <CardFilterDropdown
+                  label="등급"
+                  value={rarityFilter}
+                  defaultValue="all"
+                  options={[
+                    { value: "all", label: "전체" },
+                    { value: "UR", label: "UR" },
+                    { value: "SSR", label: "SSR" },
+                    { value: "SR", label: "SR" },
+                    { value: "R", label: "R" },
+                    { value: "N", label: "N" },
+                  ]}
+                  onChange={(v) => {
+                    setRarityFilter(v as CardRarity | "all");
+                    resetPaging();
+                  }}
+                />
+                <CardFilterDropdown
+                  label="클래스"
+                  value={classFilter}
+                  defaultValue="all"
+                  options={[
+                    { value: "all", label: "전체" },
+                    ...(Object.keys(CLASS_META) as CardClass[]).map((cls) => ({
+                      value: cls,
+                      label: `${CLASS_META[cls].emoji} ${CLASS_META[cls].label}`,
+                    })),
+                  ]}
+                  onChange={(v) => {
+                    setClassFilter(v as CardClass | "all");
+                    resetPaging();
+                  }}
+                />
+                <CardFilterDropdown
+                  label="특성"
+                  value={traitFilter}
+                  defaultValue="all"
+                  options={[
+                    { value: "all", label: "전체" },
+                    { value: "form", label: "✦ 변신·폼 카드" },
+                    { value: "partner", label: "🔗 합체·유대 공명" },
+                  ]}
+                  onChange={(v) => {
+                    setTraitFilter(v as "all" | "form" | "partner");
+                    resetPaging();
+                  }}
+                />
+                <CardFilterDropdown
+                  label="정렬"
+                  value={sortMode}
+                  defaultValue="default"
+                  options={SORT_OPTIONS.map((o) => ({ value: o.id, label: o.label }))}
+                  onChange={(v) => {
+                    setSortMode(v as CodexSortMode);
+                    resetPaging();
+                  }}
+                />
+              </>
+            )}
+
             {hasActiveFilters && (
               <Button
                 type="button"
                 variant="outline"
-                className="min-h-10 bg-field px-3 text-xs font-bold"
+                className="col-span-2 min-h-10 bg-field px-3 text-[0.8125rem] font-bold sm:col-span-1 sm:text-sm"
                 onClick={resetAllFilters}
               >
-                ↺ 필터 초기화
+                ↺ 초기화
               </Button>
             )}
           </div>
         </div>
-
-        {codexView === "cards" && (
-          <>
-            {/* Worlds Horizontal Scroller */}
-            <ScrollStrip
-              role="group"
-              ariaLabel="세계관 필터"
-              className="mt-2.5"
-              scrollerClassName="gap-1.5 pb-0.5"
-            >
-              <button
-                type="button"
-                aria-pressed={seriesFilter === "all"}
-                onClick={() => {
-                  setSeriesFilter("all");
-                  resetPaging();
-                }}
-                className={chipClass(seriesFilter === "all")}
-              >
-                🌐 {arena.series.length}개 세계관 전체
-              </button>
-              {arena.series.map((s) => {
-                const ws = worldStats.get(s.id) ?? { total: 0, owned: 0 };
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    aria-pressed={seriesFilter === s.id}
-                    onClick={() => {
-                      setSeriesFilter(s.id);
-                      resetPaging();
-                    }}
-                    className={chipClass(seriesFilter === s.id)}
-                  >
-                    {s.emblem} {s.name}{" "}
-                    <span className="opacity-80 tabular-nums">
-                      ({ws.owned}/{ws.total})
-                    </span>
-                  </button>
-                );
-              })}
-            </ScrollStrip>
-
-            {/* Class & Rarity Filter */}
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {(["all", "UR", "SSR", "SR", "R", "N"] as const).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  aria-pressed={rarityFilter === r}
-                  onClick={() => {
-                    setRarityFilter(r);
-                    resetPaging();
-                  }}
-                  className={chipClass(rarityFilter === r)}
-                >
-                  {r === "all" ? "모든 등급" : r}
-                </button>
-              ))}
-              <span className="mx-1 self-center text-subtle" aria-hidden>
-                |
-              </span>
-              <button
-                type="button"
-                aria-pressed={classFilter === "all"}
-                onClick={() => {
-                  setClassFilter("all");
-                  resetPaging();
-                }}
-                className={chipClass(classFilter === "all")}
-              >
-                모든 클래스
-              </button>
-              {(Object.keys(CLASS_META) as CardClass[]).map((cls) => (
-                <button
-                  key={cls}
-                  type="button"
-                  aria-pressed={classFilter === cls}
-                  onClick={() => {
-                    setClassFilter(cls);
-                    resetPaging();
-                  }}
-                  className={chipClass(classFilter === cls)}
-                >
-                  {CLASS_META[cls].emoji} {CLASS_META[cls].label}
-                </button>
-              ))}
-            </div>
-
-            {/* Sort Bar */}
-            <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border pt-2">
-              <span className="inline-flex items-center gap-1 pr-1 text-[11px] font-extrabold text-subtle">
-                <ArrowUpDown className="size-3.5" aria-hidden />
-                정렬
-              </span>
-              {SORT_OPTIONS.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  aria-pressed={sortMode === opt.id}
-                  onClick={() => {
-                    setSortMode(opt.id);
-                    resetPaging();
-                  }}
-                  className={cn(chipClass(sortMode === opt.id), "min-h-10 text-[11px]")}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
       </div>
 
       {/* Accessories Codex or Paginated Cards Grid */}
@@ -445,18 +419,18 @@ export function CodexTab({
                   </span>
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-sm bg-primary px-1.5 py-0.5 text-[10px] font-black text-primary-foreground">
+                      <span className="rounded-sm bg-primary px-1.5 py-0.5 text-xs font-black text-primary-foreground">
                         {acc.rarity}
                       </span>
                       <strong className="text-sm font-black text-foreground">{acc.name}</strong>
                       {prog ? (
-                        <span className="text-[11px] font-bold text-warn-ink">★{stars} ({prog.quantity}개)</span>
+                        <span className="text-xs font-bold text-warn-ink sm:text-[0.8125rem]">★{stars} ({prog.quantity}개)</span>
                       ) : (
-                        <span className="text-[10px] font-bold text-subtle">미보유</span>
+                        <span className="text-xs font-bold text-subtle">미보유</span>
                       )}
                     </div>
-                    <p className="text-[11px] text-subtle">{acc.title}</p>
-                    <p className="text-xs font-bold text-primary">{formatAccessoryBonus(acc, stars)}</p>
+                    <p className="text-xs text-subtle sm:text-[0.8125rem]">{acc.title}</p>
+                    <p className="text-[0.8125rem] font-bold text-primary sm:text-sm">{formatAccessoryBonus(acc, stars)}</p>
                   </div>
                 </div>
               );
@@ -472,7 +446,7 @@ export function CodexTab({
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="flex items-center justify-between text-xs text-subtle tabular-nums">
+          <div className="flex items-center justify-between text-[0.8125rem] text-subtle tabular-nums sm:text-sm">
             <span>
               검색 결과 <strong className="text-foreground">{filtered.length.toLocaleString()}</strong>장 중{" "}
               <strong className="text-foreground">{Math.min(visibleLimit, filtered.length).toLocaleString()}</strong>장 표시

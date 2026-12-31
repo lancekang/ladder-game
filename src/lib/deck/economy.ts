@@ -6,9 +6,65 @@ import type {
   AccessoryEffectKey,
   CardRarity,
   DeckAccessory,
+  DeckCard,
   DeckSeries,
+  OwnedCardProgress,
   SeasonTierInfo,
+  SynthesisRecipe,
+  SynthesisSourceRarity,
 } from "./types";
+
+export const SYNTHESIS_RECIPES: readonly SynthesisRecipe[] = [
+  { sourceRarity: "N", targetRarity: "R", requiredCount: 3, label: "일반 3장 → 희귀 1장" },
+  { sourceRarity: "R", targetRarity: "SR", requiredCount: 4, label: "희귀 4장 → 영웅 1장" },
+  { sourceRarity: "SR", targetRarity: "SSR", requiredCount: 5, label: "영웅 5장 → 전설 1장" },
+  { sourceRarity: "SSR", targetRarity: "UR", requiredCount: 6, label: "전설 6장 → 신화 1장" },
+];
+
+export const SYNTHESIS_RECIPE_BY_SOURCE: Record<SynthesisSourceRarity, SynthesisRecipe> = {
+  N: SYNTHESIS_RECIPES[0],
+  R: SYNTHESIS_RECIPES[1],
+  SR: SYNTHESIS_RECIPES[2],
+  SSR: SYNTHESIS_RECIPES[3],
+};
+
+/**
+ * Counts how many synthesis batches can be executed right now using only surplus
+ * duplicate copies (`quantity - 1` when card is protected/owned, or full quantity if specified).
+ */
+export function countSynthesizableBatches(
+  cards: readonly DeckCard[],
+  ownedMap: Readonly<Record<string, OwnedCardProgress>>,
+  options: { includeSingleOwned?: boolean; protectedIds?: ReadonlySet<string> } = {},
+): number {
+  const surplusByRarity: Record<SynthesisSourceRarity, number> = { N: 0, R: 0, SR: 0, SSR: 0 };
+  for (const c of cards) {
+    if (c.rarity === "UR") continue;
+    const prog = ownedMap[c.id];
+    if (!prog) continue;
+    const isProtected = options.protectedIds?.has(c.id) ?? false;
+    const keep = isProtected || !options.includeSingleOwned ? 1 : 0;
+    const avail = Math.max(0, prog.quantity - keep);
+    surplusByRarity[c.rarity] += avail;
+  }
+  return (
+    Math.floor(surplusByRarity.N / 3) +
+    Math.floor(surplusByRarity.R / 4) +
+    Math.floor(surplusByRarity.SR / 5) +
+    Math.floor(surplusByRarity.SSR / 6)
+  );
+}
+
+export const SYNTHESIS_BASE_FOIL_CHANCE = 0.08;
+export const SYNTHESIS_FOIL_BONUS_PER_MATERIAL = 0.04;
+export const SYNTHESIS_MAX_FOIL_CHANCE = 0.32;
+
+export function calcSynthesisFoilChance(foilMaterialCount: number): number {
+  return Math.min(
+    SYNTHESIS_MAX_FOIL_CHANCE,
+    SYNTHESIS_BASE_FOIL_CHANCE + Math.max(0, foilMaterialCount) * SYNTHESIS_FOIL_BONUS_PER_MATERIAL,
+  );
+}
 
 export const CRAFT_SHARD_COST: Record<CardRarity, number> = {
   UR: 2200,

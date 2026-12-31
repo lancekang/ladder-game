@@ -99,15 +99,15 @@ export function CoworkerDeckPreviewDialog({
     >
       <div className="space-y-4">
         {/* Record & Triangle Matchup Summary */}
-        <div className="grid grid-cols-2 gap-2.5 text-xs">
+        <div className="grid grid-cols-2 gap-2.5 text-[0.8125rem] sm:text-sm">
           <div className="rounded-xl border border-border bg-well p-3 tabular-nums">
-            <span className="block text-[11px] font-bold text-subtle">전적 (공격 / 방어)</span>
+            <span className="block text-xs font-bold text-subtle">전적 (공격 / 방어)</span>
             <strong className="mt-0.5 block font-black text-foreground">
               {deck.wins}승 {deck.losses}패 · 방어 {deck.defenseWins}승 {deck.defenseLosses}패
             </strong>
           </div>
           <div className="rounded-xl border border-primary-line bg-primary-soft p-3 tabular-nums">
-            <span className="block text-[11px] font-bold text-subtle">내 덱과 클래스 상성</span>
+            <span className="block text-xs font-bold text-subtle">내 덱과 클래스 상성</span>
             <strong className="mt-0.5 block font-black text-foreground">
               {info.myAdv > info.enemyAdv
                 ? `유리 (${info.myAdv} vs ${info.enemyAdv})`
@@ -122,7 +122,7 @@ export function CoworkerDeckPreviewDialog({
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {info.entries.map((entry, idx) => (
             <div key={`${entry.card.id}-${idx}`} className="space-y-1">
-              <span className="block text-center text-[10px] font-black text-subtle">
+              <span className="block text-center text-xs font-black text-subtle">
                 {idx + 1}번 · {idx <= 1 ? "전열" : idx === 2 ? "중열" : "후열"}
               </span>
               <AllStarCard
@@ -142,7 +142,7 @@ export function CoworkerDeckPreviewDialog({
         </div>
 
         {/* Active Synergies & Accessories */}
-        <div className="space-y-2 rounded-xl border border-border bg-field p-3 text-xs">
+        <div className="space-y-2 rounded-xl border border-border bg-field p-3 text-[0.8125rem] sm:text-sm">
           <div>
             <strong className="text-foreground">발동 시너지 ({info.synergies.length}개)</strong>
             {info.synergies.length === 0 ? (
@@ -152,7 +152,7 @@ export function CoworkerDeckPreviewDialog({
                 {info.synergies.map((syn) => (
                   <span
                     key={`${syn.kind}-${syn.key}`}
-                    className="inline-flex items-center gap-1 rounded-md border border-control bg-well px-2 py-0.5 text-[11px] font-bold text-foreground"
+                    className="inline-flex items-center gap-1 rounded-md border border-control bg-well px-2 py-0.5 text-xs font-bold text-foreground"
                   >
                     <span aria-hidden>{syn.emblem}</span>
                     <span>{syn.label}</span>
@@ -172,7 +172,7 @@ export function CoworkerDeckPreviewDialog({
                 {info.accs.map((eq) => (
                   <span
                     key={eq.accessory.id}
-                    className="inline-flex items-center gap-1 rounded-md border border-primary-line bg-primary-soft px-2 py-0.5 text-[11px] font-bold text-foreground"
+                    className="inline-flex items-center gap-1 rounded-md border border-primary-line bg-primary-soft px-2 py-0.5 text-xs font-bold text-foreground"
                   >
                     <span aria-hidden>{eq.accessory.emblem}</span>
                     <span>
@@ -259,11 +259,12 @@ export function FighterInspectDialog({
   return (
     <ModalFrame
       open={Boolean(fighter)}
+      wide
       title={`${fighter.name} (${fighter.side === "attacker" ? "아군" : "상대"} #${fighter.slot + 1})`}
       description={`${series ? `${series.emblem} ${series.name} · ` : ""}${fighter.title}`}
       onClose={onClose}
     >
-      <div className="space-y-3.5 text-xs">
+      <div className="space-y-3.5 text-sm">
         <div className="flex items-center gap-3 rounded-2xl border border-border bg-well p-3">
           <div className="relative size-16 shrink-0 overflow-hidden rounded-xl border border-control bg-(--arena-well)">
             {artUrl ? (
@@ -277,14 +278,14 @@ export function FighterInspectDialog({
           </div>
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="rounded-sm bg-primary px-1.5 py-0.5 text-[10px] font-black text-primary-foreground">
+              <span className="rounded-sm bg-primary px-1.5 py-0.5 text-xs font-black text-primary-foreground">
                 {fighter.rarity} ★{fighter.stars}
               </span>
               {fighter.classes.map((cls) => (
                 <span
                   key={cls}
                   className={cn(
-                    "inline-flex items-center gap-0.5 rounded-sm px-1.5 py-0.5 text-[10px] font-black",
+                    "inline-flex items-center gap-0.5 rounded-sm px-1.5 py-0.5 text-xs font-black",
                     classPillToneClass(cls),
                   )}
                 >
@@ -296,7 +297,7 @@ export function FighterInspectDialog({
               HP {fighter.hp}/{fighter.maxHp}
               {fighter.shield > 0 ? ` · 보호막 ${fighter.shield}` : ""} · EP {fighter.ep}/{MAX_FIGHTER_EP}
             </div>
-            <div className="text-[11px] text-subtle tabular-nums">
+            <div className="text-xs text-subtle tabular-nums">
               누적 피해량: {fighter.totalDamageDealt.toLocaleString()}
             </div>
           </div>
@@ -321,7 +322,7 @@ export function FighterInspectDialog({
             {statuses.map((st) => (
               <span
                 key={st}
-                className="rounded-md border border-control bg-secondary px-2 py-1 text-[11px] font-extrabold text-secondary-foreground"
+                className="rounded-md border border-control bg-secondary px-2 py-1 text-xs font-extrabold text-secondary-foreground"
               >
                 {st}
               </span>
@@ -340,7 +341,7 @@ export function FighterInspectDialog({
 function StatBox({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-border bg-well p-2">
-      <span className="block text-[10px] font-bold text-subtle">{label}</span>
+      <span className="block text-xs font-bold text-subtle">{label}</span>
       <strong className="mt-0.5 block text-sm font-black text-foreground">{value}</strong>
     </div>
   );

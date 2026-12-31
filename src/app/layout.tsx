@@ -29,6 +29,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     // The inline script may change data-theme / class before hydration.
     <html lang="ko" data-theme={DEFAULT_THEME} className="h-full antialiased" suppressHydrationWarning>
       <head>
+        <meta name="text-scale" content="scale" />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col">

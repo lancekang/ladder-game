@@ -10,7 +10,7 @@
  */
 import { accessoryStatMultiplier, starStatMultiplier } from "./economy";
 import { executeUltimateSkill, getUltimateTargetRule } from "./skills-registry";
-import { CLASS_META, computeDeckSynergies, hasClassAdvantage } from "./synergy";
+import { CLASS_META, computeDeckSynergies, getCardCharacterKey, hasClassAdvantage } from "./synergy";
 import {
   type AccessoryEffectKey,
   type ActionImpact,
@@ -122,8 +122,20 @@ export function createInteractiveBattle(
     const accDodge = sumAcc(accs, "team_dodge_pct");
     const accCritDmg = sumAcc(accs, "crit_dmg_pct");
 
+    const teamCharKeys = new Set(entries.slice(0, DECK_SIZE).map((e) => getCardCharacterKey(e.card)));
+    const teamSeriesCounts = new Map<string, number>();
+    for (const e of entries.slice(0, DECK_SIZE)) {
+      teamSeriesCounts.set(e.card.seriesId, (teamSeriesCounts.get(e.card.seriesId) ?? 0) + 1);
+    }
+
     return entries.slice(0, DECK_SIZE).map((entry, slot) => {
       const c = entry.card;
+      const charKey = getCardCharacterKey(c);
+      const pKeys = c.partnerKeys ?? [];
+      const partnerMatchCount = pKeys.filter((pk) => pk !== charKey && teamCharKeys.has(pk)).length;
+      const hasSameWorldAlly = (teamSeriesCounts.get(c.seriesId) ?? 0) >= 2;
+      const fusionBaseBonus = partnerMatchCount === 0 && c.skillKey === "fusion_resonance" && hasSameWorldAlly ? 0.08 : 0;
+      const partnerStatBonus = partnerMatchCount >= 2 ? 0.24 : partnerMatchCount === 1 ? 0.12 : fusionBaseBonus;
       const mult = starStatMultiplier(entry.stars);
       const effKey = seriesMap.get(c.seriesId)?.synergyKey || c.seriesId;
       const ownSyn = synTier(syns, "series", c.seriesId);
@@ -154,6 +166,7 @@ export function createInteractiveBattle(
         (brawlerTier ? [0, 0.1, 0.2, 0.32][brawlerTier] : 0) +
         (csm ? [0, 0.12, 0.22, 0.35][csm] : 0) +
         (hxh ? [0, 0.08, 0.16, 0.26][hxh] : 0) +
+        partnerStatBonus +
         accAtkPct +
         (slot >= 3 ? accBackAtk : 0);
       const spdMult =
@@ -162,6 +175,7 @@ export function createInteractiveBattle(
         (naruto ? [0, 0.12, 0.22, 0.35][naruto] : 0) +
         (ds ? [0, 0.1, 0.18, 0.28][ds] : 0) +
         (solo ? [0, 0.1, 0.18, 0.28][solo] : 0) +
+        (partnerMatchCount >= 2 ? 0.24 : partnerMatchCount === 1 ? 0.12 : 0) +
         accSpdPct;
 
       const maxHp = Math.round(c.baseHp * mult * hpMult * 1.65);
@@ -175,11 +189,18 @@ export function createInteractiveBattle(
       if (accShieldPct > 0) shield += Math.round(maxHp * accShieldPct);
       if (c.skillKey === "iron_fortress") shield += Math.round(maxHp * 0.32);
       if (c.skillKey === "titan_rampage") shield += Math.round(maxHp * 0.18);
+      if (partnerMatchCount >= 2) shield += Math.round(maxHp * 0.2);
 
       const frierenEp = frieren ? [0, 15, 25, 40][frieren] : 0;
+      const partnerEp = partnerMatchCount >= 2 ? 45 : partnerMatchCount === 1 ? 25 : fusionBaseBonus > 0 ? 15 : 0;
+      const finalExpEp = c.skillKey === "final_explosion" ? 15 : 0;
       const startEp = Math.min(
         95,
-        (c.skillKey === "late_one_punch" ? 15 : naruto > 0 || casterTier > 0 ? 50 : 35) + frierenEp + accStartEp,
+        (c.skillKey === "late_one_punch" ? 15 : naruto > 0 || casterTier > 0 ? 50 : 35) +
+          frierenEp +
+          partnerEp +
+          finalExpEp +
+          accStartEp,
       );
 
       const critChance =
@@ -192,7 +213,10 @@ export function createInteractiveBattle(
         accCritPct;
       const critMult = 1.48 + (swordsmanTier ? [0, 0.2, 0.38, 0.55][swordsmanTier] : 0) + accCritDmg;
       const dodgeChance =
-        (naruto ? [0, 0.1, 0.16, 0.24][naruto] : 0) + (c.skillKey === "copy_counter" ? 0.18 : 0) + accDodge;
+        (naruto ? [0, 0.1, 0.16, 0.24][naruto] : 0) +
+        (c.skillKey === "copy_counter" ? 0.18 : 0) +
+        (c.skillKey === "ultra_instinct" ? 0.28 : 0) +
+        accDodge;
       const lifesteal =
         (berserk ? [0, 0.12, 0.2, 0.3][berserk] : 0) + (csm ? [0, 0.14, 0.22, 0.32][csm] : 0) + accLifesteal;
       let dmgReduction = slot <= 1 && vanguardTier ? [0, 0.08, 0.14, 0.2][vanguardTier] : 0;
@@ -218,6 +242,7 @@ export function createInteractiveBattle(
         side,
         slot,
         cardId: c.id,
+        characterKey: charKey,
         name: c.name,
         title: c.title,
         seriesId: c.seriesId,
@@ -228,6 +253,11 @@ export function createInteractiveBattle(
         primaryClass: c.classes[0] ?? "brawler",
         emblem: c.emblem,
         imagePath: c.imagePath,
+        formTag: c.formTag ?? null,
+        auraHue: c.auraHue ?? null,
+        portraitCrop: c.portraitCrop ?? null,
+        partnerKeys: [...pKeys],
+        partnerMatchCount,
         stars: entry.stars,
         hasFoil: entry.hasFoil,
         skillName: c.skillName,
@@ -594,8 +624,22 @@ export function executeBattleAction(
 
     const effectiveDodge = Math.min(0.65, target.dodgeChance + (target.counterStanceTurns > 0 ? 0.18 : 0));
     if (!opts.isCounter && effectiveDodge > 0 && rand() < effectiveDodge) {
-      target.dodgeChance = Math.max(0.04, target.dodgeChance * 0.55);
-      pushNote(`민첩 회피: [${target.name}]이(가) 재빠른 몸놀림으로 공격을 흘려내 피해를 받지 않았습니다!`);
+      target.dodgeChance = Math.max(
+        target.skillKey === "ultra_instinct" ? 0.16 : 0.04,
+        target.dodgeChance * (target.skillKey === "ultra_instinct" ? 0.8 : 0.55),
+      );
+      if (target.skillKey === "ultra_instinct" && target.silencedTurns <= 0 && attacker.alive) {
+        const uiImp = applyDamage(target, attacker, target.atk * 0.88, {
+          halfIgnoreShield: true,
+          vfx: "slash",
+          isCounter: true,
+        });
+        target.ep = Math.min(MAX_FIGHTER_EP, target.ep + 18);
+        impacts.push({ ...uiImp, statusTag: "극의 반격!" });
+        pushNote(`✨ 극의 자동 반격: [${target.name}]이(가) 공격을 흘려내며 즉시 ${uiImp.damage ?? 0} 반격 피해(+18 EP)!`);
+      } else {
+        pushNote(`민첩 회피: [${target.name}]이(가) 재빠른 몸놀림으로 공격을 흘려내 피해를 받지 않았습니다!`);
+      }
       return { uid: target.uid, vfx, dodged: true, damage: 0 };
     }
 
@@ -613,6 +657,10 @@ export function executeBattleAction(
       if (!opts.isCounter) {
         pushNote(`상성 우위(+25%): [${CLASS_META[attacker.primaryClass].label}] 클래스는 [${CLASS_META[target.primaryClass].label}]에게 약점 추가 피해를 입힙니다.`);
       }
+    }
+
+    if (attacker.skillKey === "final_explosion" && attacker.hp <= attacker.maxHp * 0.7) {
+      dmg *= 1.15;
     }
 
     if (attacker.skillKey === "berserker_rage" || attacker.synergyKey === "berserk") {
@@ -851,6 +899,9 @@ export function executeBattleAction(
       imagePath: actor.imagePath,
       emblem: actor.emblem,
       side: actor.side,
+      formTag: actor.formTag ?? null,
+      auraHue: actor.auraHue ?? null,
+      portraitCrop: actor.portraitCrop ?? null,
     };
 
     const res = executeUltimateSkill({

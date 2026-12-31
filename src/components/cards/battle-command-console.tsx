@@ -81,37 +81,44 @@ export function BattleCommandConsole({
   onFoldStage: () => void;
 }) {
   return (
-    <div className="flex min-h-[348px] flex-col justify-between gap-2.5 rounded-2xl border border-white/20 bg-(--arena-well)/95 p-3 sm:min-h-[348px] sm:p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2 text-[11px]">
+    <div className="flex min-h-[22.5rem] flex-col justify-between gap-2.5 rounded-2xl border border-white/20 bg-(--arena-well)/95 p-3 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2 text-xs sm:text-[0.8125rem]">
         <span className="font-extrabold text-(--arena-gold)">{CLASS_TRIANGLE_SUMMARY}</span>
-        {!battle.finished && (
-          <span className="rounded-sm bg-white/10 px-2 py-0.5 font-black text-(--arena-ink) tabular-nums">
-            {isReplay
-              ? "🎬 리플레이 재생 중"
-              : isPlayerCommandReady
-                ? "⚡ 아군 명령 대기"
-                : turnPhase === "presenting"
-                  ? paused
-                    ? "⏸ 연출 일시정지"
-                    : "🎬 액션 연출 중"
-                  : turnPhase === "windup"
-                    ? "⚠️ 다음 행동 예고"
-                    : "🤖 AUTO 진행 중"}
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {!battle.finished && !isReplay && (
+            <span className="hidden text-xs font-bold text-(--arena-muted) md:inline">
+              ⌨️ 1~3 스킬 · ←/→ 조준 · Space 진행
+            </span>
+          )}
+          {!battle.finished && (
+            <span className="rounded-sm bg-white/10 px-2 py-0.5 text-xs font-black text-(--arena-ink) tabular-nums">
+              {isReplay
+                ? "🎬 리플레이 재생 중"
+                : isPlayerCommandReady
+                  ? "⚡ 아군 명령 대기"
+                  : turnPhase === "presenting"
+                    ? paused
+                      ? "⏸ 연출 일시정지"
+                      : "🎬 액션 연출 중"
+                    : turnPhase === "windup"
+                      ? "⚠️ 다음 행동 예고"
+                      : "🤖 AUTO 진행 중"}
+            </span>
+          )}
+        </div>
       </div>
 
       {isPlayerCommandReady && !battle.finished && nextScheduledActor ? (
         <div className="flex flex-1 flex-col justify-between gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-sm bg-accent px-2 py-0.5 text-[11px] font-black text-accent-foreground">
+              <span className="rounded-sm bg-accent px-2 py-0.5 text-xs font-black text-accent-foreground">
                 ⚡ 내 차례 지휘
               </span>
               <strong className="text-sm font-black text-white sm:text-base">{nextScheduledActor.name}</strong>
               <span
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[11px] font-black",
+                  "inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-black",
                   classPillToneClass(nextScheduledActor.primaryClass),
                 )}
               >
@@ -167,10 +174,10 @@ export function BattleCommandConsole({
                   )}
                 >
                   <div className="flex w-full items-center justify-between gap-1">
-                    <span className="text-[10.5px] font-extrabold text-(--arena-gold)">{mv.tag}</span>
+                    <span className="text-xs font-extrabold text-(--arena-gold)">{mv.tag}</span>
                     <span
                       className={cn(
-                        "rounded-sm px-1.5 py-0.5 text-[10px] leading-none font-black tabular-nums",
+                        "rounded-sm px-1.5 py-0.5 text-xs leading-none font-black tabular-nums",
                         mv.type === "basic"
                           ? "bg-success text-success-foreground"
                           : mv.type === "ultimate" && mv.usable
@@ -181,8 +188,8 @@ export function BattleCommandConsole({
                       {mv.reason ?? mv.costLabel}
                     </span>
                   </div>
-                  <strong className="truncate text-xs font-black text-white sm:text-sm">{mv.name}</strong>
-                  <p className="text-[11px] leading-relaxed text-(--arena-muted)">{mv.description}</p>
+                  <strong className="truncate text-sm font-black text-white sm:text-base">{mv.name}</strong>
+                  <p className="text-[0.8125rem] leading-relaxed text-(--arena-muted) sm:text-sm">{mv.description}</p>
                 </button>
               );
             })}
@@ -196,7 +203,7 @@ export function BattleCommandConsole({
                   <strong className="font-black text-white">조준 대상: {aimedFighter.name}</strong>
                   <span
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[10.5px] font-black",
+                      "inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-black",
                       classPillToneClass(aimedFighter.primaryClass),
                     )}
                   >
@@ -205,17 +212,17 @@ export function BattleCommandConsole({
                   </span>
                   {aimedFighter.side !== nextScheduledActor.side &&
                     hasClassAdvantage(nextScheduledActor.primaryClass, aimedFighter.primaryClass) && (
-                      <span className="rounded-sm bg-(--arena-gold) px-1.5 py-0.5 text-[10px] font-black text-(--arena-gold-ink)">
+                      <span className="rounded-sm bg-(--arena-gold) px-1.5 py-0.5 text-xs font-black text-(--arena-gold-ink)">
                         ⚡ 상성 약점 우위 (+25%)
                       </span>
                     )}
                   {aimedFighter.side !== nextScheduledActor.side && aimedFighter.ep >= 75 && (
-                    <span className="rounded-sm bg-danger px-1.5 py-0.5 text-[10px] font-black text-white tabular-nums">
+                    <span className="rounded-sm bg-danger px-1.5 py-0.5 text-xs font-black text-white tabular-nums">
                       ⚠️ 적 필살기 임박 ({aimedFighter.ep}/100 EP)
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] leading-relaxed text-(--arena-muted) tabular-nums">
+                <p className="text-[0.8125rem] leading-relaxed text-(--arena-muted) tabular-nums sm:text-sm">
                   체력 <strong className="text-white">{aimedFighter.hp}</strong>/{aimedFighter.maxHp}
                   {aimedFighter.shield > 0 && ` · 보호막 ${aimedFighter.shield}`}
                   {aimedFighter.barriers > 0 && ` · 배리어 ${aimedFighter.barriers}회`}
@@ -247,7 +254,7 @@ export function BattleCommandConsole({
                     생존 {teamMetrics.allyAlive}/{teamMetrics.allyTotal}
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-(--arena-muted) tabular-nums">
+                <div className="flex items-center justify-between gap-2 text-xs font-bold text-(--arena-muted) tabular-nums">
                   <span>전술 SP {battle.attackerSp}/{MAX_TEAM_SP}</span>
                   <div className="flex gap-1" aria-hidden>
                     {Array.from({ length: MAX_TEAM_SP }, (_, idx) => (
@@ -273,7 +280,7 @@ export function BattleCommandConsole({
                     생존 {teamMetrics.enemyAlive}/{teamMetrics.enemyTotal}
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-(--arena-muted) tabular-nums">
+                <div className="flex items-center justify-between gap-2 text-xs font-bold text-(--arena-muted) tabular-nums">
                   <span>전술 SP {battle.defenderSp}/{MAX_TEAM_SP}</span>
                   <div className="flex gap-1" aria-hidden>
                     {Array.from({ length: MAX_TEAM_SP }, (_, idx) => (
@@ -359,11 +366,11 @@ export function BattleCommandConsole({
                   </div>
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10.5px] font-extrabold text-(--arena-muted)">다음 출전 아군</span>
-                      <strong className="truncate text-xs font-black text-white sm:text-sm">{nextAllyPreview.name}</strong>
+                      <span className="text-xs font-extrabold text-(--arena-muted)">다음 출전 아군</span>
+                      <strong className="truncate text-sm font-black text-white sm:text-base">{nextAllyPreview.name}</strong>
                       <span
                         className={cn(
-                          "inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[10.5px] font-black",
+                          "inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-black",
                           classPillToneClass(nextAllyPreview.primaryClass),
                         )}
                       >
@@ -371,7 +378,7 @@ export function BattleCommandConsole({
                         <span>{CLASS_META[nextAllyPreview.primaryClass].label}</span>
                       </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-(--arena-muted) tabular-nums">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-(--arena-muted) tabular-nums">
                       <span className={cn(nextAllyPreview.ep >= MAX_FIGHTER_EP && "font-black text-(--arena-gold)")}>
                         {nextAllyPreview.ep >= MAX_FIGHTER_EP
                           ? `🌟 필살기 MAX (${nextAllyPreview.ep}/${MAX_FIGHTER_EP})`
@@ -412,7 +419,7 @@ export function BattleCommandConsole({
             </div>
           )}
 
-          <p className="text-[11px] font-bold text-(--arena-muted)">
+          <p className="text-[0.8125rem] font-bold text-(--arena-muted) sm:text-sm">
             {battle.finished
               ? "아래 전체 전투 기록을 펼쳐 턴별 피해와 상태효과 로그를 다시 살펴볼 수 있어요."
               : isReplay

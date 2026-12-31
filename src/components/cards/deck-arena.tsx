@@ -7,7 +7,7 @@ import { ArrowLeft, HelpCircle, Lock, LogIn, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollStrip } from "@/components/ui/scroll-strip";
 import { openAuthDialog, useAuth } from "@/lib/auth";
-import { CRAFT_SHARD_COST, DECK_SIZE, type DeckCard } from "@/lib/card-battle";
+import { CRAFT_SHARD_COST, DECK_SIZE, type DeckCard, countSynthesizableBatches } from "@/lib/card-battle";
 import { loadDeckArenaData, useDeckArena } from "@/lib/deck-arena";
 import { cn } from "@/lib/utils";
 import { CardDetailDialog } from "./allstar-card";
@@ -39,8 +39,12 @@ const CodexTab = dynamic(
   () => import("./codex-tab").then((m) => m.CodexTab),
   { ssr: false, loading: TabSkeleton },
 );
+const CardSynthesisTab = dynamic(
+  () => import("./card-synthesis-tab").then((m) => m.CardSynthesisTab),
+  { ssr: false, loading: TabSkeleton },
+);
 
-type ArenaTabId = "packs" | "missions" | "deck" | "arena" | "codex";
+type ArenaTabId = "packs" | "missions" | "deck" | "synthesis" | "arena" | "codex";
 
 export default function DeckArena() {
   const auth = useAuth();
@@ -50,6 +54,7 @@ export default function DeckArena() {
   const [shardGuideOpen, setShardGuideOpen] = useState(false);
   const [codexOwnerFilter, setCodexOwnerFilter] = useState<OwnershipFilter>("all");
   const [draftSlots, setDraftSlots] = useState<(string | null)[]>([null, null, null, null, null]);
+  const [draftAccessoryIds, setDraftAccessoryIds] = useState<string[]>([]);
   const [deckName, setDeckName] = useState("대표 올스타 덱");
   const hydratedDeckRef = useRef<string | null>(null);
   const tabBaseId = useId();
@@ -63,10 +68,11 @@ export default function DeckArena() {
 
   useEffect(() => {
     if (!arena.myDeck) return;
-    const sig = arena.myDeck.slotCardIds.join(",");
+    const sig = `${arena.myDeck.slotCardIds.join(",")}|${arena.myDeck.equippedAccessoryIds.join(",")}`;
     if (hydratedDeckRef.current !== sig) {
       hydratedDeckRef.current = sig;
       setDraftSlots(arena.myDeck.slotCardIds.slice(0, DECK_SIZE));
+      setDraftAccessoryIds(arena.myDeck.equippedAccessoryIds.slice(0, 2));
       setDeckName(arena.myDeck.deckName);
     }
   }, [arena.myDeck]);
@@ -79,6 +85,18 @@ export default function DeckArena() {
         (c) => (arena.myCards[c.id]?.stars ?? 0) < 5 && arena.myStats.shards >= CRAFT_SHARD_COST[c.rarity],
       ).length,
     [arena.cards, arena.myCards, arena.myStats.shards],
+  );
+  const protectedIds = useMemo(() => {
+    const set = new Set<string>();
+    for (const id of arena.myDeck?.slotCardIds ?? []) set.add(id);
+    for (const p of arena.myPresets) {
+      for (const id of p.slotCardIds) set.add(id);
+    }
+    return set;
+  }, [arena.myDeck, arena.myPresets]);
+  const synthesizableBatches = useMemo(
+    () => countSynthesizableBatches(arena.cards, arena.myCards, { protectedIds }),
+    [arena.cards, arena.myCards, protectedIds],
   );
 
   if (auth.status === "loading") {
@@ -98,8 +116,8 @@ export default function DeckArena() {
         </div>
         <div className="space-y-1.5">
           <h1 className="text-lg font-black md:text-xl">🃏 사내 전용 올스타 덱 아레나</h1>
-          <p className="text-xs leading-relaxed text-subtle md:text-sm">
-            출석과 미니게임으로 1,050종의 올스타 카드를 수집하고 5인 대표 덱으로 사내 동료와 턴제 수싸움을 벌이는 공간입니다.{" "}
+          <p className="text-sm leading-relaxed text-subtle">
+            출석과 미니게임으로 1,094종의 올스타 카드를 수집하고 5인 대표 덱으로 사내 동료와 턴제 수싸움을 벌이는 공간입니다.{" "}
             <strong>@dfluid.kr</strong> 사내 메일 로그인 후 입장할 수 있어요.
           </p>
         </div>
@@ -157,6 +175,12 @@ export default function DeckArena() {
       badge: arena.myDeck ? `${arena.myDeck.totalCost}코` : "미등록",
     },
     {
+      id: "synthesis",
+      emoji: "⚗️",
+      label: "카드 합성",
+      badge: synthesizableBatches > 0 ? `${synthesizableBatches}` : undefined,
+    },
+    {
       id: "arena",
       emoji: "🏟️",
       label: "비동기 아레나",
@@ -166,7 +190,7 @@ export default function DeckArena() {
       id: "codex",
       emoji: "📖",
       label: "올스타 도감",
-      badge: `${ownedCount}/${arena.cards.length || 1050}`,
+      badge: `${ownedCount}/${arena.cards.length || 1094}`,
     },
   ];
 
@@ -228,8 +252,8 @@ export default function DeckArena() {
           </Link>
           <div>
             <h1 className="text-base font-black tracking-tight md:text-2xl">🃏 올스타 덱 아레나</h1>
-            <p className="text-xs text-subtle">
-              {arena.series.length || 30}개 세계관 · {(arena.cards.length || 1050).toLocaleString()}장 캐릭터 수집형 5:5 턴제 아레나 ({auth.profile.displayName} 님)
+            <p className="text-[0.8125rem] text-subtle sm:text-sm">
+              {arena.series.length || 30}개 세계관 · {(arena.cards.length || 1094).toLocaleString()}장 캐릭터 수집형 5:5 턴제 아레나 ({auth.profile.displayName} 님)
             </p>
           </div>
         </div>
@@ -239,7 +263,7 @@ export default function DeckArena() {
             <button
               type="button"
               onClick={() => setTab("packs")}
-              className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-warn-line bg-warn-soft px-2.5 py-1 text-xs font-black text-warn-ink tabular-nums"
+              className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-warn-line bg-warn-soft px-2.5 py-1 text-xs font-black text-warn-ink tabular-nums sm:text-sm"
             >
               🎫 {arena.myStats.packTickets}
               {arena.myStats.premiumTickets > 0 ? ` · ✨${arena.myStats.premiumTickets}` : ""}
@@ -249,7 +273,7 @@ export default function DeckArena() {
             <button
               type="button"
               onClick={() => setTab("missions")}
-              className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-primary-line bg-primary-soft px-2.5 py-1 text-xs font-black text-primary tabular-nums"
+              className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-primary-line bg-primary-soft px-2.5 py-1 text-xs font-black text-primary tabular-nums sm:text-sm"
             >
               💍 {arena.myStats.accessoryBoxes}
             </button>
@@ -257,11 +281,11 @@ export default function DeckArena() {
           <button
             type="button"
             onClick={() => setShardGuideOpen(true)}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-primary-line bg-secondary px-3 py-1.5 text-xs font-black text-secondary-foreground tabular-nums transition-colors hover:bg-primary-soft"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-primary-line bg-secondary px-3 py-1.5 text-xs font-black text-secondary-foreground tabular-nums transition-colors hover:bg-primary-soft sm:text-sm"
           >
             <span>🧩 파편 {arena.myStats.shards.toLocaleString()}</span>
-            <span className="inline-flex items-center gap-0.5 rounded-sm bg-field px-1.5 py-0.5 text-[10px] font-extrabold text-subtle">
-              <HelpCircle className="size-3" aria-hidden />
+            <span className="inline-flex items-center gap-0.5 rounded-sm bg-field px-1.5 py-0.5 text-xs font-extrabold text-subtle">
+              <HelpCircle className="size-3.5" aria-hidden />
               가이드
             </span>
           </button>
@@ -301,7 +325,7 @@ export default function DeckArena() {
               onClick={() => setTab(t.id)}
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
               className={cn(
-                "relative inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border-[1.5px] px-3.5 text-xs font-extrabold whitespace-nowrap transition-colors sm:text-sm",
+                "relative inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border-[1.5px] px-3.5 text-sm font-extrabold whitespace-nowrap transition-colors",
                 active
                   ? "border-ink bg-primary-soft text-foreground after:pointer-events-none after:absolute after:inset-x-2 after:bottom-0 after:border-b-[3px] after:border-primary after:content-['']"
                   : "border-control bg-card text-foreground hover:bg-muted",
@@ -312,7 +336,7 @@ export default function DeckArena() {
               {t.badge && (
                 <span
                   className={cn(
-                    "rounded-sm px-1.5 py-0.5 text-[10px] leading-none font-black tabular-nums",
+                    "rounded-sm px-1.5 py-0.5 text-xs leading-none font-black tabular-nums",
                     (t.id === "packs" && readyPacksCount > 0) ||
                       (t.id === "missions" && missionClaimableCount + arena.myStats.accessoryBoxes > 0)
                       ? "bg-hot text-hot-foreground"
@@ -367,8 +391,18 @@ export default function DeckArena() {
               seriesMap={seriesMap}
               slots={draftSlots}
               setSlots={setDraftSlots}
+              draftAccessoryIds={draftAccessoryIds}
+              setDraftAccessoryIds={setDraftAccessoryIds}
               deckName={deckName}
               setDeckName={setDeckName}
+              onInspectCard={(c) => setInspectedCardId(c.id)}
+              onGoPackShop={() => setTab("packs")}
+            />
+          )}
+          {tab === "synthesis" && (
+            <CardSynthesisTab
+              cardMap={cardMap}
+              seriesMap={seriesMap}
               onInspectCard={(c) => setInspectedCardId(c.id)}
               onGoPackShop={() => setTab("packs")}
             />
@@ -380,6 +414,7 @@ export default function DeckArena() {
               cardMap={cardMap}
               seriesMap={seriesMap}
               draftSlots={draftSlots}
+              draftAccessoryIds={draftAccessoryIds}
               onGoDeckBuilder={() => setTab("deck")}
             />
           )}
@@ -403,6 +438,9 @@ export default function DeckArena() {
         artUrl={inspectedCard?.imagePath ? arena.artUrls[inspectedCard.imagePath] : undefined}
         shards={arena.myStats.shards}
         isMaster={auth.isMaster}
+        allCards={arena.cards}
+        ownedMap={arena.myCards}
+        onInspectSibling={(id) => setInspectedCardId(id)}
         inDeck={inspectedCard ? draftSlots.includes(inspectedCard.id) : false}
         onPickForDeck={handlePickFromModal}
         onClose={() => setInspectedCardId(null)}

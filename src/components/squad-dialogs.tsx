@@ -128,7 +128,7 @@ export function ModalFrame({
             {title}
           </h2>
           {description && (
-            <p id={descId} className="text-xs leading-relaxed text-subtle">
+            <p id={descId} className="text-sm leading-relaxed text-subtle">
               {description}
             </p>
           )}

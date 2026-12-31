@@ -82,7 +82,27 @@ export function useBattleController({
   const [battle, setBattle] = useState<InteractiveBattleState | null>(null);
   const [turnPhase, setTurnPhase] = useState<TurnPhase>("ready");
   const [paused, setPaused] = useState(false);
-  const [pacing, setPacing] = useState<PacingPreset>("normal");
+  const [pacing, setPacingState] = useState<PacingPreset>(() => {
+    if (typeof window === "undefined") return "normal";
+    try {
+      const saved = window.localStorage.getItem("dfluid-arena-pacing");
+      if (saved === "relaxed" || saved === "normal" || saved === "fast") return saved;
+    } catch {
+      // Ignore storage restrictions.
+    }
+    return "normal";
+  });
+  const setPacing: React.Dispatch<React.SetStateAction<PacingPreset>> = (next) => {
+    setPacingState((cur) => {
+      const resolved = typeof next === "function" ? next(cur) : next;
+      try {
+        window.localStorage.setItem("dfluid-arena-pacing", resolved);
+      } catch {
+        // Ignore storage restrictions.
+      }
+      return resolved;
+    });
+  };
   const [selectedMove, setSelectedMove] = useState<MoveType>("tactical");
   const [selectedTargetUid, setSelectedTargetUid] = useState<string | null>(null);
   const [autoMode, setAutoMode] = useState(false);
@@ -554,6 +574,51 @@ export function useBattleController({
     setBattle(null);
     setMatchMeta(null);
   };
+
+  // Desktop keyboard shortcuts: 1/2/3 moves, ArrowLeft/ArrowRight aim, Space/Enter commit or advance.
+  useEffect(() => {
+    if (!battle || resultModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      if (target?.closest("input, textarea, select, dialog, [role='menu']")) return;
+
+      if (isPlayerCommandReady) {
+        if (e.key === "1" || e.key === "2" || e.key === "3") {
+          const mvType: MoveType = e.key === "1" ? "basic" : e.key === "2" ? "tactical" : "ultimate";
+          const mv = actorMoves.find((m) => m.type === mvType);
+          if (mv?.usable) {
+            e.preventDefault();
+            cue("tap");
+            setSelectedMove(mvType);
+          }
+          return;
+        }
+        if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && validTargetUids.length > 1) {
+          e.preventDefault();
+          const curIdx = Math.max(0, effectiveTargetUid ? validTargetUids.indexOf(effectiveTargetUid) : 0);
+          const delta = e.key === "ArrowRight" ? 1 : -1;
+          const nextIdx = (curIdx + delta + validTargetUids.length) % validTargetUids.length;
+          cue("tap");
+          setSelectedTargetUid(validTargetUids[nextIdx]);
+          return;
+        }
+      }
+
+      if ((e.key === " " || e.key === "Enter") && !target?.closest("button, a, summary")) {
+        if (isPlayerCommandReady) {
+          e.preventDefault();
+          handlePlayerCommit();
+        } else if (turnPhase === "presenting" && !battle.finished) {
+          e.preventDefault();
+          advanceAfterPresentation(battle, autoMode);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [battle, resultModalOpen, isPlayerCommandReady, actorMoves, validTargetUids, effectiveTargetUid, turnPhase, autoMode]);
 
   return {
     stageRef,

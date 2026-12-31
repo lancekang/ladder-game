@@ -82,7 +82,7 @@ export function BattleStage({
         key={f.uid}
         fighter={f}
         artUrl={f.imagePath ? artUrls[f.imagePath] : undefined}
-        accentHue={seriesMap.get(f.seriesId)?.accentHue ?? 250}
+        accentHue={f.auraHue ?? seriesMap.get(f.seriesId)?.accentHue ?? 250}
         isMyTurnReady={isMyTurnReady}
         isAttackingNow={isAttackingNow}
         isWindup={isWindup}
@@ -132,10 +132,10 @@ export function BattleStage({
         {/* Top Control Bar */}
         <div className="flex min-h-10 flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-sm bg-(--arena-gold) px-2.5 py-0.5 text-[11px] font-black text-(--arena-gold-ink) tabular-nums">
+            <span className="rounded-sm bg-(--arena-gold) px-2.5 py-0.5 text-xs font-black text-(--arena-gold-ink) tabular-nums">
               {ctrl.isReplay ? "🎬 리플레이" : matchMeta.isRanked ? "공식 랭크전" : "친선 모의전"} · {battle.round}/{battle.maxRounds}라운드
             </span>
-            <strong className="text-xs font-black sm:text-sm">
+            <strong className="text-sm font-black sm:text-base">
               {battle.attackerLabel} vs {battle.defenderLabel}
             </strong>
           </div>
@@ -212,7 +212,7 @@ export function BattleStage({
         >
           {!battle.finished && ctrl.upcomingOrder.length > 0 ? (
             <>
-              <span className="shrink-0 text-[11px] font-extrabold tracking-wide text-(--arena-muted)">
+              <span className="shrink-0 text-xs font-extrabold tracking-wide text-(--arena-muted)">
                 다음 행동 순서
               </span>
               {ctrl.upcomingOrder.map((f, i) => {
@@ -222,7 +222,7 @@ export function BattleStage({
                   <span
                     key={`${f.uid}-${i}`}
                     className={cn(
-                      "inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-extrabold",
+                      "inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-extrabold",
                       isFirst
                         ? mine
                           ? "border-accent bg-accent text-accent-foreground"
@@ -232,7 +232,7 @@ export function BattleStage({
                           : "border-danger-line/60 bg-danger/20 text-(--arena-ink)",
                     )}
                   >
-                    <span className="text-[10px] font-black">{mine ? "아군" : "상대"}</span>
+                    <span className="text-xs font-black">{mine ? "아군" : "상대"}</span>
                     <span>{f.name}</span>
                     {f.ep >= MAX_FIGHTER_EP && <span aria-hidden>🌟</span>}
                   </span>
@@ -240,19 +240,19 @@ export function BattleStage({
               })}
             </>
           ) : (
-            <div className="flex w-full items-center justify-between gap-2 text-xs font-black text-(--arena-gold) tabular-nums">
+            <div className="flex w-full items-center justify-between gap-2 text-sm font-black text-(--arena-gold) tabular-nums">
               <span className="truncate">
                 🏁 결전 종료 · MVP: {battle.mvpName ?? "-"}
                 {ctrl.mvpFighter ? ` (${ctrl.mvpFighter.totalDamageDealt.toLocaleString()} 피해)` : ""}
               </span>
-              <span className="shrink-0 text-[11px] font-bold text-(--arena-muted)">총 {battle.round}라운드</span>
+              <span className="shrink-0 text-xs font-bold text-(--arena-muted)">총 {battle.round}라운드</span>
             </div>
           )}
         </ScrollStrip>
 
         {/* Enemy Row */}
         <div className="space-y-1">
-          <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold text-(--arena-muted)">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-xs font-bold text-(--arena-muted) sm:text-[0.8125rem]">
             <span>
               🛡️ 상대 방어 진형 · {battle.defenderLabel}{" "}
               <span className="ml-1 text-(--arena-gold) tabular-nums">
@@ -269,13 +269,13 @@ export function BattleStage({
         </div>
 
         {/* 2-Tier Live Narrator Dock — SINGLE live region */}
-        <div className="flex h-[172px] flex-col justify-between overflow-hidden rounded-2xl border border-(--arena-gold)/40 bg-(--arena-well)/95 p-3.5 shadow-inner sm:h-[176px]">
+        <div className="flex h-[12.25rem] flex-col justify-between overflow-hidden rounded-2xl border border-(--arena-gold)/40 bg-(--arena-well)/95 p-3.5 shadow-inner sm:h-[12.75rem]">
           <div className="flex min-h-10 shrink-0 items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-1.5">
               {ctrl.turnPhase === "windup" && ctrl.nextScheduledActor ? (
                 <span
                   className={cn(
-                    "shrink-0 rounded-sm px-2 py-0.5 text-[10px] font-black",
+                    "shrink-0 rounded-sm px-2 py-0.5 text-xs font-black",
                     ctrl.nextScheduledActor.side === "defender"
                       ? "bg-danger text-danger-foreground"
                       : "bg-info text-info-foreground",
@@ -284,7 +284,7 @@ export function BattleStage({
                   {ctrl.isReplay ? "🎬 리플레이 예고" : ctrl.nextScheduledActor.side === "defender" ? "⚠️ 상대 행동 예고" : "🤖 AUTO 행동 예고"}
                 </span>
               ) : (
-                <span className="shrink-0 rounded-sm bg-white/12 px-2 py-0.5 text-[10px] font-extrabold text-(--arena-gold)">
+                <span className="shrink-0 rounded-sm bg-white/12 px-2 py-0.5 text-xs font-extrabold text-(--arena-gold)">
                   🎙️ 실황 중계
                 </span>
               )}
@@ -292,7 +292,7 @@ export function BattleStage({
               {ctrl.turnPhase === "windup" && ctrl.nextScheduledActor ? (
                 <span
                   className={cn(
-                    "truncate rounded-sm px-1.5 py-0.5 text-[10.5px] font-black",
+                    "truncate rounded-sm px-1.5 py-0.5 text-xs font-black",
                     classPillToneClass(ctrl.nextScheduledActor.primaryClass),
                   )}
                 >
@@ -303,7 +303,7 @@ export function BattleStage({
                 battle.lastEvent?.moveLabel && (
                   <span
                     className={cn(
-                      "truncate rounded-sm px-2 py-0.5 text-[10px] font-black",
+                      "truncate rounded-sm px-2 py-0.5 text-xs font-black",
                       battle.lastEvent.actorSide === "defender" ? "bg-danger/35 text-white" : "bg-info/35 text-white",
                     )}
                   >
@@ -325,7 +325,7 @@ export function BattleStage({
                   e.stopPropagation();
                   ctrl.advanceAfterPresentation(battle, ctrl.autoMode);
                 }}
-                className="inline-flex min-h-10 shrink-0 items-center gap-0.5 rounded-lg border border-(--arena-gold)/60 bg-(--arena-gold)/15 px-2.5 text-[11px] font-black text-(--arena-gold) hover:bg-(--arena-gold)/25"
+                className="inline-flex min-h-10 shrink-0 items-center gap-0.5 rounded-lg border border-(--arena-gold)/60 bg-(--arena-gold)/15 px-2.5 text-xs font-black text-(--arena-gold) hover:bg-(--arena-gold)/25"
               >
                 다음 차례 바로 진행
                 <ChevronRight className="size-3.5" aria-hidden />
@@ -336,7 +336,7 @@ export function BattleStage({
           <p
             role="status"
             aria-live="polite"
-            className="line-clamp-2 min-h-[44px] text-[15px] leading-snug font-black text-white sm:text-lg"
+            className="line-clamp-2 min-h-[2.875rem] text-base leading-snug font-black text-white sm:text-lg"
           >
             {ctrl.turnPhase === "windup" && ctrl.nextScheduledActor
               ? ctrl.nextScheduledActor.ep >= MAX_FIGHTER_EP
@@ -345,7 +345,7 @@ export function BattleStage({
               : (battle.lastEvent?.log ?? "")}
           </p>
 
-          <div className="h-[54px] shrink-0 overflow-y-auto overscroll-contain border-t border-white/10 pt-1.5 text-xs leading-relaxed text-(--arena-muted)">
+          <div className="h-[4.25rem] shrink-0 overflow-y-auto overscroll-contain border-t border-white/10 pt-1.5 text-[0.8125rem] leading-relaxed text-(--arena-muted) sm:text-sm">
             {ctrl.turnPhase === "windup" && ctrl.nextScheduledActor ? (
               <div className="space-y-0.5 tabular-nums">
                 <p>
@@ -382,7 +382,7 @@ export function BattleStage({
           <div className="grid grid-cols-5 gap-1.5 px-1 pt-4 pb-1 sm:gap-2.5">
             {battle.fighters.filter((f) => f.side === "attacker").map((f) => renderTile(f, false))}
           </div>
-          <div className="flex items-center justify-between text-[11px] font-bold text-(--arena-muted)">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-xs font-bold text-(--arena-muted) sm:text-[0.8125rem]">
             <span>⚔️ 내 공격 진형 · {battle.attackerLabel}</span>
             <span>카드 클릭 시 상세 스탯 확인 · 선봉 1번(좌) → 후열 5번(우)</span>
           </div>
@@ -433,11 +433,11 @@ export function BattleStage({
           onFoldStage={ctrl.handleFoldStage}
         />
 
-        <details className="rounded-xl border border-white/10 bg-(--arena-well)/60 px-3 py-2 text-xs">
+        <details className="rounded-xl border border-white/10 bg-(--arena-well)/60 px-3 py-2 text-sm">
           <summary className="cursor-pointer font-bold text-(--arena-muted)">
             📜 전체 전투 기록 보기 ({battle.logs.length}줄)
           </summary>
-          <ol className="mt-2 max-h-48 space-y-1 overflow-y-auto pr-1 text-[11px] text-(--arena-muted) tabular-nums">
+          <ol className="mt-2 max-h-48 space-y-1 overflow-y-auto pr-1 text-[0.8125rem] leading-relaxed text-(--arena-muted) tabular-nums">
             {battle.logs.map((line, i) => (
               <li key={i}>{line}</li>
             ))}

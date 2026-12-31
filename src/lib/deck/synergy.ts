@@ -210,7 +210,34 @@ export function computeDeckSynergies(
     }
   }
 
-  return out.sort((a, b) => b.tier - a.tier || b.count - a.count || (a.kind === "series" ? -1 : 1));
+  // Rule 1: Partner / Fusion resonance when partner character keys fight together
+  const deckCharKeys = new Set(valid.map((c) => getCardCharacterKey(c)));
+  for (const card of valid) {
+    const pKeys = card.partnerKeys ?? [];
+    if (pKeys.length === 0) continue;
+    const ownKey = getCardCharacterKey(card);
+    const matched = pKeys.filter((pk) => pk !== ownKey && deckCharKeys.has(pk)).length;
+    if (matched >= 1) {
+      const s = seriesMap.get(card.seriesId);
+      const tier = matched >= 2 ? 2 : 1;
+      out.push({
+        kind: "partner",
+        key: `${card.seriesId}:${card.id}`,
+        label: `${card.name} 합체·유대 공명`,
+        emblem: "🔗",
+        count: matched,
+        tier,
+        nextThreshold: matched < 2 && pKeys.length >= 2 ? 2 : null,
+        description:
+          tier >= 2
+            ? "개막 공격력·속도 +24% · EP +45 · 최대 체력 20% 보호막 (전투력 +160)"
+            : "개막 공격력·속도 +12% · EP +25 (전투력 +75)",
+        accentHue: card.auraHue ?? s?.accentHue,
+      });
+    }
+  }
+
+  return out.sort((a, b) => b.tier - a.tier || b.count - a.count || (a.kind === "partner" ? -1 : a.kind === "series" ? -1 : 1));
 }
 
 /** Synergies that need exactly 1 more card to activate or reach the next tier (clickable filter hints). */
@@ -275,6 +302,29 @@ export function computeNearSynergies(
     }
   }
 
+  // Near partner/fusion resonances (1 partner missing to unlock or upgrade)
+  const deckCharKeys = new Set(valid.map((c) => getCardCharacterKey(c)));
+  for (const card of valid) {
+    const pKeys = card.partnerKeys ?? [];
+    if (pKeys.length === 0) continue;
+    const ownKey = getCardCharacterKey(card);
+    const matched = pKeys.filter((pk) => pk !== ownKey && deckCharKeys.has(pk)).length;
+    if (matched < Math.min(2, pKeys.length)) {
+      const s = seriesMap.get(card.seriesId);
+      out.push({
+        kind: "partner",
+        key: `${card.seriesId}:${card.id}`,
+        label: `${card.name} 합체·유대 파트너`,
+        emblem: "🔗",
+        count: matched,
+        tier: matched,
+        nextThreshold: matched + 1,
+        description: "같은 세계관의 지정 파트너를 함께 편성하면 공명 버프가 발동해요!",
+        accentHue: card.auraHue ?? s?.accentHue,
+      });
+    }
+  }
+
   return out.sort((a, b) => (a.tier === 0 ? -1 : 1) - (b.tier === 0 ? -1 : 1) || b.count - a.count).slice(0, 6);
 }
 
@@ -296,7 +346,9 @@ export function estimateDeckPower(
   );
   let bonus = 0;
   for (const syn of synergies) {
-    if (syn.tier > 0) bonus += syn.tier * (syn.kind === "series" ? 85 : 65);
+    if (syn.tier <= 0) continue;
+    if (syn.kind === "partner") bonus += syn.tier >= 2 ? 160 : 75;
+    else bonus += syn.tier * (syn.kind === "series" ? 85 : 65);
   }
   for (const acc of accessories) {
     const tierScore =
@@ -353,7 +405,18 @@ export function recommendBestDeck(
 
     if (mode === "synergy") {
       const syns = computeDeckSynergies(trial, seriesMap);
-      const extraSyn = syns.reduce((sum, s) => sum + (s.tier > 0 ? s.tier * 240 : s.count * 22), 0);
+      const extraSyn = syns.reduce(
+        (sum, s) =>
+          sum +
+          (s.kind === "partner"
+            ? s.tier >= 2
+              ? 620
+              : 340
+            : s.tier > 0
+              ? s.tier * 240
+              : s.count * 22),
+        0,
+      );
       return basePower + extraSyn;
     }
 
