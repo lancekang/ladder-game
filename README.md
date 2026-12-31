@@ -39,7 +39,7 @@ NEXT_PUBLIC_BASE_PATH=/ladder-game npm run build
 | `/games/timing` | ⏱️ 정밀 타이밍: 숫자가 가려진 채 목표 시간 맞추기 (공식 랭킹 · 최대 100 GP) |
 | `/games/dice` | 🎲 주사위 2번: 합계 2~12로 순위 (공식 랭킹 · 최대 50 GP) |
 | `/cup` | 🏆 미니 올림픽: 다종목 종합 대회 |
-| `/cards` | 🃏 올스타 덱 아레나: 30개 세계관 1,094장(5등급 `UR`~`N`) 카드 수집 · 등급별 카드 합성(`N 3→R`, `R 4→SR`, `SR 5→SSR`, `SSR 6→UR`) · 합체·유대 공명 · 7일 출석 · 데일리/주간 미션 · 팩 티켓 & 24종 장신구 · 15코스트 5슬롯 덱 빌딩 · 사내 동료 비동기 5:5 턴제 커맨드 배틀 (`@dfluid.kr` 로그인 필요) |
+| `/cards` | 🃏 올스타 덱 아레나: 30개 세계관 1,100장(5등급 `UR`~`N`) 카드 수집 · 등급별 카드 합성(`N 3→R`, `R 4→SR`, `SR 5→SSR`, `SSR 6→UR`) · 합체·유대 공명 · 7일 출석 · 데일리/주간 미션 · 팩 티켓 & 24종 장신구 · 15코스트 5슬롯 덱 빌딩 · 사내 동료 비동기 5:5 턴제 커맨드 배틀 (`@dfluid.kr` 로그인 필요) |
 | `/rankings` | 🏆 공식 랭킹 시스템: 개인 종합 GP(250점 만점) · 종목별 · 스쿼드 대항전 · 내 전적 (`@dfluid.kr` 로그인 필요) |
 | `/squads` | 👥 스쿼드 · 멤버 관리: 담당 스쿼드 리더 및 마스터 전용 |
 
@@ -59,6 +59,7 @@ NEXT_PUBLIC_BASE_PATH=/ladder-game npm run build
    - [`supabase/migrations/20261231060000_deck_arena_v2_overhaul.sql`](supabase/migrations/20261231060000_deck_arena_v2_overhaul.sql)
    - [`supabase/migrations/20261231070000_deck_arena_v3_lore_and_synthesis.sql`](supabase/migrations/20261231070000_deck_arena_v3_lore_and_synthesis.sql)
    - [`supabase/migrations/20261231080000_deck_arena_v3_snapshot_and_batch_synthesis.sql`](supabase/migrations/20261231080000_deck_arena_v3_snapshot_and_batch_synthesis.sql)
+   - [`supabase/migrations/20261231090000_form_distinct_art_and_ladders.sql`](supabase/migrations/20261231090000_form_distinct_art_and_ladders.sql)
 
 2. **마스터 계정 1회 등록**
    SQL Editor에서 본인 사내 이메일을 마스터로 등록합니다. (`app_masters` 테이블은 클라이언트 API에서 접근할 수 없도록 잠겨 있습니다.)

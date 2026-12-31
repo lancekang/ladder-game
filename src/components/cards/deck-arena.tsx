@@ -117,7 +117,7 @@ export default function DeckArena() {
         <div className="space-y-1.5">
           <h1 className="text-lg font-black md:text-xl">🃏 사내 전용 올스타 덱 아레나</h1>
           <p className="text-sm leading-relaxed text-subtle">
-            출석과 미니게임으로 1,094종의 올스타 카드를 수집하고 5인 대표 덱으로 사내 동료와 턴제 수싸움을 벌이는 공간입니다.{" "}
+            출석과 미니게임으로 1,100종의 올스타 카드를 수집하고 5인 대표 덱으로 사내 동료와 턴제 수싸움을 벌이는 공간입니다.{" "}
             <strong>@dfluid.kr</strong> 사내 메일 로그인 후 입장할 수 있어요.
           </p>
         </div>
@@ -190,7 +190,7 @@ export default function DeckArena() {
       id: "codex",
       emoji: "📖",
       label: "올스타 도감",
-      badge: `${ownedCount}/${arena.cards.length || 1094}`,
+      badge: `${ownedCount}/${arena.cards.length || 1100}`,
     },
   ];
 
@@ -253,7 +253,7 @@ export default function DeckArena() {
           <div>
             <h1 className="text-base font-black tracking-tight md:text-2xl">🃏 올스타 덱 아레나</h1>
             <p className="text-[0.8125rem] text-subtle sm:text-sm">
-              {arena.series.length || 30}개 세계관 · {(arena.cards.length || 1094).toLocaleString()}장 캐릭터 수집형 5:5 턴제 아레나 ({auth.profile.displayName} 님)
+              {arena.series.length || 30}개 세계관 · {(arena.cards.length || 1100).toLocaleString()}장 캐릭터 수집형 5:5 턴제 아레나 ({auth.profile.displayName} 님)
             </p>
           </div>
         </div>

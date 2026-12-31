@@ -6,7 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { CONTENT } from "@/lib/content";
 
 const shortToolRules: Record<string, string> = {
-  cards: "1,050장 수집 · 5:5 덱 배틀",
+  cards: "1,100장 수집 · 5:5 덱 배틀",
   rankings: "종합 GP · 스쿼드 대항전",
   squads: "담당 스쿼드·멤버 관리",
 };
