@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowLeft, HelpCircle, Lock, LogIn, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,12 +11,34 @@ import { CRAFT_SHARD_COST, DECK_SIZE, type DeckCard } from "@/lib/card-battle";
 import { loadDeckArenaData, useDeckArena } from "@/lib/deck-arena";
 import { cn } from "@/lib/utils";
 import { CardDetailDialog } from "./allstar-card";
-import { ArenaBattleTab } from "./arena-battle-tab";
-import { CodexTab, type OwnershipFilter } from "./codex-tab";
-import { DeckBuilderTab } from "./deck-builder-tab";
-import { MissionsAttendanceTab, buildMissionList } from "./missions-attendance-tab";
+import type { OwnershipFilter } from "./codex-tab";
+import { buildMissionList } from "./mission-utils";
 import { PackShopTab } from "./pack-shop-tab";
 import { ShardGuideDialog } from "./shard-guide-dialog";
+
+const TabSkeleton = () => (
+  <div className="space-y-3" aria-busy="true">
+    <div className="ink-box h-32 animate-pulse rounded-2xl bg-card" />
+    <div className="ink-box h-80 animate-pulse rounded-2xl bg-card" />
+  </div>
+);
+
+const MissionsAttendanceTab = dynamic(
+  () => import("./missions-attendance-tab").then((m) => m.MissionsAttendanceTab),
+  { ssr: false, loading: TabSkeleton },
+);
+const DeckBuilderTab = dynamic(
+  () => import("./deck-builder-tab").then((m) => m.DeckBuilderTab),
+  { ssr: false, loading: TabSkeleton },
+);
+const ArenaBattleTab = dynamic(
+  () => import("./arena-battle-tab").then((m) => m.ArenaBattleTab),
+  { ssr: false, loading: TabSkeleton },
+);
+const CodexTab = dynamic(
+  () => import("./codex-tab").then((m) => m.CodexTab),
+  { ssr: false, loading: TabSkeleton },
+);
 
 type ArenaTabId = "packs" | "missions" | "deck" | "arena" | "codex";
 
@@ -38,7 +61,6 @@ export default function DeckArena() {
     }
   }, [auth.isAuthenticated]);
 
-  // Populate draft slots from saved server deck once loaded
   useEffect(() => {
     if (!arena.myDeck) return;
     const sig = arena.myDeck.slotCardIds.join(",");
@@ -68,7 +90,6 @@ export default function DeckArena() {
     );
   }
 
-  // Strictly locked behind @dfluid.kr login — zero IP/character data exposed to public guests.
   if (!auth.isAuthenticated || !auth.profile) {
     return (
       <section className="ink-box mx-auto max-w-lg space-y-4 rounded-2xl bg-card p-6 text-center">
@@ -250,7 +271,7 @@ export default function DeckArena() {
             size="sm"
             className="min-h-10 bg-card font-bold"
             disabled={arena.status === "loading"}
-            onClick={() => void loadDeckArenaData(true)}
+            onClick={() => void loadDeckArenaData(true, false)}
           >
             <RefreshCw className={cn("size-3.5", arena.status === "loading" && "animate-spin")} aria-hidden />
             새로고침
@@ -258,7 +279,7 @@ export default function DeckArena() {
         </div>
       </div>
 
-      {/* Accessible Single-Row Horizontal Tablist (WCAG 1.4.1 underline indicator) */}
+      {/* Accessible Single-Row Horizontal Tablist */}
       <ScrollStrip
         role="tablist"
         ariaLabel="올스타 덱 아레나 메뉴"
@@ -308,14 +329,11 @@ export default function DeckArena() {
 
       {/* Loading / Error / Active Panel */}
       {arena.status === "loading" && arena.cards.length === 0 ? (
-        <div className="space-y-3" aria-busy="true">
-          <div className="ink-box h-36 animate-pulse rounded-2xl bg-card" />
-          <div className="ink-box h-80 animate-pulse rounded-2xl bg-card" />
-        </div>
+        <TabSkeleton />
       ) : arena.status === "error" ? (
         <div className="ink-box space-y-3 rounded-2xl bg-danger-soft p-5 text-center">
           <p className="text-sm font-bold text-danger">{arena.errorMessage}</p>
-          <Button type="button" variant="outline" onClick={() => void loadDeckArenaData(true)}>
+          <Button type="button" variant="outline" onClick={() => void loadDeckArenaData(true, true)}>
             다시 시도
           </Button>
         </div>

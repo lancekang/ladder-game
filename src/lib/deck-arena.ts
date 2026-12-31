@@ -3,16 +3,19 @@
 import { authStore, onAuthProfileChange } from "./auth";
 import {
   type AccessoryEffectKey,
+  type BattleReplayPayload,
   type CardClass,
   type CardRarity,
   type DeckAccessory,
   type DeckCard,
+  type DeckPresetSlot,
   type DeckSeries,
   type DeckSlotEntry,
   type EquippedAccessoryEntry,
   type OwnedAccessoryProgress,
   type OwnedCardProgress,
   RARITY_ORDER,
+  type UserDeckPreset,
 } from "./card-battle";
 import { createMemoryStore, useStore } from "./local-store";
 import { getSupabaseClient, supabaseEnabled } from "./supabase";
@@ -76,6 +79,7 @@ export interface SavedUserDeck {
   wins: number;
   losses: number;
   defenseWins: number;
+  defenseLosses: number;
   updatedAt: string;
 }
 
@@ -101,6 +105,8 @@ export interface BattleLogEntry {
   attackerWon: boolean;
   ratingDelta: number;
   summary: string;
+  seasonYm: string | null;
+  battleReplay: BattleReplayPayload | null;
   createdAt: string;
 }
 
@@ -110,7 +116,7 @@ export interface DeckArenaState {
   series: DeckSeries[];
   cards: DeckCard[];
   accessories: DeckAccessory[];
-  artUrls: Record<string, string>; // imagePath -> signedUrl
+  artUrls: Record<string, string>;
   myStats: UserArenaStats;
   myCards: Record<string, OwnedCardProgress>;
   myAccessories: Record<string, OwnedAccessoryProgress>;
@@ -121,16 +127,17 @@ export interface DeckArenaState {
     totalCost: number;
     powerScore: number;
   } | null;
+  myPresets: UserDeckPreset[];
   claimedToday: PackSource[];
   attendedToday: boolean;
-  missionClaims: string[]; // "D:YYYY-MM-DD:mission_key" or "W:YYYY-MM-DD:mission_key"
+  missionClaims: string[];
   missionProgress: MissionProgress;
   todayScoreRuns: number;
   todayDistinctScoreGames: number;
   rankedUsedToday: number;
   coworkerDecks: SavedUserDeck[];
-  coworkerCardProgress: Record<string, Record<string, OwnedCardProgress>>; // userId -> cardId -> progress
-  coworkerAccessoryProgress: Record<string, Record<string, OwnedAccessoryProgress>>; // userId -> accessoryId -> progress
+  coworkerCardProgress: Record<string, Record<string, OwnedCardProgress>>;
+  coworkerAccessoryProgress: Record<string, Record<string, OwnedAccessoryProgress>>;
   recentBattles: BattleLogEntry[];
 }
 
@@ -174,6 +181,7 @@ const INITIAL_STATE: DeckArenaState = {
   myCards: {},
   myAccessories: {},
   myDeck: null,
+  myPresets: [],
   claimedToday: [],
   attendedToday: false,
   missionClaims: [],
@@ -215,9 +223,8 @@ function getKstDayRangeIso(): {
   const kstDate = getKstDateString();
   const start = new Date(`${kstDate}T00:00:00+09:00`);
   const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
-  // ISO Monday start in KST to match Postgres date_trunc('week', v_today::timestamp)
   const kstMidnightUtc = new Date(`${kstDate}T00:00:00Z`);
-  const dayOfWeek = kstMidnightUtc.getUTCDay(); // 0=Sun..6=Sat
+  const dayOfWeek = kstMidnightUtc.getUTCDay();
   const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
   const monday = new Date(kstMidnightUtc.getTime() + diffToMonday * 86_400_000);
   const weekStartDate = monday.toISOString().slice(0, 10);
@@ -233,7 +240,6 @@ function getKstDayRangeIso(): {
   };
 }
 
-/** Fetches all rows from a Supabase table beyond PostgREST's default 1,000-row cap. */
 async function fetchAllRows<T = Record<string, unknown>>(
   fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
   pageSize = 1000,
@@ -251,7 +257,15 @@ async function fetchAllRows<T = Record<string, unknown>>(
   return { data: out, error: null };
 }
 
+interface CatalogCache {
+  series: DeckSeries[];
+  cards: DeckCard[];
+  accessories: DeckAccessory[];
+  artUrls: Record<string, string>;
+}
+
 let inflightLoad: Promise<void> | null = null;
+let catalogCache: CatalogCache | null = null;
 const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
 
 async function resolveArtSignedUrls(imagePaths: string[]): Promise<Record<string, string>> {
@@ -290,7 +304,98 @@ async function resolveArtSignedUrls(imagePaths: string[]): Promise<Record<string
   return out;
 }
 
-export async function loadDeckArenaData(force = false): Promise<void> {
+async function loadStaticCatalog(forceCatalog: boolean): Promise<CatalogCache> {
+  if (catalogCache && !forceCatalog) return catalogCache;
+  const client = getSupabaseClient();
+  if (!client) throw new Error("서버 연결 설정이 필요해요.");
+
+  const [seriesRes, cardsRes, accessoriesRes] = await Promise.all([
+    client.from("deck_series").select("*").order("sort_order", { ascending: true }),
+    fetchAllRows((from, to) =>
+      client
+        .from("deck_cards")
+        .select("*")
+        .order("sort_order", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ),
+    client.from("deck_accessories").select("*").order("sort_order", { ascending: true }),
+  ]);
+
+  if (seriesRes.error) throw seriesRes.error;
+  if (cardsRes.error) throw new Error(cardsRes.error.message);
+
+  const series: DeckSeries[] = (seriesRes.data ?? []).map((r) => ({
+    id: String(r.id),
+    name: String(r.name),
+    emblem: String(r.emblem ?? "✦"),
+    synergyKey: typeof r.synergy_key === "string" && r.synergy_key ? r.synergy_key : String(r.id),
+    synergyName: String(r.synergy_name),
+    synergyDesc: String(r.synergy_desc),
+    accentHue: Number(r.accent_hue ?? 250),
+    sortOrder: Number(r.sort_order ?? 0),
+  }));
+
+  const seriesOrder = new Map(series.map((s, idx) => [s.id, idx]));
+
+  const cards: DeckCard[] = (cardsRes.data ?? [])
+    .map((r) => ({
+      id: String(r.id),
+      seriesId: String(r.series_id),
+      characterKey: typeof r.character_key === "string" && r.character_key ? r.character_key : undefined,
+      name: String(r.name),
+      title: String(r.title),
+      rarity: (r.rarity as CardRarity) ?? "N",
+      cost: Number(r.cost ?? 1),
+      classes: (Array.isArray(r.classes) ? r.classes : ["brawler"]) as CardClass[],
+      baseHp: Number(r.base_hp ?? 300),
+      baseAtk: Number(r.base_atk ?? 80),
+      baseSpd: Number(r.base_spd ?? 100),
+      skillName: String(r.skill_name),
+      skillKey: String(r.skill_key),
+      skillDesc: String(r.skill_desc),
+      skillParam: Number(r.skill_param ?? 100),
+      emblem: String(r.emblem ?? "✦"),
+      imagePath: typeof r.image_path === "string" && r.image_path ? r.image_path : null,
+      sortOrder: Number(r.sort_order ?? 0),
+    }))
+    .sort(
+      (a, b) =>
+        (seriesOrder.get(a.seriesId) ?? 99) - (seriesOrder.get(b.seriesId) ?? 99) ||
+        a.sortOrder - b.sortOrder ||
+        RARITY_ORDER[a.rarity] - RARITY_ORDER[b.rarity],
+    );
+
+  const accessories: DeckAccessory[] = (accessoriesRes.data ?? []).map((r) => ({
+    id: String(r.id),
+    name: String(r.name),
+    title: String(r.title),
+    rarity: (r.rarity as DeckAccessory["rarity"]) ?? "N",
+    emblem: String(r.emblem ?? "💍"),
+    effectKey: (r.effect_key as AccessoryEffectKey) ?? "team_hp_pct",
+    effectValue: Number(r.effect_value ?? 0.05),
+    effectDesc: String(r.effect_desc ?? ""),
+    accentHue: Number(r.accent_hue ?? 250),
+    sortOrder: Number(r.sort_order ?? 0),
+  }));
+
+  const imagePaths = cards.map((c) => c.imagePath).filter((p): p is string => Boolean(p));
+  const artUrls = await resolveArtSignedUrls(imagePaths);
+
+  catalogCache = { series, cards, accessories, artUrls };
+  return catalogCache;
+}
+
+function parseReplay(raw: unknown): BattleReplayPayload | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Partial<BattleReplayPayload>;
+  if (r.v !== 1 || !r.seed || !Array.isArray(r.actions) || !Array.isArray(r.attackerSlots) || !Array.isArray(r.defenderSlots)) {
+    return null;
+  }
+  return r as BattleReplayPayload;
+}
+
+export async function loadDeckArenaData(force = false, forceCatalog = false): Promise<void> {
   const client = getSupabaseClient();
   const profile = authStore.get().profile;
   if (!supabaseEnabled || !client || !profile) {
@@ -312,50 +417,47 @@ export async function loadDeckArenaData(force = false): Promise<void> {
       const weeklyPeriodKey = `W:${weekStartDate}`;
 
       const [
-        seriesRes,
-        cardsRes,
-        accessoriesRes,
-        allStatsRes,
-        allUserCardsRes,
-        allUserAccRes,
+        catalog,
+        myStatsRes,
+        myCardsRes,
+        myAccRes,
+        myDeckRes,
+        myPresetsRes,
         claimsRes,
         weekClaimsRes,
         attendanceWeekRes,
         missionClaimsRes,
         weekRunsRes,
         myWeekBattlesRes,
-        decksRes,
+        coworkerRpcRes,
         profilesRes,
         membersRes,
-        squadsRes,
         battlesRes,
       ] = await Promise.all([
-        client.from("deck_series").select("*").order("sort_order", { ascending: true }),
-        fetchAllRows((from, to) =>
-          client.from("deck_cards").select("*").order("sort_order", { ascending: true }).order("id", { ascending: true }).range(from, to),
-        ),
-        client.from("deck_accessories").select("*").order("sort_order", { ascending: true }),
-        client.from("user_card_stats").select("*"),
+        loadStaticCatalog(forceCatalog),
+        client.from("user_card_stats").select("*").eq("user_id", uid).maybeSingle(),
         fetchAllRows((from, to) =>
           client
             .from("user_cards")
-            .select("user_id, card_id, quantity, stars, has_foil")
-            .order("user_id", { ascending: true })
+            .select("card_id, quantity, stars, has_foil, obtained_at")
+            .eq("user_id", uid)
             .order("card_id", { ascending: true })
             .range(from, to),
         ),
-        fetchAllRows((from, to) =>
-          client
-            .from("user_accessories")
-            .select("user_id, accessory_id, quantity, stars")
-            .order("user_id", { ascending: true })
-            .order("accessory_id", { ascending: true })
-            .range(from, to),
-        ),
+        client
+          .from("user_accessories")
+          .select("accessory_id, quantity, stars")
+          .eq("user_id", uid),
+        client.from("user_decks").select("*").eq("user_id", uid).maybeSingle(),
+        client.from("user_deck_presets").select("*").eq("user_id", uid).order("preset_slot", { ascending: true }),
         client.from("user_pack_claims").select("source").eq("user_id", uid).eq("kst_date", kstDate),
         client.from("user_pack_claims").select("id", { count: "exact", head: true }).eq("user_id", uid).gte("kst_date", weekStartDate),
         client.from("user_attendance_logs").select("kst_date, cycle_day").eq("user_id", uid).gte("kst_date", weekStartDate),
-        client.from("user_mission_claims").select("period_key, mission_key").eq("user_id", uid).in("period_key", [dailyPeriodKey, weeklyPeriodKey]),
+        client
+          .from("user_mission_claims")
+          .select("period_key, mission_key")
+          .eq("user_id", uid)
+          .in("period_key", [dailyPeriodKey, weeklyPeriodKey]),
         client
           .from("personal_score_runs")
           .select("game, played_at")
@@ -367,144 +469,129 @@ export async function loadDeckArenaData(force = false): Promise<void> {
           .select("kst_date, attacker_won, is_ranked")
           .eq("attacker_id", uid)
           .gte("kst_date", weekStartDate),
-        client.from("user_decks").select("*").order("updated_at", { ascending: false }),
+        client.rpc("get_arena_coworker_decks"),
         client.from("profiles").select("user_id, display_name, member_id"),
-        client.from("squad_members").select("id, squad_id, name"),
-        client.from("squads").select("id, name"),
-        client.from("deck_battles").select("*").order("created_at", { ascending: false }).limit(25),
+        client.from("squad_members").select("id, name"),
+        client
+          .from("deck_battles")
+          .select("id, attacker_id, defender_id, defender_name, is_ranked, attacker_won, rating_delta, summary, season_ym, battle_replay, created_at")
+          .not("defender_id", "is", null)
+          .order("created_at", { ascending: false })
+          .limit(35),
       ]);
 
-      if (seriesRes.error) throw seriesRes.error;
-      if (cardsRes.error) throw new Error(cardsRes.error.message);
-
-      const series: DeckSeries[] = (seriesRes.data ?? []).map((r) => ({
-        id: String(r.id),
-        name: String(r.name),
-        emblem: String(r.emblem ?? "✦"),
-        synergyKey: typeof r.synergy_key === "string" && r.synergy_key ? r.synergy_key : String(r.id),
-        synergyName: String(r.synergy_name),
-        synergyDesc: String(r.synergy_desc),
-        accentHue: Number(r.accent_hue ?? 250),
-        sortOrder: Number(r.sort_order ?? 0),
-      }));
-
-      const seriesOrder = new Map(series.map((s, idx) => [s.id, idx]));
-
-      const cards: DeckCard[] = (cardsRes.data ?? [])
-        .map((r) => ({
-          id: String(r.id),
-          seriesId: String(r.series_id),
-          name: String(r.name),
-          title: String(r.title),
-          rarity: (r.rarity as CardRarity) ?? "N",
-          cost: Number(r.cost ?? 1),
-          classes: (Array.isArray(r.classes) ? r.classes : ["brawler"]) as CardClass[],
-          baseHp: Number(r.base_hp ?? 300),
-          baseAtk: Number(r.base_atk ?? 80),
-          baseSpd: Number(r.base_spd ?? 100),
-          skillName: String(r.skill_name),
-          skillKey: String(r.skill_key),
-          skillDesc: String(r.skill_desc),
-          skillParam: Number(r.skill_param ?? 100),
-          emblem: String(r.emblem ?? "✦"),
-          imagePath: typeof r.image_path === "string" && r.image_path ? r.image_path : null,
-          sortOrder: Number(r.sort_order ?? 0),
-        }))
-        .sort(
-          (a, b) =>
-            (seriesOrder.get(a.seriesId) ?? 99) - (seriesOrder.get(b.seriesId) ?? 99) ||
-            a.sortOrder - b.sortOrder ||
-            RARITY_ORDER[a.rarity] - RARITY_ORDER[b.rarity],
-        );
-
-      const accessories: DeckAccessory[] = (accessoriesRes.data ?? []).map((r) => ({
-        id: String(r.id),
-        name: String(r.name),
-        title: String(r.title),
-        rarity: ((r.rarity as DeckAccessory["rarity"]) ?? "N"),
-        emblem: String(r.emblem ?? "💍"),
-        effectKey: (r.effect_key as AccessoryEffectKey) ?? "team_hp_pct",
-        effectValue: Number(r.effect_value ?? 0.05),
-        effectDesc: String(r.effect_desc ?? ""),
-        accentHue: Number(r.accent_hue ?? 250),
-        sortOrder: Number(r.sort_order ?? 0),
-      }));
-
-      const imagePaths = cards.map((c) => c.imagePath).filter((p): p is string => Boolean(p));
-      const artUrls = await resolveArtSignedUrls(imagePaths);
-
-      // Map user profiles -> squad names
-      const squadById = new Map<string, string>();
-      for (const sq of squadsRes.data ?? []) {
-        squadById.set(String(sq.id), String(sq.name));
-      }
-      const memberById = new Map<string, { squadId: string; name: string }>();
+      const memberNameById = new Map<string, string>();
       for (const m of membersRes.data ?? []) {
-        memberById.set(String(m.id), { squadId: String(m.squad_id), name: String(m.name) });
+        memberNameById.set(String(m.id), String(m.name));
       }
-      const profileById = new Map<string, { displayName: string; squadId: string | null; squadName: string | null }>();
+      const displayNameByUserId = new Map<string, string>();
       for (const p of profilesRes.data ?? []) {
-        const m = p.member_id ? memberById.get(String(p.member_id)) : undefined;
-        const sqId = m?.squadId ?? null;
-        profileById.set(String(p.user_id), {
-          displayName: m?.name ?? String(p.display_name ?? "구성원"),
-          squadId: sqId,
-          squadName: sqId ? (squadById.get(sqId) ?? null) : null,
-        });
+        const mName = p.member_id ? memberNameById.get(String(p.member_id)) : undefined;
+        displayNameByUserId.set(String(p.user_id), mName ?? String(p.display_name ?? "구성원"));
       }
 
       // Stats
-      const statsByUser = new Map<string, UserArenaStats>();
-      for (const st of allStatsRes.data ?? []) {
-        statsByUser.set(String(st.user_id), {
-          shards: Number(st.shards ?? 0),
-          packTickets: Number(st.pack_tickets ?? 0),
-          premiumTickets: Number(st.premium_tickets ?? 0),
-          accessoryBoxes: Number(st.accessory_boxes ?? 0),
-          attendanceStreak: Number(st.attendance_streak ?? 0),
-          attendanceTotalDays: Number(st.attendance_total_days ?? 0),
-          lastAttendanceDate: typeof st.last_attendance_date === "string" ? st.last_attendance_date : null,
-          starterClaimed: Boolean(st.starter_claimed),
-          rating: Number(st.rating ?? 1000),
-          wins: Number(st.wins ?? 0),
-          losses: Number(st.losses ?? 0),
-          defenseWins: Number(st.defense_wins ?? 0),
-          defenseLosses: Number(st.defense_losses ?? 0),
-          totalPacksOpened: Number(st.total_packs_opened ?? 0),
-        });
-      }
-      const myStats = statsByUser.get(uid) ?? DEFAULT_STATS;
+      const st = myStatsRes.data;
+      const myStats: UserArenaStats = st
+        ? {
+            shards: Number(st.shards ?? 0),
+            packTickets: Number(st.pack_tickets ?? 0),
+            premiumTickets: Number(st.premium_tickets ?? 0),
+            accessoryBoxes: Number(st.accessory_boxes ?? 0),
+            attendanceStreak: Number(st.attendance_streak ?? 0),
+            attendanceTotalDays: Number(st.attendance_total_days ?? 0),
+            lastAttendanceDate: typeof st.last_attendance_date === "string" ? st.last_attendance_date : null,
+            starterClaimed: Boolean(st.starter_claimed),
+            rating: Number(st.rating ?? 1000),
+            wins: Number(st.wins ?? 0),
+            losses: Number(st.losses ?? 0),
+            defenseWins: Number(st.defense_wins ?? 0),
+            defenseLosses: Number(st.defense_losses ?? 0),
+            totalPacksOpened: Number(st.total_packs_opened ?? 0),
+          }
+        : DEFAULT_STATS;
 
-      // User card ownership (mine + coworkers for battle snapshot stars/foils)
-      const coworkerCardProgress: Record<string, Record<string, OwnedCardProgress>> = {};
-      for (const uc of allUserCardsRes.data ?? []) {
-        const owner = String(uc.user_id);
+      // My cards (only mine fetched!)
+      const myCards: Record<string, OwnedCardProgress> = {};
+      for (const uc of myCardsRes.data ?? []) {
         const cid = String(uc.card_id);
-        coworkerCardProgress[owner] ??= {};
-        coworkerCardProgress[owner][cid] = {
+        myCards[cid] = {
           cardId: cid,
           quantity: Number(uc.quantity ?? 1),
           stars: Number(uc.stars ?? 1),
           hasFoil: Boolean(uc.has_foil),
+          obtainedAt: typeof uc.obtained_at === "string" ? uc.obtained_at : null,
         };
       }
-      const myCards = coworkerCardProgress[uid] ?? {};
 
-      // User accessory ownership (mine + coworkers for battle buffs)
-      const coworkerAccessoryProgress: Record<string, Record<string, OwnedAccessoryProgress>> = {};
-      for (const ua of allUserAccRes.data ?? []) {
-        const owner = String(ua.user_id);
+      // My accessories
+      const myAccessories: Record<string, OwnedAccessoryProgress> = {};
+      for (const ua of myAccRes.data ?? []) {
         const aid = String(ua.accessory_id);
-        coworkerAccessoryProgress[owner] ??= {};
-        coworkerAccessoryProgress[owner][aid] = {
+        myAccessories[aid] = {
           accessoryId: aid,
           quantity: Number(ua.quantity ?? 1),
           stars: Number(ua.stars ?? 1),
         };
       }
-      const myAccessories = coworkerAccessoryProgress[uid] ?? {};
 
-      // Claims & score missions today + weekly progress
+      // My saved representative deck
+      const md = myDeckRes.data;
+      const myDeckSlots = md && Array.isArray(md.slot_card_ids) ? md.slot_card_ids.map(String) : [];
+      const myDeck: DeckArenaState["myDeck"] =
+        md && myDeckSlots.length === 5
+          ? {
+              deckName: String(md.deck_name ?? "대표 올스타 덱"),
+              slotCardIds: myDeckSlots,
+              equippedAccessoryIds: Array.isArray(md.equipped_accessory_ids)
+                ? md.equipped_accessory_ids.map(String).slice(0, 2)
+                : [],
+              totalCost: Number(md.total_cost ?? 0),
+              powerScore: Number(md.power_score ?? 0),
+            }
+          : null;
+
+      // My 3 tactical presets (gracefully empty if table unavailable)
+      const myPresets: UserDeckPreset[] = [];
+      if (!myPresetsRes.error && Array.isArray(myPresetsRes.data)) {
+        for (const pr of myPresetsRes.data) {
+          const slotNum = Number(pr.preset_slot);
+          const cards = Array.isArray(pr.slot_card_ids) ? pr.slot_card_ids.map(String) : [];
+          if ((slotNum === 1 || slotNum === 2 || slotNum === 3) && cards.length === 5) {
+            myPresets.push({
+              presetSlot: slotNum as DeckPresetSlot,
+              deckName: String(pr.deck_name ?? `전술 프리셋 ${slotNum}`),
+              slotCardIds: cards,
+              equippedAccessoryIds: Array.isArray(pr.equipped_accessory_ids)
+                ? pr.equipped_accessory_ids.map(String).slice(0, 2)
+                : [],
+              totalCost: Number(pr.total_cost ?? 0),
+              powerScore: Number(pr.power_score ?? 0),
+              updatedAt: String(pr.updated_at ?? ""),
+            });
+          }
+        }
+      }
+
+      // Compact coworker decks & equipped-card snapshots from RPC
+      let coworkerDecks: SavedUserDeck[] = [];
+      let coworkerCardProgress: Record<string, Record<string, OwnedCardProgress>> = {};
+      let coworkerAccessoryProgress: Record<string, Record<string, OwnedAccessoryProgress>> = {};
+
+      if (!coworkerRpcRes.error && coworkerRpcRes.data && typeof coworkerRpcRes.data === "object") {
+        const payload = coworkerRpcRes.data as {
+          decks?: SavedUserDeck[];
+          cardProgress?: Record<string, Record<string, OwnedCardProgress>>;
+          accessoryProgress?: Record<string, Record<string, OwnedAccessoryProgress>>;
+        };
+        coworkerDecks = Array.isArray(payload.decks) ? payload.decks : [];
+        coworkerCardProgress = payload.cardProgress ?? {};
+        coworkerAccessoryProgress = payload.accessoryProgress ?? {};
+      }
+      coworkerCardProgress[uid] = myCards;
+      coworkerAccessoryProgress[uid] = myAccessories;
+
+      // Claims, attendance, missions
       const claimedToday = (claimsRes.data ?? []).map((c) => c.source as PackSource);
       const weekRuns = weekRunsRes.data ?? [];
       const todayRuns = weekRuns.filter((r) => {
@@ -522,64 +609,25 @@ export async function loadDeckArenaData(force = false): Promise<void> {
       const todayMyBattles = myWeekBattles.filter((b) => String(b.kst_date) === kstDate);
       const rankedUsedToday = todayMyBattles.filter((b) => Boolean(b.is_ranked)).length;
 
-      // Decks
-      let myDeck: DeckArenaState["myDeck"] = null;
-      const coworkerDecks: SavedUserDeck[] = [];
-      for (const d of decksRes.data ?? []) {
-        const owner = String(d.user_id);
-        const slots = Array.isArray(d.slot_card_ids) ? d.slot_card_ids.map(String) : [];
-        if (slots.length !== 5) continue;
-        const accIds = Array.isArray(d.equipped_accessory_ids) ? d.equipped_accessory_ids.map(String).slice(0, 2) : [];
-        const pInfo = profileById.get(owner);
-        const st = statsByUser.get(owner) ?? DEFAULT_STATS;
-        const item: SavedUserDeck = {
-          userId: owner,
-          displayName: pInfo?.displayName ?? "구성원",
-          squadId: pInfo?.squadId ?? null,
-          squadName: pInfo?.squadName ?? null,
-          deckName: String(d.deck_name ?? "대표 올스타 덱"),
-          slotCardIds: slots,
-          equippedAccessoryIds: accIds,
-          totalCost: Number(d.total_cost ?? 0),
-          powerScore: Number(d.power_score ?? 0),
-          rating: st.rating,
-          wins: st.wins,
-          losses: st.losses,
-          defenseWins: st.defenseWins,
-          updatedAt: String(d.updated_at ?? ""),
-        };
-        coworkerDecks.push(item);
-        if (owner === uid) {
-          myDeck = {
-            deckName: item.deckName,
-            slotCardIds: item.slotCardIds,
-            equippedAccessoryIds: item.equippedAccessoryIds,
-            totalCost: item.totalCost,
-            powerScore: item.powerScore,
-          };
-        }
-      }
-
-      coworkerDecks.sort((a, b) => b.rating - a.rating || b.powerScore - a.powerScore);
-
-      // Recent battles feed
-      const recentBattles: BattleLogEntry[] = [];
-      for (const b of battlesRes.data ?? []) {
+      // Recent coworker-vs-coworker battle feed (no sparring pollution)
+      const recentBattles: BattleLogEntry[] = (battlesRes.data ?? []).map((b) => {
         const attId = String(b.attacker_id);
         const defId = b.defender_id ? String(b.defender_id) : null;
-        recentBattles.push({
+        return {
           id: Number(b.id),
           attackerId: attId,
-          attackerName: profileById.get(attId)?.displayName ?? "구성원",
+          attackerName: displayNameByUserId.get(attId) ?? "구성원",
           defenderId: defId,
-          defenderName: String(b.defender_name ?? "상대"),
+          defenderName: String(b.defender_name ?? (defId ? (displayNameByUserId.get(defId) ?? "상대") : "상대")),
           isRanked: Boolean(b.is_ranked),
           attackerWon: Boolean(b.attacker_won),
           ratingDelta: Number(b.rating_delta ?? 0),
           summary: String(b.summary ?? ""),
+          seasonYm: typeof b.season_ym === "string" ? b.season_ym : null,
+          battleReplay: parseReplay(b.battle_replay),
           createdAt: String(b.created_at ?? ""),
-        });
-      }
+        };
+      });
 
       const missionProgress: MissionProgress = {
         todayArenaBattles: todayMyBattles.length,
@@ -596,14 +644,15 @@ export async function loadDeckArenaData(force = false): Promise<void> {
       deckArenaStore.set({
         status: "ready",
         errorMessage: null,
-        series,
-        cards,
-        accessories,
-        artUrls,
+        series: catalog.series,
+        cards: catalog.cards,
+        accessories: catalog.accessories,
+        artUrls: catalog.artUrls,
         myStats,
         myCards,
         myAccessories,
         myDeck,
+        myPresets,
         claimedToday,
         attendedToday,
         missionClaims,
@@ -630,31 +679,141 @@ export async function loadDeckArenaData(force = false): Promise<void> {
 
 onAuthProfileChange((profile) => {
   if (!profile) {
+    catalogCache = null;
     signedUrlCache.clear();
     deckArenaStore.set(INITIAL_STATE);
   } else if (deckArenaStore.get().status !== "idle") {
-    void loadDeckArenaData(true);
+    void loadDeckArenaData(true, false);
   }
 });
+
+/* ---------------- Local Patch Helpers (Zero Redundant Refetches) ---------------- */
+
+function applyDrawnCardsToMap(
+  prev: Record<string, OwnedCardProgress>,
+  drawn: DrawnCardResult[],
+  nowIso: string,
+): Record<string, OwnedCardProgress> {
+  const next = { ...prev };
+  for (const d of drawn) {
+    const existing = next[d.cardId];
+    next[d.cardId] = {
+      cardId: d.cardId,
+      quantity: d.quantity,
+      stars: d.stars,
+      hasFoil: d.isFoil || Boolean(existing?.hasFoil),
+      obtainedAt: existing?.obtainedAt ?? nowIso,
+    };
+  }
+  return next;
+}
+
+function patchOwnCoworkerDeck(
+  s: DeckArenaState,
+  uid: string,
+  displayName: string,
+  patch: {
+    deckName?: string;
+    slotCardIds?: string[];
+    equippedAccessoryIds?: string[];
+    totalCost?: number;
+    powerScore?: number;
+    rating?: number;
+    wins?: number;
+    losses?: number;
+  },
+): SavedUserDeck[] {
+  const existingIdx = s.coworkerDecks.findIndex((d) => d.userId === uid);
+  const nextDeck = s.myDeck;
+  if (!nextDeck) return s.coworkerDecks;
+
+  const updated: SavedUserDeck =
+    existingIdx >= 0
+      ? {
+          ...s.coworkerDecks[existingIdx],
+          ...patch,
+          updatedAt: new Date().toISOString(),
+        }
+      : {
+          userId: uid,
+          displayName,
+          squadId: null,
+          squadName: null,
+          deckName: patch.deckName ?? nextDeck.deckName,
+          slotCardIds: patch.slotCardIds ?? nextDeck.slotCardIds,
+          equippedAccessoryIds: patch.equippedAccessoryIds ?? nextDeck.equippedAccessoryIds,
+          totalCost: patch.totalCost ?? nextDeck.totalCost,
+          powerScore: patch.powerScore ?? nextDeck.powerScore,
+          rating: patch.rating ?? s.myStats.rating,
+          wins: patch.wins ?? s.myStats.wins,
+          losses: patch.losses ?? s.myStats.losses,
+          defenseWins: s.myStats.defenseWins,
+          defenseLosses: s.myStats.defenseLosses,
+          updatedAt: new Date().toISOString(),
+        };
+
+  const list =
+    existingIdx >= 0
+      ? s.coworkerDecks.map((d, i) => (i === existingIdx ? updated : d))
+      : [...s.coworkerDecks, updated];
+  return list.sort((a, b) => b.rating - a.rating || b.powerScore - a.powerScore);
+}
 
 /* ---------------- Mutations via Server-Authoritative RPCs ---------------- */
 
 export async function claimAndOpenPack(
   source: PackSource,
-): Promise<{ ok: true; drawn: DrawnCardResult[]; shards: number } | { ok: false; msg: string }> {
+  count = 1,
+  pickupBoost = false,
+): Promise<{ ok: true; drawn: DrawnCardResult[]; shards: number; count: number } | { ok: false; msg: string }> {
   const client = getSupabaseClient();
   if (!client) return { ok: false, msg: "서버 연결 설정이 필요해요." };
 
-  const { data, error } = await client.rpc("claim_and_open_pack", { p_source: source });
+  const { data, error } = await client.rpc("claim_and_open_pack", {
+    p_source: source,
+    p_count: count,
+    p_pickup_boost: pickupBoost,
+  });
   if (error) return { ok: false, msg: error.message || "팩을 개봉하지 못했어요." };
 
   const payload = data as {
     drawn?: DrawnCardResult[];
+    count?: number;
     shards?: number;
+    packTickets?: number;
+    premiumTickets?: number;
+    totalPacksOpened?: number;
   };
   const drawn = Array.isArray(payload?.drawn) ? payload.drawn : [];
-  await loadDeckArenaData(true);
-  return { ok: true, drawn, shards: Number(payload?.shards ?? 0) };
+  const openedCount = Number(payload?.count ?? count);
+  const uid = authStore.get().profile?.userId;
+  const nowIso = new Date().toISOString();
+
+  deckArenaStore.update((s) => {
+    const myCards = applyDrawnCardsToMap(s.myCards, drawn, nowIso);
+    const isDaily = source === "daily_checkin" || source === "arcade_play_1" || source === "arcade_play_2";
+    const claimedToday = isDaily && !s.claimedToday.includes(source) ? [...s.claimedToday, source] : s.claimedToday;
+    return {
+      ...s,
+      myCards,
+      coworkerCardProgress: uid ? { ...s.coworkerCardProgress, [uid]: myCards } : s.coworkerCardProgress,
+      claimedToday,
+      myStats: {
+        ...s.myStats,
+        starterClaimed: source === "starter" ? true : s.myStats.starterClaimed,
+        shards: Number(payload?.shards ?? s.myStats.shards),
+        packTickets: Number(payload?.packTickets ?? s.myStats.packTickets),
+        premiumTickets: Number(payload?.premiumTickets ?? s.myStats.premiumTickets),
+        totalPacksOpened: Number(payload?.totalPacksOpened ?? s.myStats.totalPacksOpened),
+      },
+      missionProgress: {
+        ...s.missionProgress,
+        weekPacksOpened: s.missionProgress.weekPacksOpened + openedCount,
+      },
+    };
+  });
+
+  return { ok: true, drawn, shards: Number(payload?.shards ?? 0), count: openedCount };
 }
 
 export async function craftCardWithShards(
@@ -666,13 +825,33 @@ export async function craftCardWithShards(
   const { data, error } = await client.rpc("craft_deck_card", { p_card_id: cardId });
   if (error) return { ok: false, msg: error.message || "카드 제작에 실패했어요." };
 
-  const payload = data as { stars?: number; shardsRemaining?: number };
-  await loadDeckArenaData(true);
-  return {
-    ok: true,
-    stars: Number(payload?.stars ?? 1),
-    shardsRemaining: Number(payload?.shardsRemaining ?? 0),
-  };
+  const payload = data as { quantity?: number; stars?: number; shardsRemaining?: number };
+  const stars = Number(payload?.stars ?? 1);
+  const shardsRemaining = Number(payload?.shardsRemaining ?? 0);
+  const uid = authStore.get().profile?.userId;
+  const nowIso = new Date().toISOString();
+
+  deckArenaStore.update((s) => {
+    const prev = s.myCards[cardId];
+    const myCards = {
+      ...s.myCards,
+      [cardId]: {
+        cardId,
+        quantity: Number(payload?.quantity ?? (prev ? prev.quantity + 1 : 1)),
+        stars,
+        hasFoil: Boolean(prev?.hasFoil),
+        obtainedAt: prev?.obtainedAt ?? nowIso,
+      },
+    };
+    return {
+      ...s,
+      myCards,
+      coworkerCardProgress: uid ? { ...s.coworkerCardProgress, [uid]: myCards } : s.coworkerCardProgress,
+      myStats: { ...s.myStats, shards: shardsRemaining },
+    };
+  });
+
+  return { ok: true, stars, shardsRemaining };
 }
 
 export async function saveRepresentativeDeck(
@@ -688,13 +867,76 @@ export async function saveRepresentativeDeck(
   });
   if (error) return { ok: false, msg: error.message || "덱을 저장하지 못했어요." };
 
-  const payload = data as { totalCost?: number; powerScore?: number };
-  await loadDeckArenaData(true);
-  return {
-    ok: true,
-    totalCost: Number(payload?.totalCost ?? 0),
-    powerScore: Number(payload?.powerScore ?? 0),
+  const payload = data as { deckName?: string; totalCost?: number; powerScore?: number };
+  const savedName = String(payload?.deckName ?? deckName);
+  const totalCost = Number(payload?.totalCost ?? 0);
+  const powerScore = Number(payload?.powerScore ?? 0);
+  const profile = authStore.get().profile;
+
+  deckArenaStore.update((s) => {
+    const myDeck = {
+      deckName: savedName,
+      slotCardIds: [...slotCardIds],
+      equippedAccessoryIds: s.myDeck?.equippedAccessoryIds ?? [],
+      totalCost,
+      powerScore,
+    };
+    const nextState: DeckArenaState = {
+      ...s,
+      myDeck,
+      missionProgress: { ...s.missionProgress, hasDeck: true },
+    };
+    if (profile) {
+      nextState.coworkerDecks = patchOwnCoworkerDeck(nextState, profile.userId, profile.displayName, {
+        deckName: savedName,
+        slotCardIds: [...slotCardIds],
+        totalCost,
+        powerScore,
+      });
+    }
+    return nextState;
+  });
+
+  return { ok: true, totalCost, powerScore };
+}
+
+export async function saveDeckPreset(
+  presetSlot: DeckPresetSlot,
+  deckName: string,
+  slotCardIds: string[],
+  accessoryIds: string[] = [],
+): Promise<{ ok: true; preset: UserDeckPreset } | { ok: false; msg: string }> {
+  const client = getSupabaseClient();
+  if (!client) return { ok: false, msg: "서버 연결 설정이 필요해요." };
+
+  const { data, error } = await client.rpc("save_user_deck_preset", {
+    p_preset_slot: presetSlot,
+    p_deck_name: deckName,
+    p_slot_card_ids: slotCardIds,
+    p_accessory_ids: accessoryIds,
+  });
+  if (error) return { ok: false, msg: error.message || "프리셋을 저장하지 못했어요." };
+
+  const p = data as Partial<UserDeckPreset>;
+  const preset: UserDeckPreset = {
+    presetSlot,
+    deckName: String(p.deckName ?? deckName),
+    slotCardIds: Array.isArray(p.slotCardIds) ? p.slotCardIds.map(String) : [...slotCardIds],
+    equippedAccessoryIds: Array.isArray(p.equippedAccessoryIds) ? p.equippedAccessoryIds.map(String) : [...accessoryIds],
+    totalCost: Number(p.totalCost ?? 0),
+    powerScore: Number(p.powerScore ?? 0),
+    updatedAt: new Date().toISOString(),
   };
+
+  deckArenaStore.update((s) => {
+    const others = s.myPresets.filter((x) => x.presetSlot !== presetSlot);
+    return {
+      ...s,
+      myPresets: [...others, preset].sort((a, b) => a.presetSlot - b.presetSlot),
+    };
+  });
+
+  return { ok: true, preset };
 }
 
 export async function recordAsyncBattleResult(params: {
@@ -704,6 +946,7 @@ export async function recordAsyncBattleResult(params: {
   seed: number;
   attackerWon: boolean;
   summary: string;
+  replay?: BattleReplayPayload | null;
 }): Promise<{ ok: true; newRating: number; ratingDelta: number; rankedUsedToday: number } | { ok: false; msg: string }> {
   const client = getSupabaseClient();
   if (!client) return { ok: false, msg: "서버 연결 설정이 필요해요." };
@@ -715,17 +958,75 @@ export async function recordAsyncBattleResult(params: {
     p_seed: params.seed,
     p_attacker_won: params.attackerWon,
     p_summary: params.summary,
+    p_replay: params.replay ?? null,
   });
   if (error) return { ok: false, msg: error.message || "전투 결과를 기록하지 못했어요." };
 
-  const payload = data as { newRating?: number; ratingDelta?: number; rankedUsedToday?: number };
-  await loadDeckArenaData(true);
-  return {
-    ok: true,
-    newRating: Number(payload?.newRating ?? 1000),
-    ratingDelta: Number(payload?.ratingDelta ?? 0),
-    rankedUsedToday: Number(payload?.rankedUsedToday ?? 0),
+  const payload = data as {
+    battleId?: number;
+    createdAt?: string;
+    newRating?: number;
+    ratingDelta?: number;
+    rankedUsedToday?: number;
   };
+  const newRating = Number(payload?.newRating ?? 1000);
+  const ratingDelta = Number(payload?.ratingDelta ?? 0);
+  const rankedUsedToday = Number(payload?.rankedUsedToday ?? 0);
+  const profile = authStore.get().profile;
+
+  deckArenaStore.update((s) => {
+    const nextStats: UserArenaStats = {
+      ...s.myStats,
+      rating: params.isRanked ? newRating : s.myStats.rating,
+      wins: params.isRanked && params.attackerWon ? s.myStats.wins + 1 : s.myStats.wins,
+      losses: params.isRanked && !params.attackerWon ? s.myStats.losses + 1 : s.myStats.losses,
+    };
+
+    const nextBattles =
+      params.defenderId && profile
+        ? [
+            {
+              id: Number(payload?.battleId ?? Date.now()),
+              attackerId: profile.userId,
+              attackerName: profile.displayName,
+              defenderId: params.defenderId,
+              defenderName: params.defenderName,
+              isRanked: params.isRanked,
+              attackerWon: params.attackerWon,
+              ratingDelta,
+              summary: params.summary,
+              seasonYm: getKstDateString().slice(0, 7),
+              battleReplay: params.replay ?? null,
+              createdAt: String(payload?.createdAt ?? new Date().toISOString()),
+            },
+            ...s.recentBattles,
+          ].slice(0, 35)
+        : s.recentBattles;
+
+    const nextState: DeckArenaState = {
+      ...s,
+      myStats: nextStats,
+      rankedUsedToday,
+      recentBattles: nextBattles,
+      missionProgress: {
+        ...s.missionProgress,
+        todayArenaBattles: s.missionProgress.todayArenaBattles + 1,
+        todayArenaWins: s.missionProgress.todayArenaWins + (params.attackerWon ? 1 : 0),
+        weekArenaBattles: s.missionProgress.weekArenaBattles + 1,
+        weekArenaWins: s.missionProgress.weekArenaWins + (params.attackerWon ? 1 : 0),
+      },
+    };
+    if (params.isRanked && profile) {
+      nextState.coworkerDecks = patchOwnCoworkerDeck(nextState, profile.userId, profile.displayName, {
+        rating: newRating,
+        wins: nextStats.wins,
+        losses: nextStats.losses,
+      });
+    }
+    return nextState;
+  });
+
+  return { ok: true, newRating, ratingDelta, rankedUsedToday };
 }
 
 /** Master-only: uploads an illustration to Private Storage `card-art` and binds it to `deck_cards.image_path`. */
@@ -764,7 +1065,8 @@ export async function uploadCardIllustration(
     await client.storage.from("card-art").remove([card.imagePath]).catch(() => undefined);
   }
 
-  await loadDeckArenaData(true);
+  catalogCache = null;
+  await loadDeckArenaData(true, true);
   return { ok: true, msg: `${card.name} 일러스트를 등록했어요!` };
 }
 
@@ -786,7 +1088,8 @@ export async function removeCardIllustration(
     await client.storage.from("card-art").remove([prev]).catch(() => undefined);
   }
 
-  await loadDeckArenaData(true);
+  catalogCache = null;
+  await loadDeckArenaData(true, true);
   return { ok: true, msg: `${card.name} 카드를 기본 심볼 아트로 되돌렸어요.` };
 }
 
@@ -800,8 +1103,37 @@ export async function claimDailyAttendance(): Promise<
   const { data, error } = await client.rpc("claim_daily_attendance");
   if (error) return { ok: false, msg: error.message || "출석 체크를 완료하지 못했어요." };
 
-  const payload = data as { cycleDay?: number; streak?: number; rewardSummary?: string };
-  await loadDeckArenaData(true);
+  const payload = data as {
+    cycleDay?: number;
+    streak?: number;
+    totalDays?: number;
+    rewardSummary?: string;
+    shards?: number;
+    packTickets?: number;
+    premiumTickets?: number;
+    accessoryBoxes?: number;
+  };
+  const kstDate = getKstDateString();
+
+  deckArenaStore.update((s) => ({
+    ...s,
+    attendedToday: true,
+    myStats: {
+      ...s.myStats,
+      shards: Number(payload?.shards ?? s.myStats.shards),
+      packTickets: Number(payload?.packTickets ?? s.myStats.packTickets),
+      premiumTickets: Number(payload?.premiumTickets ?? s.myStats.premiumTickets),
+      accessoryBoxes: Number(payload?.accessoryBoxes ?? s.myStats.accessoryBoxes),
+      attendanceStreak: Number(payload?.streak ?? s.myStats.attendanceStreak + 1),
+      attendanceTotalDays: Number(payload?.totalDays ?? s.myStats.attendanceTotalDays + 1),
+      lastAttendanceDate: kstDate,
+    },
+    missionProgress: {
+      ...s.missionProgress,
+      weekAttendanceDays: s.missionProgress.weekAttendanceDays + 1,
+    },
+  }));
+
   return {
     ok: true,
     cycleDay: Number(payload?.cycleDay ?? 1),
@@ -819,11 +1151,81 @@ export async function claimArenaMission(
   const { data, error } = await client.rpc("claim_arena_mission", { p_mission_key: missionKey });
   if (error) return { ok: false, msg: error.message || "미션 보상을 수령하지 못했어요." };
 
-  const payload = data as { rewardSummary?: string };
-  await loadDeckArenaData(true);
+  const payload = data as {
+    periodKey?: string;
+    rewardSummary?: string;
+    shards?: number;
+    packTickets?: number;
+    premiumTickets?: number;
+    accessoryBoxes?: number;
+  };
+  const claimTag = `${payload?.periodKey ?? ""}:${missionKey}`;
+
+  deckArenaStore.update((s) => ({
+    ...s,
+    missionClaims: payload?.periodKey && !s.missionClaims.includes(claimTag) ? [...s.missionClaims, claimTag] : s.missionClaims,
+    myStats: {
+      ...s.myStats,
+      shards: Number(payload?.shards ?? s.myStats.shards),
+      packTickets: Number(payload?.packTickets ?? s.myStats.packTickets),
+      premiumTickets: Number(payload?.premiumTickets ?? s.myStats.premiumTickets),
+      accessoryBoxes: Number(payload?.accessoryBoxes ?? s.myStats.accessoryBoxes),
+    },
+  }));
+
+  return { ok: true, rewardSummary: String(payload?.rewardSummary ?? "보상 지급 완료") };
+}
+
+export async function claimAllArenaMissions(): Promise<
+  | {
+      ok: true;
+      count: number;
+      shardsAdded: number;
+      ticketsAdded: number;
+      premiumAdded: number;
+      boxesAdded: number;
+    }
+  | { ok: false; msg: string }
+> {
+  const client = getSupabaseClient();
+  if (!client) return { ok: false, msg: "서버 연결 설정이 필요해요." };
+
+  const { data, error } = await client.rpc("claim_all_arena_missions");
+  if (error) return { ok: false, msg: error.message || "미션 일괄 수령에 실패했어요." };
+
+  const p = data as {
+    claimedKeys?: string[];
+    count?: number;
+    shardsAdded?: number;
+    ticketsAdded?: number;
+    premiumAdded?: number;
+    boxesAdded?: number;
+    shards?: number;
+    packTickets?: number;
+    premiumTickets?: number;
+    accessoryBoxes?: number;
+  };
+  const claimedKeys = Array.isArray(p?.claimedKeys) ? p.claimedKeys.map(String) : [];
+
+  deckArenaStore.update((s) => ({
+    ...s,
+    missionClaims: [...new Set([...s.missionClaims, ...claimedKeys])],
+    myStats: {
+      ...s.myStats,
+      shards: Number(p?.shards ?? s.myStats.shards),
+      packTickets: Number(p?.packTickets ?? s.myStats.packTickets),
+      premiumTickets: Number(p?.premiumTickets ?? s.myStats.premiumTickets),
+      accessoryBoxes: Number(p?.accessoryBoxes ?? s.myStats.accessoryBoxes),
+    },
+  }));
+
   return {
     ok: true,
-    rewardSummary: String(payload?.rewardSummary ?? "보상 지급 완료"),
+    count: Number(p?.count ?? claimedKeys.length),
+    shardsAdded: Number(p?.shardsAdded ?? 0),
+    ticketsAdded: Number(p?.ticketsAdded ?? 0),
+    premiumAdded: Number(p?.premiumAdded ?? 0),
+    boxesAdded: Number(p?.boxesAdded ?? 0),
   };
 }
 
@@ -837,35 +1239,76 @@ export async function openAccessoryBox(): Promise<
   if (error) return { ok: false, msg: error.message || "악세서리 상자를 열지 못했어요." };
 
   const p = data as Partial<AccessoryDrawResult>;
-  await loadDeckArenaData(true);
-  return {
-    ok: true,
-    result: {
-      accessoryId: String(p.accessoryId ?? ""),
-      isNew: Boolean(p.isNew),
-      stars: Number(p.stars ?? 1),
-      quantity: Number(p.quantity ?? 1),
-      shardsGained: Number(p.shardsGained ?? 0),
-      boxesRemaining: Number(p.boxesRemaining ?? 0),
-      shards: Number(p.shards ?? 0),
-    },
+  const result: AccessoryDrawResult = {
+    accessoryId: String(p.accessoryId ?? ""),
+    isNew: Boolean(p.isNew),
+    stars: Number(p.stars ?? 1),
+    quantity: Number(p.quantity ?? 1),
+    shardsGained: Number(p.shardsGained ?? 0),
+    boxesRemaining: Number(p.boxesRemaining ?? 0),
+    shards: Number(p.shards ?? 0),
   };
+  const uid = authStore.get().profile?.userId;
+
+  deckArenaStore.update((s) => {
+    const myAccessories = result.accessoryId
+      ? {
+          ...s.myAccessories,
+          [result.accessoryId]: {
+            accessoryId: result.accessoryId,
+            quantity: result.quantity,
+            stars: result.stars,
+          },
+        }
+      : s.myAccessories;
+    return {
+      ...s,
+      myAccessories,
+      coworkerAccessoryProgress: uid
+        ? { ...s.coworkerAccessoryProgress, [uid]: myAccessories }
+        : s.coworkerAccessoryProgress,
+      myStats: {
+        ...s.myStats,
+        accessoryBoxes: result.boxesRemaining,
+        shards: result.shards,
+      },
+    };
+  });
+
+  return { ok: true, result };
 }
 
 export async function setDeckAccessories(
   accessoryIds: string[],
-): Promise<{ ok: true; equippedAccessoryIds: string[] } | { ok: false; msg: string }> {
+): Promise<{ ok: true; equippedAccessoryIds: string[]; powerScore?: number } | { ok: false; msg: string }> {
   const client = getSupabaseClient();
   if (!client) return { ok: false, msg: "서버 연결 설정이 필요해요." };
 
   const { data, error } = await client.rpc("set_deck_accessories", { p_accessory_ids: accessoryIds });
   if (error) return { ok: false, msg: error.message || "악세서리 장착에 실패했어요." };
 
-  const payload = data as { equippedAccessoryIds?: string[] };
-  await loadDeckArenaData(true);
+  const payload = data as { equippedAccessoryIds?: string[]; powerScore?: number };
+  const equipped = Array.isArray(payload?.equippedAccessoryIds) ? payload.equippedAccessoryIds.map(String) : [];
+  const profile = authStore.get().profile;
+
+  deckArenaStore.update((s) => {
+    if (!s.myDeck) return s;
+    const powerScore = typeof payload?.powerScore === "number" ? payload.powerScore : s.myDeck.powerScore;
+    const myDeck = { ...s.myDeck, equippedAccessoryIds: equipped, powerScore };
+    const nextState: DeckArenaState = { ...s, myDeck };
+    if (profile) {
+      nextState.coworkerDecks = patchOwnCoworkerDeck(nextState, profile.userId, profile.displayName, {
+        equippedAccessoryIds: equipped,
+        powerScore,
+      });
+    }
+    return nextState;
+  });
+
   return {
     ok: true,
-    equippedAccessoryIds: Array.isArray(payload?.equippedAccessoryIds) ? payload.equippedAccessoryIds : [],
+    equippedAccessoryIds: equipped,
+    powerScore: typeof payload?.powerScore === "number" ? payload.powerScore : undefined,
   };
 }
 
@@ -878,8 +1321,17 @@ export async function exchangeShardsForItem(
   const { data, error } = await client.rpc("exchange_shards_for_item", { p_item: item });
   if (error) return { ok: false, msg: error.message || "파편 교환에 실패했어요." };
 
-  const payload = data as { shards?: number };
-  await loadDeckArenaData(true);
+  const payload = data as { shards?: number; packTickets?: number; accessoryBoxes?: number };
+  deckArenaStore.update((s) => ({
+    ...s,
+    myStats: {
+      ...s.myStats,
+      shards: Number(payload?.shards ?? s.myStats.shards),
+      packTickets: Number(payload?.packTickets ?? s.myStats.packTickets),
+      accessoryBoxes: Number(payload?.accessoryBoxes ?? s.myStats.accessoryBoxes),
+    },
+  }));
+
   return {
     ok: true,
     item,
@@ -905,7 +1357,6 @@ export function resolveEquippedAccessories(
   return out;
 }
 
-/** Resolves a SavedUserDeck into 5 concrete DeckSlotEntry objects using live card catalog & user upgrade progress. */
 export function resolveDeckEntries(
   slotCardIds: readonly string[],
   cardMap: ReadonlyMap<string, DeckCard>,

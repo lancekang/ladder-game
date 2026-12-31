@@ -54,6 +54,7 @@ NEXT_PUBLIC_BASE_PATH=/ladder-game npm run build
    - [`supabase/migrations/20261231030000_expand_375_cards_and_ur_rarity.sql`](supabase/migrations/20261231030000_expand_375_cards_and_ur_rarity.sql)
    - [`supabase/migrations/20261231040000_missions_attendance_and_accessories.sql`](supabase/migrations/20261231040000_missions_attendance_and_accessories.sql)
    - [`supabase/migrations/20261231050000_expand_1050_cards_30_worlds.sql`](supabase/migrations/20261231050000_expand_1050_cards_30_worlds.sql)
+   - [`supabase/migrations/20261231060000_deck_arena_v2_overhaul.sql`](supabase/migrations/20261231060000_deck_arena_v2_overhaul.sql)
 
 2. **마스터 계정 1회 등록**
    SQL Editor에서 본인 사내 이메일을 마스터로 등록합니다. (`app_masters` 테이블은 클라이언트 API에서 접근할 수 없도록 잠겨 있습니다.)

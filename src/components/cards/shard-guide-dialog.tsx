@@ -8,6 +8,7 @@ import {
   DUPLICATE_SHARD_GAIN,
   FOIL_DUPLICATE_SHARD_GAIN,
   PACK_RARITY_RATES,
+  PREMIUM_PACK_RATE_SUMMARY,
   type CardRarity,
 } from "@/lib/card-battle";
 import { cn } from "@/lib/utils";
@@ -26,8 +27,8 @@ const LOOP_STEPS = [
     desc: "매일 출석(1팩) + 스코어 게임 1판(1팩) + 서로 다른 2종목(1팩) = 하루 최대 3팩(9장).",
   },
   {
-    step: "2단계 · 중복 자동 파편화",
-    desc: "이미 보유한 카드가 또 나오면 자동으로 성급 돌파(최대 ★5)되고, 등급별 아케이드 파편이 적립됩니다! (✨홀로그램 중복 시 1.5배!)",
+    step: "2단계 · 중복 자동 파편화 & 성급 돌파",
+    desc: "이미 보유한 카드가 또 나오면 자동으로 성급 돌파(★당 스탯 +5%, 최대 ★5 = +20%)되고, 등급별 아케이드 파편이 적립됩니다! (✨홀로그램 중복 시 1.5배!)",
   },
   {
     step: "3단계 · 원하는 카드 확정 영입/돌파",
@@ -158,12 +159,17 @@ export function ShardGuideDialog({
           </div>
         </div>
 
-        {/* 4. Pity / Ceiling Quick Note */}
-        <div className="flex items-start gap-2 rounded-xl border border-warn-line bg-warn-soft p-3 text-xs leading-relaxed text-warn-ink">
-          <Sparkles className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <p>
-            <strong>UR(0.8%) · SSR(2.5%)</strong> 카드는 출현 확률이 낮지만, 매일 무료 팩을 열며 쌓이는 중복 파편을 모으면
-            운에 기대지 않고도 원하는 최애 캐릭터를 반드시 확정 영입할 수 있어요!
+        {/* 4. Pity / Ceiling & Pickup / Premium Ticket Quick Note */}
+        <div className="space-y-2 rounded-xl border border-warn-line bg-warn-soft p-3 text-xs leading-relaxed text-warn-ink">
+          <div className="flex items-start gap-2">
+            <Sparkles className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <p>
+              <strong>UR(0.8%) · SSR(2.5%)</strong> 카드는 출현 확률이 낮지만, 매일 무료 팩과 픽업 세계관(35% 집중)으로 파편을 모으면
+              운에 기대지 않고도 원하는 최애 캐릭터를 반드시 확정 영입할 수 있어요!
+            </p>
+          </div>
+          <p className="border-t border-warn-line/50 pt-1.5 text-[11px] font-bold">
+            ✨ SR+ 프리미엄 티켓 확률: {PREMIUM_PACK_RATE_SUMMARY}
           </p>
         </div>
 

@@ -1,16 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Gift, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { celebrate, flashScreen } from "@/lib/celebrate";
-import type { DeckCard, DeckSeries } from "@/lib/card-battle";
+import {
+  type DeckCard,
+  type DeckSeries,
+  PREMIUM_PACK_RATE_SUMMARY,
+  getDailyPickupSeries,
+} from "@/lib/card-battle";
 import {
   type DrawnCardResult,
   type PackSource,
   claimAndOpenPack,
+  getKstDateString,
   useDeckArena,
 } from "@/lib/deck-arena";
 import { cue } from "@/lib/play";
@@ -21,6 +28,7 @@ import styles from "./deck-card.module.css";
 
 interface PackRevealState {
   source: PackSource;
+  count: number;
   items: DrawnCardResult[];
   revealed: number[];
 }
@@ -45,7 +53,8 @@ export function PackShopTab({
   onGoCraftableCodex: () => void;
 }) {
   const arena = useDeckArena();
-  const [busySource, setBusySource] = useState<PackSource | null>(null);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [pickupBoost, setPickupBoost] = useState(true);
   const [revealState, setRevealState] = useState<PackRevealState | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const timersRef = useRef<number[]>([]);
@@ -57,6 +66,9 @@ export function PackShopTab({
     };
   }, []);
 
+  const kstDate = getKstDateString();
+  const pickupSeries = useMemo(() => getDailyPickupSeries(arena.series, kstDate), [arena.series, kstDate]);
+
   const starterReady = !arena.myStats.starterClaimed;
   const checkinClaimed = arena.claimedToday.includes("daily_checkin");
   const play1Claimed = arena.claimedToday.includes("arcade_play_1");
@@ -65,21 +77,26 @@ export function PackShopTab({
   const play1Unlocked = arena.todayScoreRuns >= 1;
   const play2Unlocked = arena.todayDistinctScoreGames >= 2;
 
-  const openPack = async (source: PackSource) => {
-    if (busySource) return;
-    setBusySource(source);
+  const stdMultiCount = Math.min(5, arena.myStats.packTickets);
+  const premMultiCount = Math.min(5, arena.myStats.premiumTickets);
+
+  const openPack = async (source: PackSource, count = 1) => {
+    if (busyKey) return;
+    const key = `${source}:${count}`;
+    setBusyKey(key);
     cue("count");
-    const res = await claimAndOpenPack(source);
-    setBusySource(null);
+    const useBoost = source !== "starter" && pickupBoost;
+    const res = await claimAndOpenPack(source, count, useBoost);
+    setBusyKey(null);
     if (!res.ok) {
       toast.error(res.msg);
       return;
     }
 
-    // For 10-card starter bundle, reveal immediately with grand celebration; for 3-card packs, let user flip or reveal all!
     const autoFlip = source === "starter" ? res.drawn.map((_, idx) => idx) : [];
     setRevealState({
       source,
+      count: res.count,
       items: res.drawn,
       revealed: autoFlip,
     });
@@ -141,7 +158,7 @@ export function PackShopTab({
 
   return (
     <div className="space-y-4">
-      {/* Starter 10-card bundle (modest N/R starter + 1 SR so high tiers stay truly rare) */}
+      {/* Starter 10-card bundle */}
       {starterReady && (
         <section className="ink-box ceremony-glow flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-primary-soft p-4 sm:p-5">
           <div className="space-y-1">
@@ -157,12 +174,49 @@ export function PackShopTab({
             type="button"
             variant="cta"
             className="min-h-12 px-6 text-sm font-black sm:text-base"
-            disabled={Boolean(busySource)}
+            disabled={Boolean(busyKey)}
             onClick={() => openPack("starter")}
           >
             <Gift className="size-4" aria-hidden />
-            {busySource === "starter" ? "개봉 중…" : "기본 스타터 10장 개봉"}
+            {busyKey === "starter:1" ? "개봉 중…" : "기본 스타터 10장 개봉"}
           </Button>
+        </section>
+      )}
+
+      {/* Daily Rotating 3-World Pickup Banner */}
+      {pickupSeries.length > 0 && (
+        <section
+          aria-label="오늘의 픽업 세계관"
+          className="ink-box flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card p-3.5 sm:p-4"
+        >
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-sm bg-primary px-2 py-0.5 text-[10px] font-black text-primary-foreground">
+                TODAY PICKUP
+              </span>
+              <h2 className="text-sm font-black text-foreground">오늘의 순환 픽업 세계관 3종</h2>
+              <span className="text-[11px] text-subtle">(30개 세계관 균등 드롭 기반 · KST 매일 변경)</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {pickupSeries.map((s) => (
+                <span
+                  key={s.id}
+                  className="inline-flex items-center gap-1 rounded-lg border border-primary-line bg-primary-soft px-2.5 py-1 text-xs font-extrabold text-foreground"
+                >
+                  <span aria-hidden>{s.emblem}</span>
+                  <span>{s.name}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-control bg-field px-3 py-2 text-xs font-bold text-foreground">
+            <Checkbox
+              checked={pickupBoost}
+              onCheckedChange={(checked) => setPickupBoost(Boolean(checked))}
+            />
+            <span>픽업 출현율 UP (35% 집중)</span>
+          </label>
         </section>
       )}
 
@@ -179,11 +233,13 @@ export function PackShopTab({
         >
           <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="text-[11px] font-extrabold tracking-wider text-(--arena-gold)">PACK OPENING</span>
+              <span className="text-[11px] font-extrabold tracking-wider text-(--arena-gold)">
+                PACK OPENING{revealState.count > 1 ? ` · ${revealState.count}PACKS` : ""}
+              </span>
               <h3 className="text-base font-black sm:text-lg">
                 {allFlipped
                   ? `🎉 ${revealState.items.length}장 개봉 완료!`
-                  : "카드를 눌러 한 장씩 뒤집어 보세요!"}
+                  : "카드를 눌러 한 장씩 뒤집어 보세요! (테두리 오라로 등급 예고!)"}
               </h3>
               {allFlipped && (
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -244,6 +300,25 @@ export function PackShopTab({
               const artUrl = card.imagePath ? arena.artUrls[card.imagePath] : undefined;
 
               if (!isOpen) {
+                const auraClass =
+                  card.rarity === "UR"
+                    ? styles.packBackUR
+                    : card.rarity === "SSR"
+                      ? styles.packBackSSR
+                      : card.rarity === "SR"
+                        ? styles.packBackSR
+                        : undefined;
+                const hintLabel =
+                  card.rarity === "UR"
+                    ? "신화급 오라 감지!"
+                    : card.rarity === "SSR"
+                      ? "황금빛 기운!"
+                      : card.rarity === "SR"
+                        ? "강렬한 파동"
+                        : drawn.isFoil
+                          ? "✨ 반짝이는 카드"
+                          : "ALL-STAR PACK";
+
                 return (
                   <button
                     key={`${drawn.cardId}-${idx}`}
@@ -251,13 +326,14 @@ export function PackShopTab({
                     onClick={() => flipCardAt(idx)}
                     className={cn(
                       styles.packBack,
-                      "flex h-full min-h-[280px] flex-col items-center justify-center gap-2 p-4 text-center transition-transform hover:-translate-y-1",
+                      auraClass,
+                      "flex h-full min-h-[260px] flex-col items-center justify-center gap-2 p-4 text-center transition-transform hover:-translate-y-1",
                     )}
                   >
                     <span className="text-4xl" aria-hidden>
-                      🃏
+                      {card.rarity === "UR" ? "🌈" : card.rarity === "SSR" ? "🌟" : card.rarity === "SR" ? "💠" : "🃏"}
                     </span>
-                    <strong className="text-sm font-black text-(--arena-gold)">ALL-STAR PACK</strong>
+                    <strong className="text-sm font-black text-(--arena-gold)">{hintLabel}</strong>
                     <span className="rounded-full bg-(--arena-well)/80 px-3 py-1 text-[11px] font-bold text-(--arena-muted)">
                       탭하여 공개 ({idx + 1}/{revealState.items.length})
                     </span>
@@ -295,30 +371,28 @@ export function PackShopTab({
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-base font-black md:text-lg">📦 오늘의 무료 팩 보급소 (하루 최대 3팩)</h2>
           <p className="text-xs text-subtle tabular-nums">
-            출현 확률: <strong className="text-danger">UR 신화 0.8%</strong> · <strong className="text-foreground">SSR 2.5%</strong> · SR 10% · R 30% · N 56.7% (✨홀로그램 5%)
+            출현 확률: <strong className="text-danger">UR 신화 0.8%</strong> · <strong className="text-foreground">SSR 2.5%</strong> · SR 10% · R 30% · N 56.7% (✨포일 5%)
           </p>
         </div>
 
         <div className="grid gap-3 md:grid-cols-3">
-          {/* Mission 1: Daily Check-in */}
           <MissionPackCard
             emoji="☀️"
             title="일일 출석 보급 팩"
             subtitle="사내 아케이드 접속 시 매일 1팩(3장) 무료 지급"
             claimed={checkinClaimed}
             unlocked={true}
-            busy={busySource === "daily_checkin"}
+            busy={busyKey === "daily_checkin:1"}
             onClaim={() => openPack("daily_checkin")}
           />
 
-          {/* Mission 2: Play 1 Official Score Game */}
           <MissionPackCard
             emoji="🎯"
             title="오늘의 미니게임 1판 팩"
             subtitle={`스코어 게임(표적·타이밍·주사위) 공식 개인 도전 1판 완료 (${Math.min(1, arena.todayScoreRuns)}/1)`}
             claimed={play1Claimed}
             unlocked={play1Unlocked}
-            busy={busySource === "arcade_play_1"}
+            busy={busyKey === "arcade_play_1:1"}
             onClaim={() => openPack("arcade_play_1")}
             lockedAction={
               <div className="flex flex-wrap gap-1.5">
@@ -340,14 +414,13 @@ export function PackShopTab({
             }
           />
 
-          {/* Mission 3: Play 2 Distinct Official Score Games */}
           <MissionPackCard
             emoji="🔥"
             title="올라운더 2종목 보너스 팩"
             subtitle={`오늘 서로 다른 스코어 미니게임 2종목 플레이 (${Math.min(2, arena.todayDistinctScoreGames)}/2종목)`}
             claimed={play2Claimed}
             unlocked={play2Unlocked}
-            busy={busySource === "arcade_play_2"}
+            busy={busyKey === "arcade_play_2:1"}
             onClaim={() => openPack("arcade_play_2")}
             lockedAction={
               <Link
@@ -362,37 +435,17 @@ export function PackShopTab({
         </div>
       </section>
 
-      {/* Ticket Packs & Accessory Boxes Strip */}
-      <section aria-label="보유 티켓 개봉소" className="ink-box flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card p-4">
-        <div className="space-y-0.5">
-          <h3 className="text-sm font-black md:text-base">🎫 보유 티켓 · 악세서리 상자</h3>
-          <p className="text-xs text-subtle tabular-nums">
-            일반 팩 티켓 <strong className="text-foreground">{arena.myStats.packTickets}장</strong> · SR+ 프리미엄 티켓{" "}
-            <strong className="text-danger">{arena.myStats.premiumTickets}장</strong> · 악세서리 상자{" "}
-            <strong className="text-primary">{arena.myStats.accessoryBoxes}개</strong>
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant={arena.myStats.packTickets > 0 ? "default" : "outline"}
-            size="sm"
-            className="min-h-10 font-bold"
-            disabled={arena.myStats.packTickets < 1 || Boolean(busySource)}
-            onClick={() => openPack("ticket_standard")}
-          >
-            🎫 일반 티켓 개봉 ({arena.myStats.packTickets})
-          </Button>
-          <Button
-            type="button"
-            variant={arena.myStats.premiumTickets > 0 ? "cta" : "outline"}
-            size="sm"
-            className="min-h-10 font-black"
-            disabled={arena.myStats.premiumTickets < 1 || Boolean(busySource)}
-            onClick={() => openPack("ticket_premium")}
-          >
-            ✨ SR+ 티켓 개봉 ({arena.myStats.premiumTickets})
-          </Button>
+      {/* Ticket Packs & Multi-Open Strip */}
+      <section aria-label="보유 티켓 개봉소" className="ink-box space-y-3 rounded-2xl bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <h3 className="text-sm font-black md:text-base">🎫 보유 티켓 · 악세서리 상자</h3>
+            <p className="text-xs text-subtle tabular-nums">
+              일반 팩 티켓 <strong className="text-foreground">{arena.myStats.packTickets}장</strong> · SR+ 프리미엄 티켓{" "}
+              <strong className="text-danger">{arena.myStats.premiumTickets}장</strong> · 악세서리 상자{" "}
+              <strong className="text-primary">{arena.myStats.accessoryBoxes}개</strong>
+            </p>
+          </div>
           <Button
             type="button"
             variant="outline"
@@ -403,6 +456,57 @@ export function PackShopTab({
             🎯 출석 · 미션으로 더 받기 →
           </Button>
         </div>
+
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant={arena.myStats.packTickets > 0 ? "default" : "outline"}
+            size="sm"
+            className="min-h-10 font-bold"
+            disabled={arena.myStats.packTickets < 1 || Boolean(busyKey)}
+            onClick={() => openPack("ticket_standard", 1)}
+          >
+            🎫 일반 1팩 개봉 ({arena.myStats.packTickets})
+          </Button>
+          {stdMultiCount >= 2 && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="min-h-10 font-black"
+              disabled={Boolean(busyKey)}
+              onClick={() => openPack("ticket_standard", stdMultiCount)}
+            >
+              ⚡ 일반 {stdMultiCount}팩 연속 개봉
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant={arena.myStats.premiumTickets > 0 ? "cta" : "outline"}
+            size="sm"
+            className="min-h-10 font-black"
+            disabled={arena.myStats.premiumTickets < 1 || Boolean(busyKey)}
+            onClick={() => openPack("ticket_premium", 1)}
+          >
+            ✨ SR+ 1팩 개봉 ({arena.myStats.premiumTickets})
+          </Button>
+          {premMultiCount >= 2 && (
+            <Button
+              type="button"
+              variant="cta"
+              size="sm"
+              className="min-h-10 font-black"
+              disabled={Boolean(busyKey)}
+              onClick={() => openPack("ticket_premium", premMultiCount)}
+            >
+              🌟 SR+ {premMultiCount}팩 연속 개봉
+            </Button>
+          )}
+        </div>
+
+        <p className="rounded-lg border border-border bg-well px-3 py-1.5 text-[11px] font-bold text-subtle">
+          ✨ <strong className="text-foreground">SR+ 프리미엄 티켓 상향 확률:</strong> {PREMIUM_PACK_RATE_SUMMARY}
+        </p>
       </section>
 
       <ShardEconomyBanner
@@ -438,7 +542,7 @@ function MissionPackCard({
     <div
       className={cn(
         "ink-box flex flex-col justify-between gap-3 rounded-2xl p-4",
-        claimed ? "bg-well opacity-85" : unlocked ? "bg-card" : "bg-card",
+        claimed ? "bg-well opacity-85" : "bg-card",
       )}
     >
       <div className="space-y-1.5">

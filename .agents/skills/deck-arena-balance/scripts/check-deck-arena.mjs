@@ -120,13 +120,14 @@ function unquoteSql(field) {
   return trimmed;
 }
 
-// 1. Load deck arena migrations (sorted so later migrations win)
+// 1. Load all deck arena migrations (sorted so later migrations win)
 const deckSqlFiles = fs
   .readdirSync(migrationsDir)
-  .filter((name) => name.endsWith(".sql") && /(allstar|deck|375)/i.test(name))
+  .filter((name) => name.endsWith(".sql") && (/^20261231.*\.sql$/i.test(name) || /(allstar|deck|375|1050|missions_attendance)/i.test(name)))
   .sort();
 
 const seriesMap = new Map();
+const seriesSynergyKeyMap = new Map();
 const cardsMap = new Map();
 const sqlPublicFunctions = new Set();
 
@@ -137,14 +138,28 @@ for (const name of deckSqlFiles) {
     sqlPublicFunctions.add(m[1]);
   }
 
-  for (const m of sql.matchAll(/insert\s+into\s+public\.deck_series\s*\([^)]*\)\s*values([\s\S]*?)on\s+conflict/gi)) {
-    for (const row of splitSqlTuples(m[1])) {
-      if (row.length >= 2) {
-        const id = unquoteSql(row[0]);
-        const title = unquoteSql(row[1]);
-        if (id && title) seriesMap.set(id, title);
+  for (const m of sql.matchAll(/insert\s+into\s+public\.deck_series\s*\(([^)]*)\)\s*values([\s\S]*?)on\s+conflict/gi)) {
+    const cols = m[1].split(",").map((c) => c.trim().toLowerCase());
+    const idIdx = cols.indexOf("id");
+    const nameIdx = cols.indexOf("name");
+    const synIdx = cols.indexOf("synergy_key");
+    for (const row of splitSqlTuples(m[2])) {
+      if (idIdx >= 0 && nameIdx >= 0 && row.length > Math.max(idIdx, nameIdx)) {
+        const id = unquoteSql(row[idIdx]);
+        const title = unquoteSql(row[nameIdx]);
+        if (id && title) {
+          seriesMap.set(id, title);
+          if (synIdx >= 0 && row[synIdx]) {
+            const sk = unquoteSql(row[synIdx]);
+            if (sk) seriesSynergyKeyMap.set(id, sk);
+          }
+        }
       }
     }
+  }
+
+  for (const m of sql.matchAll(/update\s+public\.deck_series\s+set\s+synergy_key\s*=\s*'([a-z0-9_]+)'\s+where\s+id\s*=\s*'([a-z0-9_]+)'/gi)) {
+    seriesSynergyKeyMap.set(m[2], m[1]);
   }
 
   for (const m of sql.matchAll(/insert\s+into\s+public\.deck_cards\s*\(([^)]*)\)\s*values([\s\S]*?)on\s+conflict/gi)) {
@@ -169,13 +184,19 @@ for (const name of deckSqlFiles) {
   }
 }
 
-const cardBattleRaw = fs.readFileSync(cardBattlePath, "utf8");
+const deckDir = path.join(srcDir, "lib", "deck");
+const deckModuleFiles = fs.existsSync(deckDir) ? walkFiles(deckDir, [".ts"]) : [];
+const cardBattleRaw = [cardBattlePath, ...deckModuleFiles]
+  .filter((f) => fs.existsSync(f))
+  .map((f) => fs.readFileSync(f, "utf8"))
+  .join("\n");
 const deckArenaRaw = fs.readFileSync(deckArenaPath, "utf8");
 
-// 2. Verify series_id synergy coverage in card-battle.ts
+// 2. Verify series effective synergy_key coverage in card-battle.ts / src/lib/deck/*.ts
 for (const [seriesId] of seriesMap) {
-  if (!cardBattleRaw.includes(`"${seriesId}"`) && !cardBattleRaw.includes(`'${seriesId}'`)) {
-    errors.push(`series_id "${seriesId}" from SQL is not referenced in src/lib/card-battle.ts`);
+  const effectiveKey = seriesSynergyKeyMap.get(seriesId) || seriesId;
+  if (!cardBattleRaw.includes(`"${effectiveKey}"`) && !cardBattleRaw.includes(`'${effectiveKey}'`)) {
+    errors.push(`series_id "${seriesId}" (synergy_key "${effectiveKey}") from SQL is not referenced in card-battle engine`);
   }
 }
 

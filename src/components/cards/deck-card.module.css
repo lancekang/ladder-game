@@ -191,6 +191,80 @@
     0 12px 26px -6px #0009;
 }
 
+.packBackUR {
+  border-color: var(--hot);
+  box-shadow:
+    inset 0 0 0 3px var(--arena-well),
+    inset 0 0 0 5px var(--arena-gold),
+    0 0 28px 2px color-mix(in srgb, var(--hot) 68%, var(--arena-gold)),
+    0 12px 26px -6px #000b;
+}
+
+.packBackSSR {
+  border-color: var(--arena-gold);
+  box-shadow:
+    inset 0 0 0 3px var(--arena-well),
+    inset 0 0 0 5px color-mix(in srgb, var(--arena-gold) 78%, transparent),
+    0 0 24px 1px color-mix(in srgb, var(--arena-gold) 65%, transparent),
+    0 12px 26px -6px #000b;
+}
+
+.packBackSR {
+  border-color: var(--primary);
+  box-shadow:
+    inset 0 0 0 3px var(--arena-well),
+    inset 0 0 0 4px color-mix(in srgb, var(--primary) 65%, transparent),
+    0 0 18px 0 color-mix(in srgb, var(--primary) 50%, transparent),
+    0 12px 26px -6px #000a;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .packBackUR {
+    animation: packAuraUR 1.1s ease-in-out infinite alternate;
+  }
+  @keyframes packAuraUR {
+    0% {
+      box-shadow:
+        inset 0 0 0 3px var(--arena-well),
+        inset 0 0 0 5px var(--arena-gold),
+        0 0 20px 0 color-mix(in srgb, var(--hot) 55%, var(--arena-gold)),
+        0 12px 26px -6px #000b;
+    }
+    100% {
+      box-shadow:
+        inset 0 0 0 3px var(--arena-well),
+        inset 0 0 0 5px var(--hot),
+        0 0 36px 5px color-mix(in srgb, var(--hot) 85%, var(--arena-gold)),
+        0 14px 28px -6px #000d;
+    }
+  }
+
+  .packBackSSR {
+    animation: packAuraSSR 1.4s ease-in-out infinite alternate;
+  }
+  @keyframes packAuraSSR {
+    0% {
+      box-shadow:
+        inset 0 0 0 3px var(--arena-well),
+        inset 0 0 0 5px color-mix(in srgb, var(--arena-gold) 65%, transparent),
+        0 0 18px 0 color-mix(in srgb, var(--arena-gold) 45%, transparent),
+        0 12px 26px -6px #000b;
+    }
+    100% {
+      box-shadow:
+        inset 0 0 0 3px var(--arena-well),
+        inset 0 0 0 5px var(--arena-gold),
+        0 0 30px 3px color-mix(in srgb, var(--arena-gold) 82%, transparent),
+        0 14px 28px -6px #000c;
+    }
+  }
+}
+
+.codexDeferredCard {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .cardReveal {
     animation: cardFlipIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;

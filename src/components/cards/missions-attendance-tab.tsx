@@ -4,22 +4,21 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { CalendarCheck2, CheckCircle2, Gift, PackageOpen, Repeat2, Sparkles, Star } from "lucide-react";
 import { toast } from "sonner";
+import { askConfirm } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { celebrate, flashScreen } from "@/lib/celebrate";
+import { type DeckAccessory, formatAccessoryBonus } from "@/lib/card-battle";
 import {
-  type DeckAccessory,
-  formatAccessoryBonus,
-} from "@/lib/card-battle";
-import {
+  claimAllArenaMissions,
   claimArenaMission,
   claimDailyAttendance,
   exchangeShardsForItem,
-  getKstDateString,
   openAccessoryBox,
   useDeckArena,
 } from "@/lib/deck-arena";
 import { cue } from "@/lib/play";
 import { cn } from "@/lib/utils";
+import { type MissionDef, buildMissionList } from "./mission-utils";
 
 const ATTENDANCE_DAYS: { day: number; icon: string; label: string; highlight?: boolean }[] = [
   { day: 1, icon: "🧩", label: "파편 +40" },
@@ -31,144 +30,7 @@ const ATTENDANCE_DAYS: { day: number; icon: string; label: string; highlight?: b
   { day: 7, icon: "✨", label: "SR+ 티켓 +1 · 파편 +120", highlight: true },
 ];
 
-export function getMissionPeriodKeys() {
-  const kstDate = getKstDateString();
-  const kstMidnightUtc = new Date(`${kstDate}T00:00:00Z`);
-  const dayOfWeek = kstMidnightUtc.getUTCDay();
-  const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-  const monday = new Date(kstMidnightUtc.getTime() + diffToMonday * 86_400_000);
-  const weekStartDate = monday.toISOString().slice(0, 10);
-  return {
-    dailyKey: `D:${kstDate}`,
-    weeklyKey: `W:${weekStartDate}`,
-  };
-}
-
-export interface MissionDef {
-  key: string;
-  period: "daily" | "weekly";
-  emoji: string;
-  title: string;
-  reward: string;
-  target: number;
-  current: number;
-  href?: string;
-  actionLabel?: string;
-  onAction?: () => void;
-}
-
-export function buildMissionList(arena: ReturnType<typeof useDeckArena>): {
-  dailyKey: string;
-  weeklyKey: string;
-  daily: MissionDef[];
-  weekly: MissionDef[];
-  claimableCount: number;
-} {
-  const { dailyKey, weeklyKey } = getMissionPeriodKeys();
-  const p = arena.missionProgress;
-
-  const daily: MissionDef[] = [
-    {
-      key: "daily_deck_ready",
-      period: "daily",
-      emoji: "🛡️",
-      title: "대표 5인 덱 저장 유지",
-      reward: "🧩 파편 +30",
-      target: 1,
-      current: p.hasDeck ? 1 : 0,
-    },
-    {
-      key: "daily_arena_1",
-      period: "daily",
-      emoji: "⚔️",
-      title: "아레나 대결 1회 진행 (스파링 포함)",
-      reward: "🧩 파편 +45",
-      target: 1,
-      current: Math.min(1, p.todayArenaBattles),
-    },
-    {
-      key: "daily_arena_win_1",
-      period: "daily",
-      emoji: "🏆",
-      title: "아레나 승리 1회 달성",
-      reward: "🧩 파편 +65",
-      target: 1,
-      current: Math.min(1, p.todayArenaWins),
-    },
-    {
-      key: "daily_score_3",
-      period: "daily",
-      emoji: "🎯",
-      title: "오늘 스코어 게임 3판 도전",
-      reward: "🎫 일반 팩 티켓 +1",
-      target: 3,
-      current: Math.min(3, p.todayScoreRuns),
-      href: "/games/target/",
-      actionLabel: "표적 게임 하러 가기",
-    },
-  ];
-
-  const weekly: MissionDef[] = [
-    {
-      key: "weekly_checkin_5",
-      period: "weekly",
-      emoji: "📅",
-      title: "이번 주 출석 체크 5일 달성",
-      reward: "🎫 티켓 +2 · 🧩 파편 +150",
-      target: 5,
-      current: Math.min(5, p.weekAttendanceDays),
-    },
-    {
-      key: "weekly_score_10",
-      period: "weekly",
-      emoji: "🕹️",
-      title: "이번 주 스코어 게임 10판 도전",
-      reward: "💍 악세서리 상자 +1 · 🧩 파편 +120",
-      target: 10,
-      current: Math.min(10, p.weekScoreRuns),
-      href: "/games/dice/",
-      actionLabel: "주사위 게임 하러 가기",
-    },
-    {
-      key: "weekly_arena_5",
-      period: "weekly",
-      emoji: "🔥",
-      title: "이번 주 아레나 대결 5회 진행",
-      reward: "🧩 파편 +180",
-      target: 5,
-      current: Math.min(5, p.weekArenaBattles),
-    },
-    {
-      key: "weekly_arena_win_3",
-      period: "weekly",
-      emoji: "👑",
-      title: "이번 주 아레나 3승 달성",
-      reward: "✨ SR+ 프리미엄 티켓 +1",
-      target: 3,
-      current: Math.min(3, p.weekArenaWins),
-    },
-    {
-      key: "weekly_packs_10",
-      period: "weekly",
-      emoji: "📦",
-      title: "이번 주 카드 팩 10회 개봉",
-      reward: "💍 악세서리 상자 +1 · 🧩 파편 +200",
-      target: 10,
-      current: Math.min(10, p.weekPacksOpened),
-    },
-  ];
-
-  const claimedSet = new Set(arena.missionClaims);
-  const countReady = (list: MissionDef[], pk: string) =>
-    list.filter((m) => m.current >= m.target && !claimedSet.has(`${pk}:${m.key}`)).length;
-
-  const claimableCount =
-    (arena.attendedToday ? 0 : 1) +
-    countReady(daily, dailyKey) +
-    countReady(weekly, weeklyKey);
-
-  return { dailyKey, weeklyKey, daily, weekly, claimableCount };
-}
+export { buildMissionList, getMissionPeriodKeys, type MissionDef } from "./mission-utils";
 
 export function MissionsAttendanceTab({
   onGoArena,
@@ -189,7 +51,7 @@ export function MissionsAttendanceTab({
   } | null>(null);
 
   const accMap = useMemo(() => new Map(arena.accessories.map((a) => [a.id, a])), [arena.accessories]);
-  const { dailyKey, weeklyKey, daily, weekly } = useMemo(() => buildMissionList(arena), [arena]);
+  const { dailyKey, weeklyKey, daily, weekly, claimableMissionCount } = useMemo(() => buildMissionList(arena), [arena]);
   const claimedSet = useMemo(() => new Set(arena.missionClaims), [arena.missionClaims]);
 
   const currentCycleDay = arena.attendedToday
@@ -223,6 +85,30 @@ export function MissionsAttendanceTab({
     cue("win");
     celebrate(null, "confetti");
     toast.success(`[${title}] 보상 수령: ${res.rewardSummary}`);
+  };
+
+  const handleClaimAll = async () => {
+    if (busyKey || claimableMissionCount === 0) return;
+    setBusyKey("claim_all");
+    const res = await claimAllArenaMissions();
+    setBusyKey(null);
+    if (!res.ok) {
+      toast.error(res.msg);
+      return;
+    }
+    if (res.count === 0) {
+      toast.info("지금 수령할 수 있는 완료 미션이 없어요.");
+      return;
+    }
+    const parts: string[] = [];
+    if (res.shardsAdded > 0) parts.push(`파편 +${res.shardsAdded}`);
+    if (res.ticketsAdded > 0) parts.push(`일반 티켓 +${res.ticketsAdded}`);
+    if (res.premiumAdded > 0) parts.push(`SR+ 티켓 +${res.premiumAdded}`);
+    if (res.boxesAdded > 0) parts.push(`악세서리 상자 +${res.boxesAdded}`);
+    cue("win");
+    flashScreen("gold");
+    celebrate(null, "confetti");
+    toast.success(`${res.count}개 미션 일괄 수령 완료! (${parts.join(" · ")})`);
   };
 
   const handleOpenBox = async () => {
@@ -260,6 +146,17 @@ export function MissionsAttendanceTab({
 
   const handleExchange = async (item: "pack_ticket" | "accessory_box") => {
     if (busyKey) return;
+    const cost = item === "pack_ticket" ? 120 : 220;
+    const label = item === "pack_ticket" ? "일반 팩 티켓 1장" : "악세서리 상자 1개";
+    const confirmed = await askConfirm({
+      title: `${label}으로 교환할까요?`,
+      description: `아케이드 파편 ${cost}개가 차감되며, 교환 후 되돌릴 수 없어요.`,
+      confirmLabel: `${cost} 파편 교환`,
+      cancelLabel: "취소",
+      tone: "default",
+    });
+    if (!confirmed) return;
+
     setBusyKey(`ex_${item}`);
     const res = await exchangeShardsForItem(item);
     setBusyKey(null);
@@ -327,7 +224,7 @@ export function MissionsAttendanceTab({
             variant="cta"
             size="sm"
             className="min-h-10 w-full font-black"
-            disabled={busyKey === m.key}
+            disabled={busyKey === m.key || busyKey === "claim_all"}
             onClick={() => handleClaimMission(m.key, m.title)}
           >
             <Gift className="size-3.5" aria-hidden />
@@ -365,14 +262,17 @@ export function MissionsAttendanceTab({
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="flex items-center gap-1.5 text-base font-black md:text-lg">
                 <CalendarCheck2 className="size-5 text-primary" aria-hidden />
-                7일 출석 보드
+                7일 순환 출석 보드
               </h2>
+              <span className="rounded-sm border border-primary-line bg-primary-soft px-2 py-0.5 text-[11px] font-black text-primary tabular-nums">
+                보상 주기 {currentCycleDay}/7일차
+              </span>
               <span className="rounded-sm bg-secondary px-2 py-0.5 text-[11px] font-black text-secondary-foreground tabular-nums">
-                연속 {arena.myStats.attendanceStreak}일 · 누적 {arena.myStats.attendanceTotalDays}일
+                🔥 연속 {arena.myStats.attendanceStreak}일 · 누적 {arena.myStats.attendanceTotalDays}일
               </span>
             </div>
             <p className="text-xs text-subtle">
-              매일 도장을 찍어 파편·팩 티켓·악세서리 상자·7일차 SR+ 프리미엄 티켓을 받아 가세요!
+              하루 빠져도 7일 보상 주기는 초기화되지 않아요. 누적 출석으로 7일차 SR+ 프리미엄 티켓까지 챙겨 가세요!
             </p>
           </div>
           <Button
@@ -491,7 +391,7 @@ export function MissionsAttendanceTab({
               </span>
             </div>
             <p className="text-xs text-subtle">
-              남는 아케이드 파편으로 카드 팩 티켓이나 악세서리 상자로 즉시 교환할 수 있어요.
+              남는 아케이드 파편으로 카드 팩 티켓이나 악세서리 상자로 교환할 수 있어요. (교환 전 확인창 표시)
             </p>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -500,7 +400,7 @@ export function MissionsAttendanceTab({
               variant="outline"
               className="min-h-10 bg-field text-xs font-extrabold"
               disabled={arena.myStats.shards < 120 || busyKey === "ex_pack_ticket"}
-              onClick={() => handleExchange("pack_ticket")}
+              onClick={() => void handleExchange("pack_ticket")}
             >
               🎫 팩 티켓 +1 (120 파편)
             </Button>
@@ -509,7 +409,7 @@ export function MissionsAttendanceTab({
               variant="outline"
               className="min-h-10 bg-field text-xs font-extrabold"
               disabled={arena.myStats.shards < 220 || busyKey === "ex_accessory_box"}
-              onClick={() => handleExchange("accessory_box")}
+              onClick={() => void handleExchange("accessory_box")}
             >
               💍 장신구 상자 +1 (220 파편)
             </Button>
@@ -517,7 +417,26 @@ export function MissionsAttendanceTab({
         </div>
       </section>
 
-      {/* 3. Daily Missions */}
+      {/* 3. Batch Claim Banner */}
+      {claimableMissionCount > 0 && (
+        <div className="ink-box flex flex-wrap items-center justify-between gap-3 rounded-2xl border-primary-line bg-primary-soft p-3.5">
+          <span className="text-sm font-black text-foreground tabular-nums">
+            🎉 수령 가능한 완료 미션이 <strong>{claimableMissionCount}건</strong> 있어요!
+          </span>
+          <Button
+            type="button"
+            variant="cta"
+            className="min-h-11 px-5 font-black"
+            disabled={busyKey === "claim_all"}
+            onClick={() => void handleClaimAll()}
+          >
+            <Gift className="size-4" aria-hidden />
+            {busyKey === "claim_all" ? "수령 중…" : `🎁 완료 미션 일괄 수령 (${claimableMissionCount}건)`}
+          </Button>
+        </div>
+      )}
+
+      {/* 4. Daily Missions */}
       <section aria-label="데일리 미션" className="space-y-2.5">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-base font-black md:text-lg">☀️ 데일리 미션 (매일 자정 KST 초기화)</h2>
@@ -527,7 +446,7 @@ export function MissionsAttendanceTab({
         </div>
       </section>
 
-      {/* 4. Weekly Missions */}
+      {/* 5. Weekly Missions */}
       <section aria-label="주간 미션" className="space-y-2.5">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-base font-black md:text-lg">📆 주간 미션 (매주 월요일 KST 초기화)</h2>

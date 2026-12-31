@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, Save, Sparkles, Trash2, Wand2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpDown, RotateCcw, Save, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,21 +11,44 @@ import {
   CLASS_TRIANGLE_SUMMARY,
   DECK_SIZE,
   MAX_DECK_COST,
+  MAX_UR_PER_DECK,
   type CardClass,
   type DeckCard,
+  type DeckPresetSlot,
   type DeckSeries,
   type DeckSlotEntry,
+  RARITY_ORDER,
+  type RecommenderMode,
   computeDeckSynergies,
+  computeNearSynergies,
   estimateDeckPower,
   formatAccessoryBonus,
+  getCardCharacterKey,
   recommendBestDeck,
+  validateDeckCards,
 } from "@/lib/card-battle";
-import { resolveEquippedAccessories, saveRepresentativeDeck, setDeckAccessories, useDeckArena } from "@/lib/deck-arena";
+import {
+  resolveEquippedAccessories,
+  saveDeckPreset,
+  saveRepresentativeDeck,
+  setDeckAccessories,
+  useDeckArena,
+} from "@/lib/deck-arena";
 import { cue } from "@/lib/play";
 import { cn } from "@/lib/utils";
 import { AllStarCard } from "./allstar-card";
 
 const SLOT_LABELS = ["1번 · 선봉", "2번 · 전열", "3번 · 중열", "4번 · 후열", "5번 · 최후열"] as const;
+
+type OwnedSortMode = "default" | "rarity" | "atk" | "spd" | "stars" | "recent";
+const SORT_CHIPS: readonly { id: OwnedSortMode; label: string }[] = [
+  { id: "default", label: "세계관순" },
+  { id: "rarity", label: "등급·코스트순" },
+  { id: "atk", label: "공격력순" },
+  { id: "spd", label: "속도순" },
+  { id: "stars", label: "성급순" },
+  { id: "recent", label: "최근 획득순" },
+];
 
 export function DeckBuilderTab({
   cardMap,
@@ -48,10 +71,14 @@ export function DeckBuilderTab({
 }) {
   const arena = useDeckArena();
   const [activeSlotIdx, setActiveSlotIdx] = useState<number | null>(null);
+  const [activePreset, setActivePreset] = useState<"rep" | DeckPresetSlot>("rep");
+  const [recMode, setRecMode] = useState<RecommenderMode>("balanced");
   const [seriesFilter, setSeriesFilter] = useState<string>("all");
   const [classFilter, setClassFilter] = useState<CardClass | "all">("all");
   const [costFilter, setCostFilter] = useState<number | "all">("all");
+  const [sortMode, setSortMode] = useState<OwnedSortMode>("default");
   const [saving, setSaving] = useState(false);
+  const [savingPreset, setSavingPreset] = useState<DeckPresetSlot | null>(null);
   const [savingAcc, setSavingAcc] = useState(false);
   const [visibleOwned, setVisibleOwned] = useState(60);
 
@@ -85,12 +112,31 @@ export function DeckBuilderTab({
     return out;
   }, [slotCards, arena.myCards]);
 
-  const usedCost = slotCards.reduce((sum, c) => sum + (c?.cost ?? 0), 0);
+  const validation = useMemo(() => validateDeckCards(slotCards), [slotCards]);
+  const usedCost = validation.usedCost;
   const filledCount = slotCards.filter(Boolean).length;
   const overCost = usedCost > MAX_DECK_COST;
   const power = estimateDeckPower(filledEntries, seriesMap, equippedAccEntries);
   const synergies = useMemo(() => computeDeckSynergies(slotCards, seriesMap), [slotCards, seriesMap]);
   const activeSynergies = synergies.filter((s) => s.tier > 0);
+  const nearSynergies = useMemo(() => computeNearSynergies(slotCards, seriesMap), [slotCards, seriesMap]);
+
+  const hasUnsavedChanges = useMemo(() => {
+    if (!arena.myDeck) return filledCount > 0;
+    const savedSig = arena.myDeck.slotCardIds.join(",");
+    const draftSig = slots.map((x) => x ?? "").join(",");
+    return savedSig !== draftSig || deckName.trim() !== arena.myDeck.deckName;
+  }, [arena.myDeck, slots, deckName, filledCount]);
+
+  const placedCharKeys = useMemo(() => {
+    const map = new Map<string, number>();
+    slotCards.forEach((c, i) => {
+      if (c) map.set(getCardCharacterKey(c), i);
+    });
+    return map;
+  }, [slotCards]);
+
+  const urPlacedIdx = useMemo(() => slotCards.findIndex((c) => c?.rarity === "UR"), [slotCards]);
 
   const toggleOrPlaceCard = (card: DeckCard) => {
     const existingIdx = slots.indexOf(card.id);
@@ -100,20 +146,29 @@ export function DeckBuilderTab({
       return;
     }
 
-    const targetIdx =
-      activeSlotIdx !== null
-        ? activeSlotIdx
-        : slots.findIndex((id) => id === null);
-
+    const targetIdx = activeSlotIdx !== null ? activeSlotIdx : slots.findIndex((id) => id === null);
     if (targetIdx < 0) {
       toast.info("5개 슬롯이 모두 찼어요. 교체할 슬롯을 먼저 선택하거나 비워 주세요.");
       return;
     }
 
-    const replacedCost = slotCards[targetIdx]?.cost ?? 0;
+    const replacedCard = slotCards[targetIdx];
+    const replacedCost = replacedCard?.cost ?? 0;
     const nextCost = usedCost - replacedCost + card.cost;
     if (nextCost > MAX_DECK_COST) {
       toast.error(`코스트 상한(${MAX_DECK_COST})을 초과해요! (배치 시 ${nextCost}코스트)`);
+      return;
+    }
+
+    const ck = getCardCharacterKey(card);
+    const sameCharSlot = placedCharKeys.get(ck);
+    if (sameCharSlot !== undefined && sameCharSlot !== targetIdx) {
+      toast.error("같은 캐릭터의 다른 버전(각성·폼 체인지)은 한 덱에 동시에 배치할 수 없어요.");
+      return;
+    }
+
+    if (card.rarity === "UR" && urPlacedIdx >= 0 && urPlacedIdx !== targetIdx) {
+      toast.error(`UR 신화 등급 에이스는 한 덱에 최대 ${MAX_UR_PER_DECK}장까지만 편성할 수 있어요.`);
       return;
     }
 
@@ -136,24 +191,74 @@ export function DeckBuilderTab({
   };
 
   const handleAutoRecommend = () => {
-    const best = recommendBestDeck(arena.cards, ownedProgressMap, seriesMap);
+    let counterCards: DeckCard[] | undefined;
+    if (recMode === "counter") {
+      const topOpponent = arena.coworkerDecks.find((d) => d.slotCardIds.length === 5);
+      if (topOpponent) {
+        counterCards = topOpponent.slotCardIds
+          .map((id) => cardMap.get(id))
+          .filter((c): c is DeckCard => Boolean(c));
+      }
+    }
+    const best = recommendBestDeck(arena.cards, ownedProgressMap, seriesMap, {
+      mode: recMode,
+      counterCards,
+      equippedAccessories: equippedAccEntries,
+    });
     if (!best) {
-      toast.error("15코스트 이하로 5장을 채울 카드가 아직 부족해요. 무료 팩을 먼저 개봉해 보세요!");
+      toast.error("15코스트·중복 인물 제한 규칙으로 5장을 채울 카드가 아직 부족해요.");
       return;
     }
     cue("tap");
     setSlots(best.map((c) => c.id));
-    toast.success("보유 카드 중 시너지와 전·후열 밸런스가 가장 좋은 15코스트 덱을 편성했어요!");
+    const modeLabel =
+      recMode === "synergy" ? "시너지 집중" : recMode === "counter" ? "상위 랭커 카운터" : "밸런스";
+    toast.success(`[${modeLabel}] 추천 15코스트 덱을 편성했어요! (UR 1장 제한·인물 중복 방지 적용)`);
+  };
+
+  const handleRestoreRepDeck = () => {
+    if (!arena.myDeck) return;
+    cue("tap");
+    setActivePreset("rep");
+    setSlots(arena.myDeck.slotCardIds.slice(0, DECK_SIZE));
+    setDeckName(arena.myDeck.deckName);
+  };
+
+  const handleLoadPreset = (slotNum: DeckPresetSlot) => {
+    const preset = arena.myPresets.find((p) => p.presetSlot === slotNum);
+    cue("tap");
+    setActivePreset(slotNum);
+    if (preset) {
+      setSlots(preset.slotCardIds.slice(0, DECK_SIZE));
+      setDeckName(preset.deckName);
+      toast.info(`프리셋 ${slotNum} [${preset.deckName}] 구성을 불러왔어요.`);
+    } else {
+      toast.info(`프리셋 ${slotNum}이 비어 있어요. 현재 편성 후 [프리셋 ${slotNum}에 저장]을 눌러 보세요.`);
+    }
+  };
+
+  const handleSavePreset = async (slotNum: DeckPresetSlot) => {
+    if (savingPreset) return;
+    if (!validation.ok) {
+      toast.error(validation.errorReason ?? "5장 편성 규칙을 먼저 맞춰 주세요.");
+      return;
+    }
+    const cleanIds = slots.filter((x): x is string => Boolean(x));
+    setSavingPreset(slotNum);
+    const res = await saveDeckPreset(slotNum, deckName || `전술 프리셋 ${slotNum}`, cleanIds, equippedAccIds);
+    setSavingPreset(null);
+    if (!res.ok) {
+      toast.error(res.msg);
+      return;
+    }
+    cue("win");
+    toast.success(`프리셋 ${slotNum} 저장 완료! (전투력 ${res.preset.powerScore.toLocaleString()})`);
   };
 
   const handleSave = async () => {
     if (saving) return;
-    if (filledCount < DECK_SIZE) {
-      toast.error("5개 슬롯을 모두 채워야 대표 덱으로 저장할 수 있어요.");
-      return;
-    }
-    if (overCost) {
-      toast.error(`덱 코스트 합계를 ${MAX_DECK_COST} 이하로 맞춰 주세요.`);
+    if (!validation.ok) {
+      toast.error(validation.errorReason ?? "덱 편성 규칙을 확인해 주세요.");
       return;
     }
     const cleanIds = slots.filter((x): x is string => Boolean(x));
@@ -165,7 +270,7 @@ export function DeckBuilderTab({
       return;
     }
     cue("win");
-    toast.success(`대표 덱 저장 완료! (${res.totalCost}코스트 · 전투력 ${res.powerScore.toLocaleString()})`);
+    toast.success(`대표 방어 덱 저장 완료! (${res.totalCost}코스트 · 전투력 ${res.powerScore.toLocaleString()})`);
   };
 
   const handleToggleAccessory = async (accId: string) => {
@@ -196,20 +301,48 @@ export function DeckBuilderTab({
     );
   };
 
+  const applyNearSynergyFilter = (kind: "series" | "class", key: string) => {
+    cue("tap");
+    if (kind === "series") {
+      setSeriesFilter(key);
+      setClassFilter("all");
+    } else {
+      setClassFilter(key as CardClass);
+      setSeriesFilter("all");
+    }
+    setVisibleOwned(60);
+  };
+
   const filteredOwned = useMemo(() => {
-    return ownedCards.filter((c) => {
+    const list = ownedCards.filter((c) => {
       if (seriesFilter !== "all" && c.seriesId !== seriesFilter) return false;
       if (classFilter !== "all" && !c.classes.includes(classFilter)) return false;
       if (costFilter !== "all" && c.cost !== costFilter) return false;
       return true;
     });
-  }, [ownedCards, seriesFilter, classFilter, costFilter]);
+    if (sortMode === "default") return list;
+    return [...list].sort((a, b) => {
+      if (sortMode === "rarity") return RARITY_ORDER[a.rarity] - RARITY_ORDER[b.rarity] || b.cost - a.cost || b.baseAtk - a.baseAtk;
+      if (sortMode === "atk") return b.baseAtk - a.baseAtk || RARITY_ORDER[a.rarity] - RARITY_ORDER[b.rarity];
+      if (sortMode === "spd") return b.baseSpd - a.baseSpd || RARITY_ORDER[a.rarity] - RARITY_ORDER[b.rarity];
+      if (sortMode === "stars") {
+        const sa = arena.myCards[a.id]?.stars ?? 0;
+        const sb = arena.myCards[b.id]?.stars ?? 0;
+        return sb - sa || RARITY_ORDER[a.rarity] - RARITY_ORDER[b.rarity];
+      }
+      const ta = arena.myCards[a.id]?.obtainedAt ?? "";
+      const tb = arena.myCards[b.id]?.obtainedAt ?? "";
+      return tb.localeCompare(ta) || RARITY_ORDER[a.rarity] - RARITY_ORDER[b.rarity];
+    });
+  }, [ownedCards, arena.myCards, seriesFilter, classFilter, costFilter, sortMode]);
+
   const pagedOwned = filteredOwned.slice(0, visibleOwned);
-  const hasDeckFilters = seriesFilter !== "all" || classFilter !== "all" || costFilter !== "all";
+  const hasDeckFilters = seriesFilter !== "all" || classFilter !== "all" || costFilter !== "all" || sortMode !== "default";
   const resetDeckFilters = () => {
     setSeriesFilter("all");
     setClassFilter("all");
     setCostFilter("all");
+    setSortMode("default");
     setVisibleOwned(60);
   };
 
@@ -240,6 +373,62 @@ export function DeckBuilderTab({
 
   return (
     <div className="space-y-4">
+      {/* Preset Bar: Defense Representative Deck + 3 Tactical Presets */}
+      <section aria-label="덱 프리셋 전환" className="ink-box flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-card p-3">
+        <ScrollStrip ariaLabel="덱 프리셋 목록" scrollerClassName="gap-1.5">
+          <button
+            type="button"
+            aria-pressed={activePreset === "rep"}
+            onClick={handleRestoreRepDeck}
+            className={chipClass(activePreset === "rep")}
+          >
+            🛡️ 대표 방어 덱{arena.myDeck ? ` (${arena.myDeck.totalCost}코)` : ""}
+          </button>
+          {([1, 2, 3] as const).map((slotNum) => {
+            const pr = arena.myPresets.find((p) => p.presetSlot === slotNum);
+            return (
+              <button
+                key={slotNum}
+                type="button"
+                aria-pressed={activePreset === slotNum}
+                onClick={() => handleLoadPreset(slotNum)}
+                className={chipClass(activePreset === slotNum)}
+              >
+                ⚔️ 프리셋 {slotNum}{pr ? ` · ${pr.deckName}` : " (비어 있음)"}
+              </button>
+            );
+          })}
+        </ScrollStrip>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {activePreset !== "rep" && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-10 bg-field text-xs font-bold"
+              disabled={!validation.ok || savingPreset !== null}
+              onClick={() => void handleSavePreset(activePreset)}
+            >
+              <Save className="size-3.5" aria-hidden />
+              {savingPreset === activePreset ? "저장 중…" : `프리셋 ${activePreset}에 저장`}
+            </Button>
+          )}
+          {hasUnsavedChanges && arena.myDeck && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-10 bg-field text-xs font-bold"
+              onClick={handleRestoreRepDeck}
+            >
+              <RotateCcw className="size-3.5" aria-hidden />
+              대표 덱 복원
+            </Button>
+          )}
+        </div>
+      </section>
+
       {/* Formation Panel */}
       <section aria-label="5인 대표 덱 편성" className="ink-box space-y-3.5 rounded-2xl bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -267,12 +456,49 @@ export function DeckBuilderTab({
             <span className="rounded-lg border border-control bg-well px-3 py-1.5 text-xs font-extrabold text-foreground tabular-nums">
               예상 전투력 {power.toLocaleString()}
             </span>
+            <span
+              className={cn(
+                "rounded-lg border px-2.5 py-1.5 text-[11px] font-black tabular-nums",
+                validation.urCount > MAX_UR_PER_DECK
+                  ? "border-danger-line bg-danger-soft text-danger"
+                  : "border-border bg-field text-subtle",
+              )}
+            >
+              UR {validation.urCount}/{MAX_UR_PER_DECK}
+            </span>
+            {hasUnsavedChanges && (
+              <span className="rounded-sm border border-warn-line bg-warn-soft px-2 py-1 text-[11px] font-black text-warn-ink">
+                저장 필요
+              </span>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-2">
+            <div className="flex items-center gap-1 rounded-lg border border-border bg-well p-0.5">
+              {(
+                [
+                  ["balanced", "밸런스"],
+                  ["synergy", "시너지"],
+                  ["counter", "카운터"],
+                ] as const
+              ).map(([mode, label]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={recMode === mode}
+                  onClick={() => setRecMode(mode)}
+                  className={cn(
+                    "min-h-10 rounded-md px-2.5 text-[11px] font-bold transition-colors",
+                    recMode === mode ? "bg-primary text-primary-foreground" : "text-subtle hover:text-foreground",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <Button type="button" variant="outline" className="min-h-10 bg-field font-bold" onClick={handleAutoRecommend}>
               <Wand2 className="size-4" aria-hidden />
-              최적 자동 편성
+              자동 편성
             </Button>
             <Button
               type="button"
@@ -291,19 +517,25 @@ export function DeckBuilderTab({
               type="button"
               variant="cta"
               className="min-h-10 px-4 font-black"
-              disabled={saving || filledCount !== DECK_SIZE || overCost}
+              disabled={saving || !validation.ok}
               onClick={handleSave}
             >
               <Save className="size-4" aria-hidden />
-              {saving ? "저장 중…" : "대표 덱 저장"}
+              {saving ? "저장 중…" : "대표 방어 덱 저장"}
             </Button>
           </div>
         </div>
 
+        {!validation.ok && filledCount === DECK_SIZE && validation.errorReason && (
+          <p className="rounded-xl border border-danger-line bg-danger-soft px-3 py-2 text-xs font-bold text-danger">
+            ⚠️ {validation.errorReason}
+          </p>
+        )}
+
         <div className="space-y-1.5 text-xs text-subtle">
           <p>
             <strong>1~2번(전열)</strong>은 적의 기본 공격을 먼저 받아내므로 <strong>🛡️ 수호자 · 👊 무투가</strong>를,{" "}
-            <strong>4~5번(후열)</strong>에는 <strong>🔮 술사 · 🎯 전술가 · 💚 지원가</strong> 배치를 추천해요.
+            <strong>4~5번(후열)</strong>에는 <strong>🔮 술사 · 🎯 전술가 · 💚 지원가</strong> 배치를 추천해요. (규칙: 동일 인물 중복 금지 · UR 최대 1장)
           </p>
           <p className="inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-border bg-well px-2.5 py-1 text-[11px] font-bold text-foreground">
             <span className="rounded-sm bg-secondary px-1.5 py-0.5 text-[10px] font-black text-secondary-foreground">
@@ -402,9 +634,9 @@ export function DeckBuilderTab({
           })}
         </div>
 
-        {/* Active Synergies Bar */}
-        <div className="rounded-xl border border-border bg-field p-3">
-          <div className="mb-1.5 flex items-center gap-1.5 text-xs font-black text-foreground">
+        {/* Active & Clickable Near-Synergies Bar */}
+        <div className="space-y-2 rounded-xl border border-border bg-field p-3">
+          <div className="flex items-center gap-1.5 text-xs font-black text-foreground">
             <Sparkles className="size-3.5 text-primary" aria-hidden />
             발동 시너지 ({activeSynergies.length}개 활성)
           </div>
@@ -436,6 +668,30 @@ export function DeckBuilderTab({
               ))}
             </div>
           )}
+
+          {nearSynergies.length > 0 && (
+            <div className="border-t border-border pt-2">
+              <div className="mb-1.5 text-[11px] font-bold text-subtle">
+                💡 1명만 더 넣으면 켜지는/강화되는 시너지 (클릭 시 아래 목록 자동 필터)
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {nearSynergies.map((ns) => (
+                  <button
+                    key={`near-${ns.kind}-${ns.key}`}
+                    type="button"
+                    onClick={() => applyNearSynergyFilter(ns.kind, ns.key)}
+                    className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-dashed border-primary-line bg-primary-soft/60 px-2.5 py-1 text-[11px] font-bold text-foreground transition-colors hover:bg-primary-soft"
+                  >
+                    <span aria-hidden>{ns.emblem}</span>
+                    <span>{ns.label}</span>
+                    <span className="text-primary tabular-nums">
+                      ({ns.count}/{ns.nextThreshold})
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
@@ -447,7 +703,7 @@ export function DeckBuilderTab({
               💍 덱 악세서리 장착 ({equippedAccEntries.length} / 2)
             </h3>
             <p className="text-xs text-subtle">
-              출석·주간 미션·파편 교환으로 얻은 장신구를 최대 2개 장착해 아군 전체 버프를 적용하세요.
+              출석·주간 미션·파편 교환으로 얻은 장신구를 최대 2개 장착해 아군 전체 버프 및 전투력 보너스를 적용하세요.
             </p>
           </div>
           {!arena.myDeck && (
@@ -638,6 +894,27 @@ export function DeckBuilderTab({
               </button>
             ))}
           </ScrollStrip>
+
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-border pt-2">
+            <span className="inline-flex items-center gap-1 pr-1 text-[11px] font-extrabold text-subtle">
+              <ArrowUpDown className="size-3.5" aria-hidden />
+              정렬
+            </span>
+            {SORT_CHIPS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={sortMode === opt.id}
+                onClick={() => {
+                  setSortMode(opt.id);
+                  setVisibleOwned(60);
+                }}
+                className={cn(chipClass(sortMode === opt.id), "text-[11px]")}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {filteredOwned.length === 0 ? (
@@ -653,40 +930,60 @@ export function DeckBuilderTab({
             </Button>
           </div>
         ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-          {pagedOwned.map((card) => {
-            const slotIdx = slots.indexOf(card.id);
-            const inDeck = slotIdx >= 0;
-            const prog = arena.myCards[card.id];
-            const series = seriesMap.get(card.seriesId);
-            const artUrl = card.imagePath ? arena.artUrls[card.imagePath] : undefined;
-            const replacedCost = activeSlotIdx !== null ? (slotCards[activeSlotIdx]?.cost ?? 0) : 0;
-            const budgetLeft = MAX_DECK_COST - usedCost + replacedCost;
-            const tooExpensive = !inDeck && (filledCount < DECK_SIZE || activeSlotIdx !== null) && card.cost > budgetLeft;
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {pagedOwned.map((card) => {
+              const slotIdx = slots.indexOf(card.id);
+              const inDeck = slotIdx >= 0;
+              const prog = arena.myCards[card.id];
+              const series = seriesMap.get(card.seriesId);
+              const artUrl = card.imagePath ? arena.artUrls[card.imagePath] : undefined;
+              const replacedCard = activeSlotIdx !== null ? slotCards[activeSlotIdx] : null;
+              const replacedCost = replacedCard?.cost ?? 0;
+              const budgetLeft = MAX_DECK_COST - usedCost + replacedCost;
+              const tooExpensive =
+                !inDeck && (filledCount < DECK_SIZE || activeSlotIdx !== null) && card.cost > budgetLeft;
+              const sameCharSlot = placedCharKeys.get(getCardCharacterKey(card));
+              const dupCharBlocked =
+                !inDeck && sameCharSlot !== undefined && sameCharSlot !== (activeSlotIdx ?? -1);
+              const urBlocked =
+                !inDeck &&
+                card.rarity === "UR" &&
+                urPlacedIdx >= 0 &&
+                urPlacedIdx !== (activeSlotIdx ?? -1);
 
-            return (
-              <div key={card.id} className="flex h-full min-w-0 flex-col gap-1">
-                <AllStarCard
-                  card={card}
-                  series={series}
-                  progress={prog}
-                  artUrl={artUrl}
-                  selected={inDeck}
-                  badgeText={inDeck ? `${slotIdx + 1}번 배치` : tooExpensive ? "코스트 초과" : undefined}
-                  className={cn("flex-1", tooExpensive && "opacity-60")}
-                  onClick={() => toggleOrPlaceCard(card)}
-                />
-                <button
-                  type="button"
-                  onClick={() => onInspectCard(card)}
-                  className="min-h-10 rounded-lg border border-control bg-field text-xs font-bold text-subtle hover:bg-muted hover:text-foreground"
-                >
-                  스킬 · 상세 보기
-                </button>
-              </div>
-            );
-          })}
-        </div>
+              const badgeText = inDeck
+                ? `${slotIdx + 1}번 배치`
+                : dupCharBlocked
+                  ? "동일 인물 배치됨"
+                  : urBlocked
+                    ? "UR 1장 제한"
+                    : tooExpensive
+                      ? "코스트 초과"
+                      : undefined;
+
+              return (
+                <div key={card.id} className="flex h-full min-w-0 flex-col gap-1">
+                  <AllStarCard
+                    card={card}
+                    series={series}
+                    progress={prog}
+                    artUrl={artUrl}
+                    selected={inDeck}
+                    badgeText={badgeText}
+                    className={cn("flex-1", (tooExpensive || dupCharBlocked || urBlocked) && "opacity-60")}
+                    onClick={() => toggleOrPlaceCard(card)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => onInspectCard(card)}
+                    className="min-h-10 rounded-lg border border-control bg-field text-xs font-bold text-subtle hover:bg-muted hover:text-foreground"
+                  >
+                    스킬 · 상세 보기
+                  </button>
+                </div>
+              );
+            })}
+          </div>
         )}
         {filteredOwned.length > pagedOwned.length && (
           <div className="flex justify-center pt-1">

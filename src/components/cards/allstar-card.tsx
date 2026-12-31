@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { ImagePlus, Sparkles, Star, Trash2, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { ModalFrame } from "@/components/squad-dialogs";
@@ -13,6 +13,7 @@ import {
   type ClassGroup,
   type DeckCard,
   type DeckSeries,
+  FOIL_POWER_BONUS,
   type OwnedCardProgress,
   getClassGroup,
   starStatMultiplier,
@@ -57,7 +58,7 @@ export interface AllStarCardProps {
   className?: string;
 }
 
-export function AllStarCard({
+export const AllStarCard = memo(function AllStarCard({
   card,
   series,
   progress,
@@ -71,7 +72,8 @@ export function AllStarCard({
   disabled = false,
   className,
 }: AllStarCardProps) {
-  const [imgFailed, setImgFailed] = useState(false);
+  // Store the exact URL that failed so changing `artUrl` resets cleanly without an effect.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const stars = progress?.stars ?? 1;
   const isFoil = forceFoil || Boolean(progress?.hasFoil);
   const mult = starStatMultiplier(stars);
@@ -79,7 +81,7 @@ export function AllStarCard({
   const atk = Math.round(card.baseAtk * mult);
   const spd = Math.round(card.baseSpd * mult);
   const hue = series?.accentHue ?? 255;
-  const showPortrait = Boolean(artUrl) && !imgFailed;
+  const showPortrait = Boolean(artUrl) && failedUrl !== artUrl;
 
   const content = (
     <>
@@ -104,7 +106,7 @@ export function AllStarCard({
             alt=""
             loading="lazy"
             referrerPolicy="no-referrer"
-            onError={() => setImgFailed(true)}
+            onError={() => setFailedUrl(artUrl ?? null)}
             className={styles.portraitImg}
           />
         ) : (
@@ -206,7 +208,7 @@ export function AllStarCard({
         </div>
       </div>
 
-      {/* Card Footer Strip: Fixed-height Single-line Rows so every card has identical height */}
+      {/* Card Footer Strip */}
       <div
         className={cn(
           "relative z-10 mt-auto flex flex-col gap-1.5 bg-(--arena-well)",
@@ -299,7 +301,7 @@ export function AllStarCard({
       {content}
     </article>
   );
-}
+});
 
 /* ---------------- Card Detail & Master Art Upload Modal ---------------- */
 
@@ -333,6 +335,7 @@ export function CardDetailDialog({
 
   const owned = Boolean(progress);
   const stars = progress?.stars ?? 1;
+  const starBonusPct = (stars - 1) * 5;
   const craftCost = CRAFT_SHARD_COST[card.rarity];
   const canCraft = shards >= craftCost && stars < 5;
   const hasCustomStorageArt = Boolean(card.imagePath && !/^https?:\/\//i.test(card.imagePath));
@@ -347,7 +350,7 @@ export function CardDetailDialog({
       return;
     }
     cue("win");
-    toast.success(owned ? `${card.name} 카드가 ★${res.stars}로 승급했어요!` : `${card.name} 카드를 도감에 영입했어요!`);
+    toast.success(owned ? `${card.name} 카드가 ★${res.stars}로 승급했어요! (스탯 +${(res.stars - 1) * 5}%)` : `${card.name} 카드를 도감에 영입했어요!`);
   };
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -443,10 +446,11 @@ export function CardDetailDialog({
               {owned ? (
                 <span className="inline-flex items-center gap-1">
                   <Star className="size-3.5 fill-current text-warn-ink" aria-hidden />
-                  보유 중 · ★{stars} ({progress!.quantity}장 획득{progress!.hasFoil ? " · ✨ 홀로그램" : ""})
+                  보유 중 · ★{stars} (스탯 +{starBonusPct}% · {progress!.quantity}장
+                  {progress!.hasFoil ? ` · ✨ 포일 전투력 +${FOIL_POWER_BONUS}` : ""})
                 </span>
               ) : (
-                "미보유 캐릭터"
+                "미보유 캐릭터 (★승급당 스탯 +5%, 최대 +20%)"
               )}
             </div>
             <p className="mt-0.5 text-[11px] text-subtle tabular-nums">
